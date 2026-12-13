@@ -1,36 +1,35 @@
-# Hourly: refresh token (weekly), publish APPROVED items (only if PUBLISH_ENABLED=1),
-# discover new Reels, collect due checkpoints, review, write daily report + creative brief.
+# Hourly feedback loop. Needs ONE secret: IG_ACCESS_TOKEN.
+# Database: a Postgres container per run, restored from / saved to the private `data` branch
+# (no external database account). If a DATABASE_URL secret is set, that database is used instead.
 name: feedback-loop
 on:
   schedule:
-    - cron: "17 * * * *"          # hourly; GitHub may delay scheduled runs by several minutes
-    - cron: "40 3 * * 0"          # weekly backup
-  workflow_dispatch:
-    inputs:
-      action:
-        description: "setup = create tables + verify token (run once); tick = one normal run"
-        type: choice
-        options: [tick, setup]
-        default: tick
+    - cron: "17 * * * *"     # hourly (GitHub may start scheduled runs a few minutes late)
+  workflow_dispatch: {}
 concurrency: { group: feedback-loop, cancel-in-progress: false }   # never two runs at once
-permissions: { contents: read }
+permissions: { contents: write }     # to save the database snapshot + reports to `data`
 jobs:
   tick:
-    if: github.event.schedule != '40 3 * * 0'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: medialab }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
     env:
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}         # Supabase *session pooler* URI (IPv4)
-      CREDENTIAL_KEY: ${{ secrets.CREDENTIAL_KEY }}     # encrypts the IG token at rest
-      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}   # bootstrap only; DB copy is refreshed
-      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}  # optional
-      PUBLISH_ENABLED: ${{ vars.PUBLISH_ENABLED }}      # leave unset until publishing is approved
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+      EXTERNAL_DB: ${{ secrets.DATABASE_URL }}
+      CREDENTIAL_KEY: ${{ secrets.CREDENTIAL_KEY }}         # optional
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}   # optional
+      PUBLISH_ENABLED: ${{ vars.PUBLISH_ENABLED }}          # leave unset until publishing is approved
+      PG: ${{ job.services.postgres.id }}
     steps:
-      - name: Skip until secrets are configured
+      - name: Skip until the Instagram token is added
         id: ready
         run: |
-          if [ -z "$DATABASE_URL" ] || [ -z "$IG_ACCESS_TOKEN" ]; then
-            echo "::notice::DATABASE_URL or IG_ACCESS_TOKEN not set yet; skipping."; echo "ok=false" >> "$GITHUB_OUTPUT"
+          if [ -z "$IG_ACCESS_TOKEN" ]; then echo "::notice::IG_ACCESS_TOKEN not set yet; skipping."; echo "ok=false" >> "$GITHUB_OUTPUT"
           else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
       - if: steps.ready.outputs.ok == 'true'
         uses: actions/checkout@v4
@@ -39,21 +38,33 @@ jobs:
         with: { python-version: "3.12", cache: pip }
       - if: steps.ready.outputs.ok == 'true'
         run: pip install -r requirements.txt
-      - if: steps.ready.outputs.ok == 'true' && inputs.action == 'setup'
-        run: python -m medialab setup
-      - if: steps.ready.outputs.ok == 'true' && inputs.action != 'setup'
-        run: python -m medialab tick --out reports
-      - uses: actions/upload-artifact@v4
-        if: always() && steps.ready.outputs.ok == 'true'
-        with: { name: "reports-${{ github.run_id }}", path: reports/, retention-days: 30 }
-  backup:
-    if: github.event.schedule == '40 3 * * 0'
-    runs-on: ubuntu-latest
-    env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}" }
-    steps:
-      # postgres:17 image so pg_dump is never older than Supabase's server
-      - if: env.DATABASE_URL != ''
-        run: docker run --rm -e DATABASE_URL postgres:17 sh -c 'pg_dump "$DATABASE_URL" --no-owner --exclude-table-data=credentials' | gzip > medialab.sql.gz
-      - if: env.DATABASE_URL != ''
+      - name: Restore database from the data branch
+        id: restore
+        if: steps.ready.outputs.ok == 'true' && env.EXTERNAL_DB == ''
+        run: |
+          if git fetch --depth 1 origin data 2>/dev/null; then
+            git show origin/data:db/medialab.sql.gz | gunzip | docker exec -i "$PG" psql -q -v ON_ERROR_STOP=1 -U postgres medialab
+            echo "restored snapshot from data branch"
+          else echo "no data branch yet: first run"; fi
+      - name: Run the loop
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          export DATABASE_URL="${EXTERNAL_DB:-postgresql://postgres:postgres@localhost:5432/medialab}"
+          python -m medialab tick --out reports
+      - name: Save database + reports to the data branch
+        # never overwrite the saved data unless the restore worked
+        if: always() && steps.restore.outcome == 'success'
+        run: |
+          set -e
+          mkdir -p /tmp/data/db /tmp/data/reports
+          docker exec "$PG" pg_dump -U postgres --no-owner medialab | gzip -9 > /tmp/data/db/medialab.sql.gz
+          test -s /tmp/data/db/medialab.sql.gz
+          cp -r reports/. /tmp/data/reports/ 2>/dev/null || true
+          cd /tmp/data && git init -q -b data
+          git config user.name "medialab-bot" && git config user.email "actions@users.noreply.github.com"
+          git add -A && git commit -qm "snapshot $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
+          # one commit, force-pushed: history stays small. Daily copies are kept as artifacts below.
+      - if: always() && steps.restore.outcome == 'success'
         uses: actions/upload-artifact@v4
-        with: { name: "backup-${{ github.run_id }}", path: medialab.sql.gz, retention-days: 90 }
+        with: { name: "snapshot-${{ github.run_id }}", path: /tmp/data/, retention-days: 7 }

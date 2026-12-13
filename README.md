@@ -23,27 +23,22 @@ the next video.
 | Approval-gated publisher with duplicate guard | Built, tested against the fake API only |
 | Claude-written review narratives | Built, **not tested** (no API key here); falls back to rules |
 | Live Instagram connection | **Not connected.** Needs your account, Meta app and token |
-| Hourly scheduler (GitHub Actions) | Workflow written, **not deployed** |
+| Hourly scheduler (GitHub Actions) | Deployed; waiting for the IG_ACCESS_TOKEN secret |
 
 ## Run the simulation (proves the plumbing)
     createdb medialab_sim
     DATABASE_URL=postgresql:///medialab_sim CREDENTIAL_KEY=test python tests/simulate.py
 
-## Go live (each step needs your approval)
-1. Instagram: switch the brand account to Professional (Creator or Business).
-2. developers.facebook.com: create an app, add "Instagram API with Instagram login", add the
-   account, generate a token with `instagram_business_basic` and
-   `instagram_business_manage_insights` (add `instagram_business_content_publish` only when
-   you want API publishing). Own-account use needs Standard Access; no App Review.
-3. Supabase (free): create a project, copy the **session pooler** connection string.
-4. GitHub: private repo with this folder; secrets `DATABASE_URL`, `CREDENTIAL_KEY` (random
-   32+ chars), `IG_ACCESS_TOKEN`, optional `ANTHROPIC_API_KEY`.
-5. Once: `python -m medialab init-db`, `add-account --handle <h> --ig-user-id <id>`,
-   `echo $TOKEN | python -m medialab set-token`.
-6. Per video: `register --production out/x/production.json --story out/x/story.json --hook-style ... --caption ...`.
-   If you post by hand with that exact caption it auto-links; otherwise `link ML-0007 <media_id>`.
-7. API publishing (later): `queue ML-0007 --video-url <public mp4> --caption ... --at <iso>`,
-   then `approve <id> --by sebastian`, and set repo variable `PUBLISH_ENABLED=1`.
+## Go live
+Only one secret is needed: `IG_ACCESS_TOKEN`. The hourly GitHub Action starts its own Postgres,
+restores the last snapshot from the private `data` branch, runs the loop, and saves the
+database + `reports/daily_report.md` + `reports/creative_brief.md` back to `data`.
+The first run creates the tables, verifies the token and registers the account by itself.
+Optional: `DATABASE_URL` (use an external Postgres such as Supabase instead), `ANTHROPIC_API_KEY`
+(Claude-written reviews), `CREDENTIAL_KEY` (otherwise the bootstrap token is the encryption passphrase).
+
+Per video: `register --production out/x/production.json --story out/x/story.json --hook-style ... --caption ...`.
+Posting by hand with that exact caption auto-links the post; otherwise `link ML-0007 <media_id>`.
 
 ## Commands
 `python -m medialab {init-db|add-account|set-token|register|link|queue|approve|tick|review|brief|report|coverage|cost}`
@@ -61,4 +56,4 @@ the next video.
 - Publishing only touches rows with `approved_at`, is capped at 3/day, refuses a second live
   publish of the same content, and checks recent posts for the caption before publishing.
 - Token is stored encrypted (pgcrypto), refreshed weekly (60-day lifetime), never logged.
-- Every action lands in `audit_log`. Weekly `pg_dump` backup (credentials excluded).
+- Every action lands in `audit_log`. The data branch is only overwritten after a successful restore; each run's snapshot is also kept as a 7-day artifact.

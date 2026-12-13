@@ -15,12 +15,11 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def client(cur, session=None):
-    tok = get_secret(cur, "ig_token") if os.environ.get("CREDENTIAL_KEY") else None
+    tok = get_secret(cur, "ig_token")
     if not tok:   # first run: adopt the bootstrap token and keep an encrypted, refreshable copy
         tok = env("IG_ACCESS_TOKEN")
-        if os.environ.get("CREDENTIAL_KEY"):
-            put_secret(cur, "ig_token", tok, now() + timedelta(days=60))
-            audit(cur, "setup", "token_bootstrapped", {})
+        put_secret(cur, "ig_token", tok, now() + timedelta(days=60))
+        audit(cur, "setup", "token_bootstrapped", {})
     return Instagram(tok, session=session)
 
 
@@ -63,8 +62,7 @@ def maybe_refresh(cur, ig):
 def tick(cur, ig, acct, out_dir=None, do_publish=False):
     """One scheduled run: refresh token, publish approved items, discover, collect, review, report."""
     res = {}
-    if os.environ.get("CREDENTIAL_KEY"):
-        maybe_refresh(cur, ig)
+    maybe_refresh(cur, ig)
     if do_publish:
         res["published"] = publish.run(cur, ig, acct["platform_user_id"])
     res["new_posts"] = collector.discover(cur, ig, acct["id"])
@@ -174,6 +172,7 @@ def main(argv=None):
             r = cur.fetchone(); print("approved" if r else "not found / not awaiting approval")
             if r: audit(cur, a.by, "publish_approved", {"queue_id": a.queue_id})
         elif a.cmd == "tick":
+            cur.execute((ROOT / "sql" / "schema.sql").read_text())   # idempotent migrations
             cur.execute("select to_regclass('public.accounts') is not null as ok")
             has_schema = cur.fetchone()["ok"]
             if has_schema:
