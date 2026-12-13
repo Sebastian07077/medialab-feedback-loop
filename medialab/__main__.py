@@ -174,6 +174,13 @@ def main(argv=None):
             r = cur.fetchone(); print("approved" if r else "not found / not awaiting approval")
             if r: audit(cur, a.by, "publish_approved", {"queue_id": a.queue_id})
         elif a.cmd == "tick":
+            cur.execute("select to_regclass('public.accounts') is not null as ok")
+            has_schema = cur.fetchone()["ok"]
+            if has_schema:
+                cur.execute("select count(*) n from accounts where platform='instagram'")
+            if not has_schema or cur.fetchone()["n"] == 0:   # first live run sets itself up
+                print("first run:", json.dumps(setup(cur)))
+                conn.commit()
             acct = account(cur)
             print(json.dumps(tick(cur, client(cur), acct, a.out, a.publish or os.environ.get("PUBLISH_ENABLED") == "1"),
                              default=str))
