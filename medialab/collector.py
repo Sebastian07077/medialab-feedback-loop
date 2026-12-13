@@ -25,6 +25,12 @@ def discover(cur, ig, account_id: int, limit=50) -> list[int]:
         cur.execute("select id from posts where platform='instagram' and platform_post_id=%s", (m["id"],))
         if cur.fetchone():
             continue
+        # adopt a post that was logged manually before the API was connected
+        cur.execute("""update posts set platform_post_id=%s, account_id=%s where permalink=%s
+                       and platform_post_id like 'manual:%%' returning id""",
+                    (m["id"], account_id, m.get("permalink")))
+        if cur.fetchone():
+            continue
         content_id = _match_content(cur, account_id, m)
         cur.execute("""insert into posts (content_id, account_id, platform, platform_post_id, permalink,
                        caption, media_type, media_product_type, published_at)

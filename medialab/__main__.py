@@ -6,7 +6,7 @@ import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import brief, collector, publish, report, review
+from . import brief, collector, manual, publish, report, review
 from .config import env, now
 from .db import audit, connect, get_secret, put_secret
 from .graph import Instagram
@@ -177,12 +177,29 @@ def main(argv=None):
                            where id=%s and status='awaiting_approval' returning content_id""", (a.by, now(), a.queue_id))
             r = cur.fetchone(); print("approved" if r else "not found / not awaiting approval")
             if r: audit(cur, a.by, "publish_approved", {"queue_id": a.queue_id})
+        elif a.cmd == "tick" and not os.environ.get("IG_ACCESS_TOKEN"):
+            # manual mode: no API yet. Import hand-logged metrics, review, report.
+            cur.execute((ROOT / "sql" / "schema.sql").read_text())
+            res = manual.import_csv(cur, ROOT / "manual")
+            cur.execute("""update collection_jobs set status='missed', last_error='not logged manually'
+                           where status='pending' and due_at < %s - interval '3 days'""", (now(),))
+            res["reviews"] = [review.review_post(cur, r["post_id"], r["checkpoint"]) for r in review.pending_reviews(cur)]
+            cur.execute("select id from accounts where platform='instagram' order by id limit 1")
+            acct = cur.fetchone()
+            if acct and a.out:
+                Path(a.out).mkdir(parents=True, exist_ok=True)
+                (Path(a.out) / "daily_report.md").write_text(report.daily(cur, acct["id"]))
+                (Path(a.out) / "creative_brief.md").write_text(brief.build(cur, acct["id"]))
+            audit(cur, "scheduler", "tick_manual", {"posts": res["manual_posts"], "snapshots": res["manual_snapshots"],
+                                                    "reviews": len(res["reviews"])})
+            print(json.dumps(res, default=str))
         elif a.cmd == "tick":
             cur.execute((ROOT / "sql" / "schema.sql").read_text())   # idempotent migrations
+            manual.import_csv(cur, ROOT / "manual")
             cur.execute("select to_regclass('public.accounts') is not null as ok")
             has_schema = cur.fetchone()["ok"]
             if has_schema:
-                cur.execute("select count(*) n from accounts where platform='instagram'")
+                cur.execute("select count(*) n from accounts where platform='instagram' and platform_user_id is not null")
             if not has_schema or cur.fetchone()["n"] == 0:   # first live run sets itself up
                 print("first run:", json.dumps(setup(cur)))
                 conn.commit()

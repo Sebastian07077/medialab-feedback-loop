@@ -1,4 +1,4 @@
-# Hourly feedback loop. Needs ONE secret: IG_ACCESS_TOKEN.
+# Hourly feedback loop. With IG_ACCESS_TOKEN: API mode. Without it: manual mode (manual/*.csv).
 # Database: a Postgres container per run, restored from / saved to the private `data` branch
 # (no external database account). If a DATABASE_URL secret is set, that database is used instead.
 name: feedback-loop
@@ -26,11 +26,11 @@ jobs:
       PUBLISH_ENABLED: ${{ vars.PUBLISH_ENABLED }}          # leave unset until publishing is approved
       PG: ${{ job.services.postgres.id }}
     steps:
-      - name: Skip until the Instagram token is added
+      - name: Mode
         id: ready
         run: |
-          if [ -z "$IG_ACCESS_TOKEN" ]; then echo "::notice::IG_ACCESS_TOKEN not set yet; skipping."; echo "ok=false" >> "$GITHUB_OUTPUT"
-          else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+          if [ -z "$IG_ACCESS_TOKEN" ]; then echo "::notice::No IG_ACCESS_TOKEN yet: manual mode (imports manual/*.csv)."; fi
+          echo "ok=true" >> "$GITHUB_OUTPUT"
       - if: steps.ready.outputs.ok == 'true'
         uses: actions/checkout@v4
       - if: steps.ready.outputs.ok == 'true'
