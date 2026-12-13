@@ -1,0 +1,89 @@
+{
+ "video_id": "ordinance_07_gravity_subscription",
+ "created_at": "2026-12-13T23:30:46+00:00",
+ "pipeline_version": "0.2.0",
+ "series": "Murkwell",
+ "format": "The Ordinance",
+ "episode": 7,
+ "title": "Murkwell Ordinance 7: gravity is now a subscription",
+ "hook_line": "Murkwell Municipal Ordinance 7: gravity is now a monthly subscription.",
+ "cta": "Welcome to Murkwell. Population: pending.",
+ "story_source": "file",
+ "scenes": 8,
+ "actions": [
+  "town_float",
+  "walk_out",
+  "tethered",
+  "hammering",
+  "walk_out",
+  "float_away",
+  "paper_rain",
+  "town_float"
+ ],
+ "characters": [
+  "gary",
+  "kid",
+  "neighbor"
+ ],
+ "palette": "murkwell",
+ "word_count": 77,
+ "narration_chars": 461,
+ "words_per_second": 2.67,
+ "voice": {
+  "engine": "kokoro",
+  "id": "am_puck",
+  "speed": 1.08
+ },
+ "render": {
+  "engine": "cycles_cpu",
+  "anim_fps": 12,
+  "res": [
+   432,
+   768
+  ],
+  "samples": 14,
+  "preview": false
+ },
+ "duration_s": 28.8,
+ "lufs": -15.5,
+ "qc": {
+  "resolution 1080x1920": true,
+  "duration 8-180 s": true,
+  "TikTok Creator Rewards needs > 60 s": false,
+  "loudness -16..-12 LUFS": true,
+  "no black gaps > 0.5 s": true
+ },
+ "production_seconds": {
+  "story_s": 0.0,
+  "voice_s": 26.8,
+  "render_s": 1067.5,
+  "compose_s": 22.6
+ },
+ "cost_usd": {
+  "story": 0.0,
+  "voice": 0.0,
+  "generative_video": 0.0,
+  "music_sfx": 0.0,
+  "render": 0.0,
+  "total": 0.0
+ },
+ "file": "/tmp/out/ordinance_07_gravity_subscription/ordinance_07_gravity_subscription.mp4",
+ "sha256": "04f1df496af8e031af39f571abecf115c768f13895ce85c4313af92efc88393b",
+ "ai_disclosure": {
+  "burned_in_label": true,
+  "platform_label_required": true
+ },
+ "publish": {
+  "instagram_media_id": null,
+  "tiktok_id": null,
+  "youtube_id": null,
+  "posted_at": null
+ },
+ "register": {
+  "hook_style": "official_announcement",
+  "mechanism": "absurd_rule_escalation",
+  "allocation": "experiment",
+  "caption": "Murkwell Municipal Ordinance 7. Compliance is mandatory. (AI-generated animation)",
+  "story": "stories/ordinance_07_gravity_subscription.json"
+ }
+}

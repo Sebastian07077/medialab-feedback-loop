@@ -118,6 +118,26 @@ def register(cur, a):
     return cid
 
 
+def import_content(cur, folder=ROOT / "manual" / "content"):
+    """Register every video the pipeline dropped in manual/content/*.json (production.json plus a
+    "register" block of tags). Idempotent: keyed on the pipeline's video_id."""
+    out = []
+    for f in sorted(Path(folder).glob("*.json")):
+        pr = json.loads(f.read_text())
+        cur.execute("select content_id from content where pipeline_video_id=%s", (pr.get("video_id"),))
+        if cur.fetchone():
+            continue
+        t = pr.get("register", {})
+        ns = argparse.Namespace(story=None, qc=None, production=str(f), handle=None, series=None, concept=None,
+                                hook=None, hook_style=t.get("hook_style"), mechanism=t.get("mechanism"),
+                                visual_style=None, narration=None, audio=None, production_method=None,
+                                hypothesis=t.get("hypothesis"), intended_response=t.get("intended_response"),
+                                caption=t.get("caption"), allocation=t.get("allocation"), duration=None, cost=None,
+                                minutes=t.get("human_minutes"), qc_score=t.get("qc_score"))
+        out.append(register(cur, ns))
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="medialab")
     sp = ap.add_subparsers(dest="cmd", required=True)
@@ -181,6 +201,7 @@ def main(argv=None):
             # manual mode: no API yet. Import hand-logged metrics, review, report.
             cur.execute((ROOT / "sql" / "schema.sql").read_text())
             res = manual.import_csv(cur, ROOT / "manual")
+            res["registered"] = import_content(cur)
             cur.execute("""update collection_jobs set status='missed', last_error='not logged manually'
                            where status='pending' and due_at < %s - interval '3 days'""", (now(),))
             res["reviews"] = [review.review_post(cur, r["post_id"], r["checkpoint"]) for r in review.pending_reviews(cur)]
@@ -196,6 +217,7 @@ def main(argv=None):
         elif a.cmd == "tick":
             cur.execute((ROOT / "sql" / "schema.sql").read_text())   # idempotent migrations
             manual.import_csv(cur, ROOT / "manual")
+            import_content(cur)
             cur.execute("select to_regclass('public.accounts') is not null as ok")
             has_schema = cur.fetchone()["ok"]
             if has_schema:

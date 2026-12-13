@@ -1,0 +1,89 @@
+{
+ "video_id": "ordinance_12_sigh_tax",
+ "created_at": "2026-12-13T23:49:15+00:00",
+ "pipeline_version": "0.2.0",
+ "series": "Murkwell",
+ "format": "The Ordinance",
+ "episode": 12,
+ "title": "Murkwell Ordinance 12: sighing in public is taxed",
+ "hook_line": "Murkwell Municipal Ordinance 12: sighing in public is now taxed, per breath.",
+ "cta": "Welcome to Murkwell. Population: pending.",
+ "story_source": "file",
+ "scenes": 8,
+ "actions": [
+  "town_float",
+  "tethered",
+  "tethered",
+  "hammering",
+  "walk_out",
+  "float_away",
+  "paper_rain",
+  "town_float"
+ ],
+ "characters": [
+  "gary",
+  "kid",
+  "neighbor"
+ ],
+ "palette": "murkwell",
+ "word_count": 80,
+ "narration_chars": 447,
+ "words_per_second": 2.77,
+ "voice": {
+  "engine": "kokoro",
+  "id": "am_puck",
+  "speed": 1.08
+ },
+ "render": {
+  "engine": "cycles_cpu",
+  "anim_fps": 12,
+  "res": [
+   432,
+   768
+  ],
+  "samples": 14,
+  "preview": false
+ },
+ "duration_s": 28.9,
+ "lufs": -15.5,
+ "qc": {
+  "resolution 1080x1920": true,
+  "duration 8-180 s": true,
+  "TikTok Creator Rewards needs > 60 s": false,
+  "loudness -16..-12 LUFS": true,
+  "no black gaps > 0.5 s": true
+ },
+ "production_seconds": {
+  "story_s": 0.0,
+  "voice_s": 26.6,
+  "render_s": 1054.3,
+  "compose_s": 23.0
+ },
+ "cost_usd": {
+  "story": 0.0,
+  "voice": 0.0,
+  "generative_video": 0.0,
+  "music_sfx": 0.0,
+  "render": 0.0,
+  "total": 0.0
+ },
+ "file": "/tmp/out/ordinance_12_sigh_tax/ordinance_12_sigh_tax.mp4",
+ "sha256": "6367608b863c20516fb23b9e3f6750e8074ee0a87662ee0bbbfe9a75c0b10060",
+ "ai_disclosure": {
+  "burned_in_label": true,
+  "platform_label_required": true
+ },
+ "publish": {
+  "instagram_media_id": null,
+  "tiktok_id": null,
+  "youtube_id": null,
+  "posted_at": null
+ },
+ "register": {
+  "hook_style": "official_announcement",
+  "mechanism": "absurd_rule_escalation",
+  "allocation": "experiment",
+  "caption": "Murkwell Municipal Ordinance 12. Sigh responsibly. (AI-generated animation)",
+  "story": "stories/ordinance_12_sigh_tax.json"
+ }
+}
