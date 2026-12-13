@@ -55,12 +55,59 @@ class Instagram:
                 continue
             raise e
 
+    # ---- host detection ----
+    # Older apps get "Instagram login" tokens (graph.instagram.com, /me works). Apps created
+    # since late 2026 get "Unified login", whose tokens may instead be Facebook-host tokens
+    # (graph.facebook.com) where the Instagram account must be addressed by its id.
+    ig_user_id = None
+    FB_BASE = "https://graph.facebook.com"
+
+    def detect(self):
+        """Find the host and Instagram account id this token works with. Returns a log of attempts."""
+        log = []
+        try:
+            me = self._req("GET", "me", fields="user_id,username")
+            self.ig_user_id = str(me.get("user_id") or me.get("id"))
+            log.append(f"instagram host ok: {me.get('username')}")
+            return log
+        except GraphError as e:
+            log.append(f"graph.instagram.com /me: {e}")
+        self.base = self.FB_BASE
+        import os
+        candidates = [os.environ["IG_USER_ID"]] if os.environ.get("IG_USER_ID") else []
+        for path, fields in (("me/accounts", "instagram_business_account{id,username}"),
+                             ("me", "id,name,instagram_business_account{id,username}"),
+                             ("me/instagram_accounts", "id,username")):
+            try:
+                body = self._req("GET", path, fields=fields)
+                log.append(f"graph.facebook.com /{path}: ok")
+                items = body.get("data", [body])
+                for it in items:
+                    acct = it.get("instagram_business_account") or (it if "username" in it else None)
+                    if acct and acct.get("id"):
+                        candidates.append(str(acct["id"]))
+            except GraphError as e:
+                log.append(f"graph.facebook.com /{path}: {e}")
+        if not candidates:
+            raise GraphError(400, {"error": {"message": "could not find the Instagram account for this "
+                                             "token. Attempts: " + " | ".join(log)}})
+        self.ig_user_id = candidates[0]
+        log.append(f"using facebook host with instagram id {self.ig_user_id}")
+        return log
+
+    def _who(self):
+        return "me" if self.base != self.FB_BASE else self.ig_user_id
+
     # ---- read ----
     def me(self):
+        if self.base == self.FB_BASE:
+            r = self._req("GET", self.ig_user_id, fields="id,username,followers_count,media_count")
+            r["user_id"] = r.get("id")
+            return r
         return self._req("GET", "me", fields="user_id,username,followers_count,media_count")
 
     def list_media(self, limit=50):
-        out, data = [], self._req("GET", "me/media", fields=MEDIA_FIELDS, limit=min(limit, 100))
+        out, data = [], self._req("GET", f"{self._who()}/media", fields=MEDIA_FIELDS, limit=min(limit, 100))
         out.extend(data.get("data", []))
         return out[:limit]
 

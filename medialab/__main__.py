@@ -20,14 +20,16 @@ def client(cur, session=None):
         tok = env("IG_ACCESS_TOKEN")
         put_secret(cur, "ig_token", tok, now() + timedelta(days=60))
         audit(cur, "setup", "token_bootstrapped", {})
-    return Instagram(tok, session=session)
+    ig = Instagram(tok, session=session)
+    audit(cur, "setup", "host_detected", {"log": ig.detect()})
+    return ig
 
 
 def setup(cur, session=None):
     """One-shot: create tables, verify the token, register the account it belongs to."""
     cur.execute((ROOT / "sql" / "schema.sql").read_text())
     ig = client(cur, session)
-    me = ig.me()
+    me = ig.me()   # client() has already detected the host
     cur.execute("""insert into accounts (platform, handle, platform_user_id) values ('instagram',%s,%s)
                    on conflict (platform, handle) do update set platform_user_id=excluded.platform_user_id
                    returning id""", (me["username"], str(me["user_id"])))
@@ -52,8 +54,12 @@ def maybe_refresh(cur, ig):
     """Refresh the 60-day token weekly; store it encrypted. Never printed."""
     cur.execute("select updated_at from credentials where name='ig_token'")
     r = cur.fetchone()
-    if r and now() - r["updated_at"] > timedelta(days=7):
-        new = ig.refresh_token()
+    if r and now() - r["updated_at"] > timedelta(days=7) and ig.base != ig.FB_BASE:
+        try:
+            new = ig.refresh_token()
+        except Exception as e:   # keep running on the current token; surface it in the report
+            audit(cur, "collector", "token_refresh_failed", {"error": str(e)[:300]})
+            return
         put_secret(cur, "ig_token", new["access_token"], now() + timedelta(seconds=new.get("expires_in", 0)))
         ig.token = new["access_token"]
         audit(cur, "collector", "token_refreshed", {"expires_in_s": new.get("expires_in")})
@@ -202,5 +208,23 @@ def main(argv=None):
         conn.commit()
 
 
+def _main_with_diagnostics():
+    """Any failure is written to reports/last_error.md (token redacted), which the workflow saves
+    to the data branch, so problems are readable without access to the Actions logs."""
+    try:
+        main()
+        Path("reports").mkdir(exist_ok=True)
+        (Path("reports") / "last_error.md").write_text(f"none (last successful run {now():%Y-%m-%d %H:%M} UTC)\n")
+    except Exception as e:
+        import traceback
+        msg = traceback.format_exc()
+        tok = os.environ.get("IG_ACCESS_TOKEN")
+        if tok:
+            msg = msg.replace(tok, "[REDACTED]")
+        Path("reports").mkdir(exist_ok=True)
+        (Path("reports") / "last_error.md").write_text(f"# Run failed {now():%Y-%m-%d %H:%M} UTC\n\n```\n{msg[-4000:]}\n```\n")
+        raise
+
+
 if __name__ == "__main__":
-    main()
+    _main_with_diagnostics()
