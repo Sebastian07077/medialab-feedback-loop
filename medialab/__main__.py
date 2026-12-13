@@ -1,0 +1,200 @@
+"""python -m medialab <command>   (run with --help for the list)"""
+import argparse
+import json
+import os
+import sys
+from datetime import datetime, timedelta
+from pathlib import Path
+
+from . import brief, collector, publish, report, review
+from .config import env, now
+from .db import audit, connect, get_secret, put_secret
+from .graph import Instagram
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def client(cur, session=None):
+    tok = get_secret(cur, "ig_token") if os.environ.get("CREDENTIAL_KEY") else None
+    if not tok:   # first run: adopt the bootstrap token and keep an encrypted, refreshable copy
+        tok = env("IG_ACCESS_TOKEN")
+        if os.environ.get("CREDENTIAL_KEY"):
+            put_secret(cur, "ig_token", tok, now() + timedelta(days=60))
+            audit(cur, "setup", "token_bootstrapped", {})
+    return Instagram(tok, session=session)
+
+
+def setup(cur, session=None):
+    """One-shot: create tables, verify the token, register the account it belongs to."""
+    cur.execute((ROOT / "sql" / "schema.sql").read_text())
+    ig = client(cur, session)
+    me = ig.me()
+    cur.execute("""insert into accounts (platform, handle, platform_user_id) values ('instagram',%s,%s)
+                   on conflict (platform, handle) do update set platform_user_id=excluded.platform_user_id
+                   returning id""", (me["username"], str(me["user_id"])))
+    aid = cur.fetchone()["id"]
+    collector.account_snapshot(cur, ig, aid)
+    media = ig.list_media(5)
+    audit(cur, "setup", "setup_ok", {"account": me["username"], "recent_media": len(media)})
+    return {"account": me["username"], "followers": me.get("followers_count"),
+            "recent_media_visible": len(media), "reels": sum(m.get("media_product_type") == "REELS" for m in media)}
+
+
+def account(cur, handle=None):
+    cur.execute("select * from accounts where platform='instagram' and (%s::text is null or handle=%s) "
+                "order by id limit 1", (handle, handle))
+    a = cur.fetchone()
+    if not a:
+        raise SystemExit("no instagram account registered: run add-account")
+    return a
+
+
+def maybe_refresh(cur, ig):
+    """Refresh the 60-day token weekly; store it encrypted. Never printed."""
+    cur.execute("select updated_at from credentials where name='ig_token'")
+    r = cur.fetchone()
+    if r and now() - r["updated_at"] > timedelta(days=7):
+        new = ig.refresh_token()
+        put_secret(cur, "ig_token", new["access_token"], now() + timedelta(seconds=new.get("expires_in", 0)))
+        ig.token = new["access_token"]
+        audit(cur, "collector", "token_refreshed", {"expires_in_s": new.get("expires_in")})
+
+
+def tick(cur, ig, acct, out_dir=None, do_publish=False):
+    """One scheduled run: refresh token, publish approved items, discover, collect, review, report."""
+    res = {}
+    if os.environ.get("CREDENTIAL_KEY"):
+        maybe_refresh(cur, ig)
+    if do_publish:
+        res["published"] = publish.run(cur, ig, acct["platform_user_id"])
+    res["new_posts"] = collector.discover(cur, ig, acct["id"])
+    collector.account_snapshot(cur, ig, acct["id"])
+    res["collect"] = collector.collect_due(cur, ig)
+    res["reviews"] = [review.review_post(cur, r["post_id"], r["checkpoint"]) for r in review.pending_reviews(cur)]
+    if out_dir:
+        Path(out_dir).mkdir(parents=True, exist_ok=True)
+        (Path(out_dir) / "daily_report.md").write_text(report.daily(cur, acct["id"]))
+        (Path(out_dir) / "creative_brief.md").write_text(brief.build(cur, acct["id"]))
+    audit(cur, "scheduler", "tick", {k: (v if k != "reviews" else len(v)) for k, v in res.items()})
+    return res
+
+
+def register(cur, a):
+    story = json.loads(Path(a.story).read_text()) if a.story else {}
+    qc = json.loads(Path(a.qc).read_text()) if a.qc else {}
+    pr = json.loads(Path(a.production).read_text()) if a.production else {}
+    if pr:   # production.json from video-pipeline/make_video.py fills anything not given explicitly
+        a.series = a.series or pr.get("series")
+        a.hook = a.hook or pr.get("hook_line") or pr.get("title")
+        a.duration = a.duration or pr.get("duration_s")
+        a.cost = a.cost if a.cost is not None else (pr.get("cost_usd") or {}).get("total")
+        v = pr.get("voice") or {}
+        a.narration = a.narration or (f"{v.get('engine')}:{v.get('id')}" if v else None)
+        a.production_method = a.production_method or \
+            f"{pr.get('pipeline_version')}/{(pr.get('render') or {}).get('engine')}"
+        a.visual_style = a.visual_style or pr.get("palette")
+        story = story or {"title": pr.get("title")}
+    cur.execute("select nextval('content_seq') n")
+    cid = f"ML-{cur.fetchone()['n']:04d}"
+    acct = account(cur, a.handle)
+    script = "\n".join(s["line"] for s in story.get("scenes", []))
+    cur.execute("""insert into content (content_id, account_id, series, concept, hook, hook_style, mechanism, script,
+                   duration_s, visual_style, narration, audio, production_method, allocation, hypothesis,
+                   intended_response, cost_usd, human_minutes, qc_score, caption_planned, story)
+                   values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                (cid, acct["id"], a.series, a.concept or story.get("title"), a.hook or story.get("title"),
+                 a.hook_style, a.mechanism, script or None, a.duration or qc.get("duration_s"), a.visual_style,
+                 a.narration or (story.get("voice") or {}).get("kokoro"), a.audio, a.production_method,
+                 a.allocation, a.hypothesis, a.intended_response, a.cost, a.minutes, a.qc_score, a.caption,
+                 json.dumps(story) if story else None))
+    if pr:
+        cur.execute("update content set pipeline_video_id=%s, file_sha256=%s, production=%s where content_id=%s",
+                    (pr.get("video_id"), pr.get("sha256"), json.dumps(pr), cid))
+    audit(cur, "cli", "content_registered", {"content_id": cid})
+    return cid
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="medialab")
+    sp = ap.add_subparsers(dest="cmd", required=True)
+    sp.add_parser("init-db")
+    sp.add_parser("setup", help="apply schema, verify the Instagram token, register the account")
+    p = sp.add_parser("add-account"); p.add_argument("--handle", required=True); p.add_argument("--ig-user-id")
+    p = sp.add_parser("set-token", help="read a long-lived token from stdin and store it encrypted")
+    p = sp.add_parser("register", help="register an original video before publishing")
+    for f in ("story", "qc", "production", "handle", "series", "concept", "hook", "hook-style", "mechanism", "visual-style",
+              "narration", "audio", "production-method", "hypothesis", "intended-response", "caption"):
+        p.add_argument(f"--{f}")
+    p.add_argument("--allocation", choices=["proven", "adaptation", "experiment"])
+    for f in ("duration", "cost", "minutes", "qc-score"):
+        p.add_argument(f"--{f}", type=float)
+    p = sp.add_parser("link"); p.add_argument("content_id"); p.add_argument("media_id")
+    p = sp.add_parser("queue", help="queue a video for publishing (needs approve)")
+    p.add_argument("content_id"); p.add_argument("--video-url", required=True); p.add_argument("--caption", required=True)
+    p.add_argument("--at", required=True, help="ISO time"); p.add_argument("--trial", action="store_true")
+    p = sp.add_parser("approve"); p.add_argument("queue_id", type=int); p.add_argument("--by", required=True)
+    p = sp.add_parser("tick"); p.add_argument("--out", default="reports"); p.add_argument("--publish", action="store_true")
+    sp.add_parser("review")
+    p = sp.add_parser("brief"); p.add_argument("--out")
+    sp.add_parser("report")
+    sp.add_parser("coverage")
+    p = sp.add_parser("cost"); p.add_argument("--vendor", required=True); p.add_argument("--category", required=True)
+    p.add_argument("--amount", type=float, required=True); p.add_argument("--on"); p.add_argument("--content-id")
+    p.add_argument("--note")
+    a = ap.parse_args(argv)
+
+    with connect() as conn, conn.cursor() as cur:
+        if a.cmd == "init-db":
+            cur.execute((ROOT / "sql" / "schema.sql").read_text()); print("schema applied")
+        elif a.cmd == "setup":
+            print(json.dumps(setup(cur)))
+        elif a.cmd == "add-account":
+            cur.execute("insert into accounts (platform, handle, platform_user_id) values ('instagram',%s,%s) "
+                        "on conflict (platform, handle) do update set platform_user_id=excluded.platform_user_id "
+                        "returning id", (a.handle, a.ig_user_id)); print("account", cur.fetchone()["id"])
+        elif a.cmd == "set-token":
+            put_secret(cur, "ig_token", sys.stdin.read().strip(), now() + timedelta(days=60))
+            audit(cur, "cli", "token_set", {}); print("token stored (encrypted)")
+        elif a.cmd == "register":
+            print(register(cur, a))
+        elif a.cmd == "link":
+            cur.execute("update posts set content_id=%s where platform_post_id=%s returning id", (a.content_id, a.media_id))
+            print("linked" if cur.fetchone() else "no such post (run tick first)")
+            cur.execute("update content set status='published' where content_id=%s", (a.content_id,))
+        elif a.cmd == "queue":
+            cur.execute("select account_id from content where content_id=%s", (a.content_id,))
+            cur.execute("""insert into publish_queue (content_id, account_id, video_url, caption, trial, scheduled_for)
+                           values (%s,%s,%s,%s,%s,%s) returning id""",
+                        (a.content_id, cur.fetchone()["account_id"], a.video_url, a.caption, a.trial,
+                         datetime.fromisoformat(a.at)))
+            print("queued", cur.fetchone()["id"], "(awaiting approval)")
+        elif a.cmd == "approve":
+            cur.execute("""update publish_queue set status='approved', approved_by=%s, approved_at=%s
+                           where id=%s and status='awaiting_approval' returning content_id""", (a.by, now(), a.queue_id))
+            r = cur.fetchone(); print("approved" if r else "not found / not awaiting approval")
+            if r: audit(cur, a.by, "publish_approved", {"queue_id": a.queue_id})
+        elif a.cmd == "tick":
+            acct = account(cur)
+            print(json.dumps(tick(cur, client(cur), acct, a.out, a.publish or os.environ.get("PUBLISH_ENABLED") == "1"),
+                             default=str))
+        elif a.cmd == "review":
+            for r in review.pending_reviews(cur):
+                print(review.review_post(cur, r["post_id"], r["checkpoint"]))
+        elif a.cmd == "brief":
+            txt = brief.build(cur); print(txt)
+            if a.out: Path(a.out).write_text(txt)
+        elif a.cmd == "report":
+            print(report.daily(cur, account(cur)["id"]))
+        elif a.cmd == "coverage":
+            rows, unrev = report.coverage(cur)
+            for r in rows: print(dict(r))
+            print("unreviewed checkpoints:", unrev)
+        elif a.cmd == "cost":
+            cur.execute("insert into costs (incurred_on, vendor, category, amount_usd, content_id, note) "
+                        "values (%s,%s,%s,%s,%s,%s)", (a.on or now().date(), a.vendor, a.category, a.amount,
+                                                       a.content_id, a.note)); print("cost recorded")
+        conn.commit()
+
+
+if __name__ == "__main__":
+    main()

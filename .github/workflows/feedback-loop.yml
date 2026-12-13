@@ -1,0 +1,47 @@
+# Hourly: refresh token (weekly), publish APPROVED items (only if PUBLISH_ENABLED=1),
+# discover new Reels, collect due checkpoints, review, write daily report + creative brief.
+name: feedback-loop
+on:
+  schedule:
+    - cron: "17 * * * *"          # hourly; GitHub may delay scheduled runs by several minutes
+    - cron: "40 3 * * 0"          # weekly backup
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "setup = create tables + verify token (run once); tick = one normal run"
+        type: choice
+        options: [tick, setup]
+        default: tick
+concurrency: { group: feedback-loop, cancel-in-progress: false }   # never two runs at once
+permissions: { contents: read }
+jobs:
+  tick:
+    if: github.event.schedule != '40 3 * * 0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}         # Supabase *session pooler* URI (IPv4)
+      CREDENTIAL_KEY: ${{ secrets.CREDENTIAL_KEY }}     # encrypts the IG token at rest
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}   # bootstrap only; DB copy is refreshed
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}  # optional
+      PUBLISH_ENABLED: ${{ vars.PUBLISH_ENABLED }}      # leave unset until publishing is approved
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - if: inputs.action == 'setup'
+        run: python -m medialab setup
+      - if: inputs.action != 'setup'
+        run: python -m medialab tick --out reports
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "reports-${{ github.run_id }}", path: reports/, retention-days: 30 }
+  backup:
+    if: github.event.schedule == '40 3 * * 0'
+    runs-on: ubuntu-latest
+    steps:
+      - run: sudo apt-get install -y postgresql-client >/dev/null
+      - run: pg_dump "${{ secrets.DATABASE_URL }}" --no-owner --exclude-table-data=credentials | gzip > medialab.sql.gz
+      - uses: actions/upload-artifact@v4
+        with: { name: "backup-${{ github.run_id }}", path: medialab.sql.gz, retention-days: 90 }
