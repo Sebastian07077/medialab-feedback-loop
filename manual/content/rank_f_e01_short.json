@@ -90,7 +90,8 @@
    "variant": "short_48s",
    "success_metric": "watch_ratio, views_per_reach, comments per 1k reach"
   },
-  "shared_cost_note": "Generation cost $3.72 is shared by both cuts (one hero-clip retake); recorded once in costs, not per cut."
+  "shared_cost_note": "Generation cost $3.72 is shared by both cuts (one hero-clip retake); recorded once in costs, not per cut.",
+  "content_id": "ML-0004"
  },
  "end_card": "Audience vote: SHOULD GARY GO ON STAGE? COMMENT 1 = GO ON, 2 = RUN",
  "changes_after_review": "Muted-viewer hook title over 0-3.3 s; +1\u00b0F markers 1.5x larger",

@@ -84,6 +84,7 @@
   "mechanism": "absurd_rule_escalation",
   "allocation": "experiment",
   "caption": "Murkwell Municipal Ordinance 12. Sigh responsibly. (AI-generated animation)",
-  "story": "stories/ordinance_12_sigh_tax.json"
+  "story": "stories/ordinance_12_sigh_tax.json",
+  "content_id": "ML-0002"
  }
 }

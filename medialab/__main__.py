@@ -98,8 +98,13 @@ def register(cur, a):
             f"{pr.get('pipeline_version')}/{(pr.get('render') or {}).get('engine')}"
         a.visual_style = a.visual_style or pr.get("palette")
         story = story or {"title": pr.get("title")}
-    cur.execute("select nextval('content_seq') n")
-    cid = f"ML-{cur.fetchone()['n']:04d}"
+    cid = getattr(a, "content_id", None)
+    if cid:   # keep the sequence ahead of explicit ids
+        cur.execute("select setval('content_seq', greatest((select last_value from content_seq), %s))",
+                    (int(cid.split("-")[1]),))
+    else:
+        cur.execute("select nextval('content_seq') n")
+        cid = f"ML-{cur.fetchone()['n']:04d}"
     acct = account(cur, a.handle)
     script = "\n".join(s["line"] for s in story.get("scenes", []))
     cur.execute("""insert into content (content_id, account_id, series, concept, hook, hook_style, mechanism, script,
@@ -122,8 +127,10 @@ def import_content(cur, folder=ROOT / "manual" / "content"):
     """Register every video the pipeline dropped in manual/content/*.json (production.json plus a
     "register" block of tags). Idempotent: keyed on the pipeline's video_id."""
     out = []
-    for f in sorted(Path(folder).glob("*.json")):
-        pr = json.loads(f.read_text())
+    files = [(f, json.loads(f.read_text())) for f in Path(folder).glob("*.json")]
+    # stable ids: explicit register.content_id wins; otherwise registration order = creation order
+    for f, pr in sorted(files, key=lambda x: (x[1].get("register", {}).get("content_id") or "ML-9999",
+                                              x[1].get("created_at") or "", x[0].name)):
         t = dict(pr.get("register", {}))
         cur.execute("select content_id, status from content where pipeline_video_id=%s", (pr.get("video_id"),))
         known = cur.fetchone()
@@ -142,7 +149,8 @@ def import_content(cur, folder=ROOT / "manual" / "content"):
                                 visual_style=None, narration=None, audio=None, production_method=None,
                                 hypothesis=t.get("hypothesis"), intended_response=t.get("intended_response"),
                                 caption=t.get("caption"), allocation=t.get("allocation"), duration=None, cost=None,
-                                minutes=t.get("human_minutes"), qc_score=t.get("qc_score"))
+                                minutes=t.get("human_minutes"), qc_score=t.get("qc_score"),
+                                content_id=t.get("content_id"))
         cur.execute("savepoint reg")
         try:
             cid = register(cur, ns)
