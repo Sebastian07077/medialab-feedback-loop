@@ -64,7 +64,7 @@
  },
  "human_involvement": "Sebastian: script/design/voice review, 16-point feedback, budget cap. No manual editing.",
  "file": "/mnt/project-files/video-pipeline/renders/rank_f_e01_short_48s.mp4",
- "sha256": "8b42d82d0ae19a33d96f59216849a6d1d944b7f5f0ecdf265e78a4640c446d37",
+ "sha256": "557fa0d149e6be1d3b0429711d344b7ddbde7d86e8b6fb820fdb62c47ca3d606",
  "ai_disclosure": "On-screen 'AI-generated animation' label; also set the platform AI-content toggle at upload.",
  "publish": {
   "platform": null,
@@ -75,7 +75,7 @@
   "hook_style": "cold_open_question",
   "mechanism": "underdog_power_serial",
   "allocation": "experiment",
-  "caption": "The government gave me the worst superpower imaginable. Part 1. What useless power would Murkwell give you? #animation #superpowers #story",
+  "caption": "Slightly warm hands. Rank F. The lowest power in Murkwell... until people started laughing. Vote in the comments: 1 = go on stage, 2 = run. #animatedstory #superpower #murkwell",
   "hypothesis": "The 46 s cut gets higher completion; the 55 s cut gets more rewatches and comments because of the high-five gag.",
   "hook_style_note": "cold open in the future + unanswered question (recall notice)",
   "mechanism_note": "underdog power with hidden rewatch markers (+1\u00b0F per laugh), serial cliffhanger",
@@ -92,5 +92,7 @@
   },
   "shared_cost_note": "Generation cost $3.72 is shared by both cuts (one hero-clip retake); recorded once in costs, not per cut."
  },
- "end_card": "Audience vote: SHOULD GARY GO ON STAGE? COMMENT 1 = GO ON, 2 = RUN"
+ "end_card": "Audience vote: SHOULD GARY GO ON STAGE? COMMENT 1 = GO ON, 2 = RUN",
+ "changes_after_review": "Muted-viewer hook title over 0-3.3 s; +1\u00b0F markers 1.5x larger",
+ "caption": "Slightly warm hands. Rank F. The lowest power in Murkwell... until people started laughing. Vote in the comments: 1 = go on stage, 2 = run. #animatedstory #superpower #murkwell"
 }

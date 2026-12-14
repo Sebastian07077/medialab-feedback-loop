@@ -124,10 +124,16 @@ def import_content(cur, folder=ROOT / "manual" / "content"):
     out = []
     for f in sorted(Path(folder).glob("*.json")):
         pr = json.loads(f.read_text())
-        cur.execute("select content_id from content where pipeline_video_id=%s", (pr.get("video_id"),))
-        if cur.fetchone():
-            continue
         t = dict(pr.get("register", {}))
+        cur.execute("select content_id, status from content where pipeline_video_id=%s", (pr.get("video_id"),))
+        known = cur.fetchone()
+        if known:   # re-render before posting: refresh caption/file/duration, keep the content id
+            if known["status"] != "published":
+                cur.execute("""update content set caption_planned=coalesce(%s, caption_planned), file_sha256=%s,
+                               duration_s=coalesce(%s, duration_s), production=%s where content_id=%s""",
+                            (t.get("caption"), pr.get("sha256"), pr.get("duration_s"), json.dumps(pr),
+                             known["content_id"]))
+            continue
         if t.get("allocation") not in ("proven", "adaptation", "experiment"):
             t["allocation"] = "experiment" if "a/b" in str(t.get("allocation", "")).lower() or \
                 "experiment" in str(t.get("allocation", "")).lower() else None
