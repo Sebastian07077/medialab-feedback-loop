@@ -1,0 +1,65 @@
+{
+ "video_id": "happy_man_p1",
+ "created_at": "2026-12-14T10:58:29+00:00",
+ "pipeline_version": "0.3.1-ai_edit",
+ "series": "The Last Happy Man",
+ "episode": 1,
+ "title": "In Murkwell, only one person is allowed to be happy each day.",
+ "hook_line": "In Murkwell, only one person is allowed to be happy each day. Nobody knows where the happiness goes at midnight.",
+ "cta": "PART 2 TOMORROW",
+ "story_source": "/mnt/project-files/concepts/stories/v2/happy_man_p1.json",
+ "scenes": 10,
+ "characters": [
+  "marv",
+  "agents"
+ ],
+ "word_count": 146,
+ "words_per_second": 2.69,
+ "voice": {
+  "engine": "elevenlabs",
+  "name": "Brian",
+  "id": "nPczCjzI2devNBz1zQrb"
+ },
+ "render": {
+  "hero_clips": 3,
+  "stills": 12
+ },
+ "duration_s": 54.25,
+ "lufs": -14.4,
+ "qc": {
+  "resolution 1080x1920": true,
+  "duration 8-180 s": true,
+  "TikTok Creator Rewards needs > 60 s": false,
+  "loudness -16..-12 LUFS": true,
+  "no black gaps > 0.5 s": true
+ },
+ "regenerations": {
+  "billboard_still": 1
+ },
+ "cost_usd": {
+  "fal_est": 2.58,
+  "voice": "within ElevenLabs plan"
+ },
+ "production_seconds": {
+  "note": "batch of 3: voice 23 s, stills 96 s, hero clips 331 s, edits 495 s (all 3)"
+ },
+ "human_involvement": "none before review",
+ "caption": "In Murkwell, only one person is allowed to be happy each day. Today it's Marv. \u2600\ufe0f The Last Happy Man, Part 1.\n\nWould you make it to midnight? Comment YES or NO.\n\n#animation #animatedstory #storytime #dystopia #murkwell",
+ "planned_slot_et": "2026-12-14 17:30",
+ "file": "/mnt/project-files/video-pipeline/renders/2026-12-14/happy_man_p1.mp4",
+ "cover": "/mnt/project-files/video-pipeline/renders/2026-12-14/happy_man_p1.cover.jpg",
+ "sha256": "0831b1533ad5b5f119a86711b74da1fdd26f780bee09d44c6e30389be6ca63d8",
+ "ai_disclosure": "On-screen label + Instagram AI label toggle",
+ "publish": {
+  "platform": null,
+  "url": null,
+  "posted_at": null
+ },
+ "register": {
+  "hook_style": "town_rule",
+  "mechanism": "absurd_rule_serial",
+  "allocation": "experiment",
+  "caption": "In Murkwell, only one person is allowed to be happy each day. Today it's Marv. \u2600\ufe0f The Last Happy Man, Part 1.\n\nWould you make it to midnight? Comment YES or NO.\n\n#animation #animatedstory #storytime #dystopia #murkwell",
+  "hypothesis": "Absurd-rule premise gets more shares than Rank F"
+ }
+}

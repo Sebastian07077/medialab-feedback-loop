@@ -1,0 +1,63 @@
+{
+ "video_id": "rank_f_p2",
+ "created_at": "2026-12-14T10:58:21+00:00",
+ "pipeline_version": "0.3.1-ai_edit",
+ "series": "Rank F",
+ "episode": 2,
+ "title": "Every laugh makes me one degree hotter. Tonight, 50,000 people bought tickets.",
+ "hook_line": "In Murkwell, every laugh makes me one degree hotter. Tonight, fifty thousand people bought tickets.",
+ "cta": "PART 3 TOMORROW",
+ "story_source": "/mnt/project-files/concepts/stories/v2/rank_f_p2.json",
+ "scenes": 11,
+ "characters": [
+  "gary",
+  "brother"
+ ],
+ "word_count": 170,
+ "words_per_second": 2.83,
+ "voice": {
+  "engine": "elevenlabs",
+  "name": "Chris",
+  "id": "iP95p4xoKVk53GoZ742B"
+ },
+ "render": {
+  "hero_clips": 3,
+  "stills": 10
+ },
+ "duration_s": 60.0,
+ "lufs": -15.0,
+ "qc": {
+  "resolution 1080x1920": true,
+  "duration 8-180 s": true,
+  "TikTok Creator Rewards needs > 60 s": false,
+  "loudness -16..-12 LUFS": true,
+  "no black gaps > 0.5 s": true
+ },
+ "regenerations": {},
+ "cost_usd": {
+  "fal_est": 2.48,
+  "voice": "within ElevenLabs plan"
+ },
+ "production_seconds": {
+  "note": "batch of 3: voice 23 s, stills 96 s, hero clips 331 s, edits 495 s (all 3)"
+ },
+ "human_involvement": "none before review",
+ "caption": "Every laugh makes him one degree hotter. Tonight, 50,000 people bought tickets. \ud83d\udd25 Rank F, Part 2.\n\nComment the least funny joke you know. Gary might need it tomorrow.\n\n#animation #superpowers #animatedstory #storytime #murkwell",
+ "planned_slot_et": "2026-12-14 12:30",
+ "file": "/mnt/project-files/video-pipeline/renders/2026-12-14/rank_f_p2.mp4",
+ "cover": "/mnt/project-files/video-pipeline/renders/2026-12-14/rank_f_p2.cover.jpg",
+ "sha256": "56d19a2ef1bbbc671515adaa8612d12c872f8056746096e2699b96e3cf4b4360",
+ "ai_disclosure": "On-screen label + Instagram AI label toggle",
+ "publish": {
+  "platform": null,
+  "url": null,
+  "posted_at": null
+ },
+ "register": {
+  "hook_style": "town_rule_vote_recap",
+  "mechanism": "underdog_power_serial",
+  "allocation": "experiment",
+  "caption": "Every laugh makes him one degree hotter. Tonight, 50,000 people bought tickets. \ud83d\udd25 Rank F, Part 2.\n\nComment the least funny joke you know. Gary might need it tomorrow.\n\n#animation #superpowers #animatedstory #storytime #murkwell",
+  "hypothesis": "Serial continuation keeps Part 1 viewers; vote recap lifts comments"
+ }
+}
