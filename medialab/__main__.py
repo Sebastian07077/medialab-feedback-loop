@@ -229,8 +229,10 @@ def main(argv=None):
         elif a.cmd == "tick" and not os.environ.get("IG_ACCESS_TOKEN"):
             # manual mode: no API yet. Import hand-logged metrics, review, report.
             cur.execute((ROOT / "sql" / "schema.sql").read_text())
+            manual._account(cur, "murkwell.studio")
+            registered = import_content(cur)          # content first: manual posts reference it
             res = manual.import_csv(cur, ROOT / "manual")
-            res["registered"] = import_content(cur)
+            res["registered"] = registered
             cur.execute("""update collection_jobs set status='missed', last_error='not logged manually'
                            where status='pending' and due_at < %s - interval '3 days'""", (now(),))
             res["reviews"] = [review.review_post(cur, r["post_id"], r["checkpoint"]) for r in review.pending_reviews(cur)]
@@ -245,8 +247,8 @@ def main(argv=None):
             print(json.dumps(res, default=str))
         elif a.cmd == "tick":
             cur.execute((ROOT / "sql" / "schema.sql").read_text())   # idempotent migrations
-            manual.import_csv(cur, ROOT / "manual")
             import_content(cur)
+            manual.import_csv(cur, ROOT / "manual")
             cur.execute("select to_regclass('public.accounts') is not null as ok")
             has_schema = cur.fetchone()["ok"]
             if has_schema:

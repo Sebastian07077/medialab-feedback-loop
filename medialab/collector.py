@@ -25,13 +25,17 @@ def discover(cur, ig, account_id: int, limit=50) -> list[int]:
         cur.execute("select id from posts where platform='instagram' and platform_post_id=%s", (m["id"],))
         if cur.fetchone():
             continue
-        # adopt a post that was logged manually before the API was connected
-        cur.execute("""update posts set platform_post_id=%s, account_id=%s where permalink=%s
-                       and platform_post_id like 'manual:%%' returning id""",
-                    (m["id"], account_id, m.get("permalink")))
+        from .manual import norm
+        m["permalink"] = norm(m.get("permalink"))
+        content_id = _match_content(cur, account_id, m)
+        # adopt a post that was logged manually before the API was connected (same permalink,
+        # or same content id when the manual row was keyed by content id)
+        cur.execute("""update posts set platform_post_id=%s, account_id=%s, permalink=%s where id = (
+                         select id from posts where platform_post_id like 'manual:%%'
+                         and (permalink=%s or (%s::text is not null and content_id=%s)) limit 1) returning id""",
+                    (m["id"], account_id, m.get("permalink"), m.get("permalink"), content_id, content_id))
         if cur.fetchone():
             continue
-        content_id = _match_content(cur, account_id, m)
         cur.execute("""insert into posts (content_id, account_id, platform, platform_post_id, permalink,
                        caption, media_type, media_product_type, published_at)
                        values (%s,%s,'instagram',%s,%s,%s,%s,%s,%s) returning id""",
@@ -54,7 +58,7 @@ def _match_content(cur, account_id, m):
         return r["content_id"]
     cap = (m.get("caption") or "").strip()
     if cap:
-        cur.execute("""select content_id from content where account_id=%s and status<>'published'
+        cur.execute("""select content_id from content where account_id=%s
                        and caption_planned is not null and trim(caption_planned)=%s""", (account_id, cap))
         rows = cur.fetchall()
         if len(rows) == 1:

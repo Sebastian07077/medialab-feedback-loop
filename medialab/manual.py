@@ -13,6 +13,15 @@ COLS = {"views": "views", "reach": "reach", "likes": "likes", "comments": "comme
         "saved": "saved", "skip_rate": "skip_rate"}
 
 
+def norm(url):
+    if not url or not url.startswith("http"):
+        return url
+    from urllib.parse import urlsplit
+    u = urlsplit(url)
+    path = u.path if u.path.endswith("/") else u.path + "/"
+    return f"https://www.instagram.com{path}"
+
+
 def _rows(path):
     p = Path(path)
     return list(csv.DictReader(p.open())) if p.exists() else []
@@ -27,6 +36,7 @@ def _account(cur, handle):
 def import_csv(cur, root="manual", handle="murkwell.studio"):
     aid, n_posts, n_snaps = _account(cur, handle), 0, 0
     for r in _rows(f"{root}/posts.csv"):
+        r["permalink"] = norm(r["permalink"])
         cur.execute("select id from posts where permalink=%s", (r["permalink"],))
         if cur.fetchone():
             continue
@@ -36,8 +46,11 @@ def import_csv(cur, root="manual", handle="murkwell.studio"):
                        values (%s,%s,'instagram',%s,%s,%s,'VIDEO','REELS',%s) returning id""",
                     (r["content_id"] or None, aid, "manual:" + r["permalink"], r["permalink"], r.get("caption"), pub))
         schedule(cur, cur.fetchone()["id"], pub)
+        if r["content_id"]:
+            cur.execute("update content set status='published' where content_id=%s", (r["content_id"],))
         n_posts += 1
     for r in _rows(f"{root}/snapshots.csv"):
+        r["permalink"] = norm(r["permalink"])
         cur.execute("select id, published_at from posts where permalink=%s", (r["permalink"],))
         p = cur.fetchone()
         if not p:
