@@ -62,6 +62,14 @@ def import_csv(cur, root="manual", handle="murkwell.studio"):
             cur.execute("insert into account_snapshots (account_id, collected_at, followers_count, raw) "
                         "values (%s,%s,%s,'{\"source\":\"manual\"}')", (aid, t, int(float(r["followers"]))))
         n_snaps += 1
+    for r in _rows(f"{root}/costs.csv"):
+        cur.execute("""select 1 from costs where incurred_on=%s and vendor=%s and amount_usd=%s
+                       and coalesce(note,'')=%s""", (r["incurred_on"], r["vendor"], r["amount_usd"], r.get("note") or ""))
+        if not cur.fetchone():
+            cur.execute("""insert into costs (incurred_on, vendor, category, amount_usd, content_id, note)
+                           values (%s,%s,%s,%s,(select content_id from content where content_id=%s),%s)""",
+                        (r["incurred_on"], r["vendor"], r["category"], r["amount_usd"], r.get("content_id") or None,
+                         r.get("note")))
     if n_posts or n_snaps:
         audit(cur, "manual", "manual_import", {"posts": n_posts, "snapshots": n_snaps})
     return {"manual_posts": n_posts, "manual_snapshots": n_snaps}

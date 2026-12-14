@@ -1,0 +1,96 @@
+{
+ "video_id": "rank_f_e01_short",
+ "created_at": "2026-12-14T00:48:57+00:00",
+ "pipeline_version": "0.3.0-ai_edit",
+ "series": "Murkwell: Rank F",
+ "format": "Underdog power serial",
+ "episode": 1,
+ "cut": "short",
+ "title": "The government gave me the worst superpower imaginable.",
+ "hook_line": "The government gave me the worst superpower imaginable. Three months later... they wanted it back.",
+ "cta": "EPISODE 2: LAUGH FEST",
+ "story_source": "concepts/stories/rank_f_ep1_v2.json (merged)",
+ "scenes": 6,
+ "characters": [
+  "gary",
+  "clerk",
+  "dex",
+  "brother",
+  "agents",
+  "mayor"
+ ],
+ "palette": "murkwell",
+ "word_count": 120,
+ "narration_chars": 684,
+ "words_per_second": 2.63,
+ "voice": {
+  "engine": "elevenlabs",
+  "name": "Chris",
+  "id": "iP95p4xoKVk53GoZ742B",
+  "model": "eleven_multilingual_v2"
+ },
+ "render": {
+  "engine": "fal nano-banana-2 stills + kling v3 turbo pro hero clips + code camera moves",
+  "hero_clip_seconds": 13,
+  "stills": 12
+ },
+ "duration_s": 48.04,
+ "lufs": -15.1,
+ "qc": {
+  "resolution 1080x1920": true,
+  "duration 8-180 s": true,
+  "TikTok Creator Rewards needs > 60 s": false,
+  "loudness -16..-12 LUFS": true,
+  "no black gaps > 0.5 s": true
+ },
+ "production_seconds": {
+  "voice_s": 7,
+  "image_gen_s": "~90 (parallel)",
+  "video_gen_s": 139,
+  "video_retake_s": "not timed (one 5 s clip, ~2 min)",
+  "edit_s": 87
+ },
+ "regenerations": {
+  "office_still": 1,
+  "highfive_clip": 1,
+  "highfive_keyframe": 1
+ },
+ "cost_usd": {
+  "images": 1.2,
+  "generative_video": 2.52,
+  "voice": "within ElevenLabs plan",
+  "total_fal_episode": 3.72,
+  "note": "Shared by both cuts; fal prices are planning rates from fal model pages, confirm on the fal dashboard."
+ },
+ "human_involvement": "Sebastian: script/design/voice review, 16-point feedback, budget cap. No manual editing.",
+ "file": "/mnt/project-files/video-pipeline/renders/rank_f_e01_short_48s.mp4",
+ "sha256": "8b42d82d0ae19a33d96f59216849a6d1d944b7f5f0ecdf265e78a4640c446d37",
+ "ai_disclosure": "On-screen 'AI-generated animation' label; also set the platform AI-content toggle at upload.",
+ "publish": {
+  "platform": null,
+  "url": null,
+  "posted_at": null
+ },
+ "register": {
+  "hook_style": "cold_open_question",
+  "mechanism": "underdog_power_serial",
+  "allocation": "experiment",
+  "caption": "The government gave me the worst superpower imaginable. Part 1. What useless power would Murkwell give you? #animation #superpowers #story",
+  "hypothesis": "The 46 s cut gets higher completion; the 55 s cut gets more rewatches and comments because of the high-five gag.",
+  "hook_style_note": "cold open in the future + unanswered question (recall notice)",
+  "mechanism_note": "underdog power with hidden rewatch markers (+1\u00b0F per laugh), serial cliffhanger",
+  "allocation_note": "A/B: main 55 s vs short 46 s cut of the same episode",
+  "experiment": {
+   "name": "rank_f_e01_cut_length",
+   "variable": "duration",
+   "variants": [
+    "main_58s",
+    "short_48s"
+   ],
+   "variant": "short_48s",
+   "success_metric": "watch_ratio, views_per_reach, comments per 1k reach"
+  },
+  "shared_cost_note": "Generation cost $3.72 is shared by both cuts (one hero-clip retake); recorded once in costs, not per cut."
+ },
+ "end_card": "Audience vote: SHOULD GARY GO ON STAGE? COMMENT 1 = GO ON, 2 = RUN"
+}

@@ -127,14 +127,37 @@ def import_content(cur, folder=ROOT / "manual" / "content"):
         cur.execute("select content_id from content where pipeline_video_id=%s", (pr.get("video_id"),))
         if cur.fetchone():
             continue
-        t = pr.get("register", {})
+        t = dict(pr.get("register", {}))
+        if t.get("allocation") not in ("proven", "adaptation", "experiment"):
+            t["allocation"] = "experiment" if "a/b" in str(t.get("allocation", "")).lower() or \
+                "experiment" in str(t.get("allocation", "")).lower() else None
         ns = argparse.Namespace(story=None, qc=None, production=str(f), handle=None, series=None, concept=None,
                                 hook=None, hook_style=t.get("hook_style"), mechanism=t.get("mechanism"),
                                 visual_style=None, narration=None, audio=None, production_method=None,
                                 hypothesis=t.get("hypothesis"), intended_response=t.get("intended_response"),
                                 caption=t.get("caption"), allocation=t.get("allocation"), duration=None, cost=None,
                                 minutes=t.get("human_minutes"), qc_score=t.get("qc_score"))
-        out.append(register(cur, ns))
+        cur.execute("savepoint reg")
+        try:
+            cid = register(cur, ns)
+            cur.execute("release savepoint reg")
+        except Exception as e:     # one bad file must not stop the hourly run
+            cur.execute("rollback to savepoint reg")
+            audit(cur, "import", "content_import_failed", {"file": f.name, "error": str(e)[:300]})
+            continue
+        if t.get("experiment"):
+            e = t["experiment"]
+            cur.execute("select id from experiments where name=%s", (e["name"],))
+            r = cur.fetchone()
+            if not r:
+                cur.execute("""insert into experiments (name, hypothesis, variable, variants, success_metric, status, started_at)
+                               values (%s,%s,%s,%s,%s,'running',now()) returning id""",
+                            (e["name"], t.get("hypothesis") or e["name"], e["variable"], json.dumps(e["variants"]),
+                             e["success_metric"]))
+                r = cur.fetchone()
+            cur.execute("insert into content_experiments values (%s,%s,%s) on conflict do nothing",
+                        (cid, r["id"], e["variant"]))
+        out.append(cid)
     return out
 
 
