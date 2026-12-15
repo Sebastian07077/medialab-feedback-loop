@@ -1,0 +1,83 @@
+{
+ "video_id": "happy_man_p2",
+ "created_at": "2026-12-15T11:21:17+00:00",
+ "pipeline_version": "0.4.0-ai_edit-suspense",
+ "series": "The Last Happy Man",
+ "episode": 2,
+ "title": "Midnight. My happiness just left my body.",
+ "hook_line": "Midnight. My happiness just left my body. If I lose sight of it, they keep it forever.",
+ "cta": "PART 3 TOMORROW",
+ "story_source": "/mnt/project-files/concepts/stories/v2/happy_man_p2.json",
+ "scenes": 11,
+ "characters": [
+  "marv",
+  "agents"
+ ],
+ "word_count": 191,
+ "words_per_second": 2.38,
+ "voice": {
+  "engine": "elevenlabs",
+  "name": "Brian",
+  "id": "nPczCjzI2devNBz1zQrb",
+  "speed": 0.9,
+  "dialogue_voices": {}
+ },
+ "render": {
+  "hero_clips": 3,
+  "stills_generated": 8,
+  "library_stills_reused": 1
+ },
+ "duration_s": 80.3,
+ "lufs": -14.4,
+ "qc": {
+  "resolution 1080x1920": true,
+  "duration 8-180 s": true,
+  "loudness -16..-12 LUFS": true,
+  "frame check: hook, HUD, recap card, end card": true,
+  "lettering check on stills": true
+ },
+ "regenerations": {},
+ "cost_usd": {
+  "fal_est": 2.42,
+  "voice": "within ElevenLabs plan"
+ },
+ "production_seconds": {
+  "voice_0": 9.1,
+  "assets_1": 547.2,
+  "edit_2": 505.3,
+  "edit_3": 477.1,
+  "edit_4": 514.0
+ },
+ "human_involvement": "voice picks for Hinge/Norma (Sebastian, Dec 14); none during production",
+ "caption": "Midnight. His happiness just left his body, and he's following it underground. ☀️ The Last Happy Man, Part 2.\n\nShould Marv grab his jar and run, or go home like the agents say? Tell us what you'd do.\n\n#animation #animatedstory #storytime #mystery #murkwell",
+ "caption_options": [
+  "Midnight. His happiness just left his body, and he's following it underground. ☀️ The Last Happy Man, Part 2.\n\nShould Marv grab his jar and run, or go home like the agents say? Tell us what you'd do.\n\n#animation #animatedstory #storytime #mystery #murkwell",
+  "He found a jar with his name on it. Then he found a whole year more. ☀️ The Last Happy Man, Part 2. Part 1 is on our profile.\n\nIn Marv's shoes, would you run with your jar or walk away? Tell us why.\n\n#animation #animatedstory #storytime #dystopia #murkwell",
+  "Every night at midnight, the whole town's happiness drains under Town Hall. Marv just followed his. ☀️ The Last Happy Man, Part 2.\n\nWhere do you think it all goes? Tell us your theory.\n\n#animation #animatedstory #storytime #mystery #murkwell"
+ ],
+ "pinned_comment": "Marv's jar is right there. Should he grab it and run, or go home like the agents say? What would you do?",
+ "planned_slot_et": "2026-12-15 12:30",
+ "file": "/mnt/project-files/video-pipeline/renders/2026-12-15/happy_man_p2.mp4",
+ "cover": "/mnt/project-files/video-pipeline/renders/2026-12-15/happy_man_p2.cover.jpg",
+ "sha256": "18a746a1ff2cf66734a073765bbfc0c212477e8e805e08eb2a79eeffd353e7b5",
+ "ai_disclosure": "On-screen label + Instagram AI label toggle",
+ "publish": {
+  "platform": null,
+  "url": null,
+  "posted_at": null
+ },
+ "register": {
+  "hook_style": "live_danger_present",
+  "mechanism": "dystopia_serial",
+  "allocation": "experiment",
+  "caption": "Midnight. His happiness just left his body, and he's following it underground. ☀️ The Last Happy Man, Part 2.\n\nShould Marv grab his jar and run, or go home like the agents say? Tell us what you'd do.\n\n#animation #animatedstory #storytime #mystery #murkwell",
+  "hypothesis": "Present-tense danger hook + recap after it cuts early skips vs Part 1's town-rule opener",
+  "content_id": "ML-0008",
+  "recap": "after_hook",
+  "end_card": "open_question",
+  "four_step_1": 2,
+  "four_step_2": 2,
+  "four_step_3": 2,
+  "four_step_4": 2
+ }
+}
