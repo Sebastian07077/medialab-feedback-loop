@@ -140,13 +140,16 @@ def import_content(cur, folder=ROOT / "manual" / "content"):
                                duration_s=coalesce(%s, duration_s), production=%s where content_id=%s""",
                             (t.get("caption"), pr.get("sha256"), pr.get("duration_s"), json.dumps(pr),
                              known["content_id"]))
+            if t.get("visual_style"):   # tags may be refined after posting
+                cur.execute("update content set visual_style=%s where content_id=%s",
+                            (t["visual_style"], known["content_id"]))
             continue
         if t.get("allocation") not in ("proven", "adaptation", "experiment"):
             t["allocation"] = "experiment" if "a/b" in str(t.get("allocation", "")).lower() or \
                 "experiment" in str(t.get("allocation", "")).lower() else None
         ns = argparse.Namespace(story=None, qc=None, production=str(f), handle=None, series=None, concept=None,
                                 hook=None, hook_style=t.get("hook_style"), mechanism=t.get("mechanism"),
-                                visual_style=None, narration=None, audio=None, production_method=None,
+                                visual_style=t.get("visual_style"), narration=None, audio=None, production_method=None,
                                 hypothesis=t.get("hypothesis"), intended_response=t.get("intended_response"),
                                 caption=t.get("caption"), allocation=t.get("allocation"), duration=None, cost=None,
                                 minutes=t.get("human_minutes"), qc_score=t.get("qc_score"),

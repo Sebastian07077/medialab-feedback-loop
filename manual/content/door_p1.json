@@ -58,6 +58,7 @@
   "allocation": "experiment",
   "caption": "Every house in Murkwell has one door you're not allowed to open. Last night, hers knocked. \ud83d\udeaa The Door That Knocks, Part 1.\n\nWould you open it? Comment 1 = OPEN, 2 = NEVER.\n\n#animation #mystery #creepystories #storytime #murkwell",
   "hypothesis": "Mystery format (per viral reference) gets the highest watch ratio",
-  "content_id": "ML-0007"
+  "content_id": "ML-0007",
+  "visual_style": "ai_stills"
  }
 }

@@ -85,6 +85,7 @@
   "allocation": "experiment",
   "caption": "Murkwell Municipal Ordinance 7. Compliance is mandatory. (AI-generated animation)",
   "story": "stories/ordinance_07_gravity_subscription.json",
-  "content_id": "ML-0001"
+  "content_id": "ML-0001",
+  "visual_style": "blender_3d"
  }
 }

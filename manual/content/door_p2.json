@@ -51,11 +51,11 @@
   "edit_4": 511.4
  },
  "human_involvement": "voice picks for Hinge/Norma (Sebastian, Dec 14); none during production",
- "caption": "3:03 a.m. The door she's never allowed to open is opening. 🚪 The Door That Knocks, Part 2.\n\nLocked in down there, should Ottoline knock until someone comes, or stay silent and listen?\n\n#animation #mystery #creepystories #storytime #murkwell",
+ "caption": "3:03 a.m. The door she's never allowed to open is opening. \ud83d\udeaa The Door That Knocks, Part 2.\n\nLocked in down there, should Ottoline knock until someone comes, or stay silent and listen?\n\n#animation #mystery #creepystories #storytime #murkwell",
  "caption_options": [
-  "3:03 a.m. The door she's never allowed to open is opening. 🚪 The Door That Knocks, Part 2.\n\nLocked in down there, should Ottoline knock until someone comes, or stay silent and listen?\n\n#animation #mystery #creepystories #storytime #murkwell",
-  "She finally found what's been knocking. It was wearing her glasses. 🚪 The Door That Knocks, Part 2. Part 1 is on our profile.\n\nWhat would you do if you were locked in down there?\n\n#animation #mystery #creepystories #storytime #murkwell",
-  "Under every forbidden door there's a corridor, and a doorman who's never opened one. 🚪 The Door That Knocks, Part 2.\n\nWhich door would you have picked, and why?\n\n#animation #mystery #creepystories #storytime #murkwell"
+  "3:03 a.m. The door she's never allowed to open is opening. \ud83d\udeaa The Door That Knocks, Part 2.\n\nLocked in down there, should Ottoline knock until someone comes, or stay silent and listen?\n\n#animation #mystery #creepystories #storytime #murkwell",
+  "She finally found what's been knocking. It was wearing her glasses. \ud83d\udeaa The Door That Knocks, Part 2. Part 1 is on our profile.\n\nWhat would you do if you were locked in down there?\n\n#animation #mystery #creepystories #storytime #murkwell",
+  "Under every forbidden door there's a corridor, and a doorman who's never opened one. \ud83d\udeaa The Door That Knocks, Part 2.\n\nWhich door would you have picked, and why?\n\n#animation #mystery #creepystories #storytime #murkwell"
  ],
  "pinned_comment": "Ottoline is locked in under the house. Should she knock until someone comes, or stay silent and listen? Tell us why.",
  "planned_slot_et": "2026-12-15 17:30",
@@ -72,7 +72,7 @@
   "hook_style": "live_danger_present",
   "mechanism": "mystery_serial",
   "allocation": "experiment",
-  "caption": "3:03 a.m. The door she's never allowed to open is opening. 🚪 The Door That Knocks, Part 2.\n\nLocked in down there, should Ottoline knock until someone comes, or stay silent and listen?\n\n#animation #mystery #creepystories #storytime #murkwell",
+  "caption": "3:03 a.m. The door she's never allowed to open is opening. \ud83d\udeaa The Door That Knocks, Part 2.\n\nLocked in down there, should Ottoline knock until someone comes, or stay silent and listen?\n\n#animation #mystery #creepystories #storytime #murkwell",
   "hypothesis": "Mystery serial keeps the highest watch ratio with a second voice (Hinge)",
   "content_id": "ML-0009",
   "recap": "after_hook",
@@ -80,6 +80,7 @@
   "four_step_1": 2,
   "four_step_2": 2,
   "four_step_3": 2,
-  "four_step_4": 2
+  "four_step_4": 2,
+  "visual_style": "ai_stills"
  }
 }

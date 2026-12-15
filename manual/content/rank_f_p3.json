@@ -58,11 +58,11 @@
   "edit_5": 542.7
  },
  "human_involvement": "voice picks for Hinge/Norma (Sebastian, Dec 14); none during production",
- "caption": "31,000 degrees. One more laugh and the stage gives way. 🔥 Rank F, Part 3.\n\nShould Gary stay and train with the clerk, or run before the agents come in? Tell us why.\n\n#animation #superpowers #animatedstory #storytime #murkwell",
+ "caption": "31,000 degrees. One more laugh and the stage gives way. \ud83d\udd25 Rank F, Part 3.\n\nShould Gary stay and train with the clerk, or run before the agents come in? Tell us why.\n\n#animation #superpowers #animatedstory #storytime #murkwell",
  "caption_options": [
-  "31,000 degrees. One more laugh and the stage gives way. 🔥 Rank F, Part 3.\n\nShould Gary stay and train with the clerk, or run before the agents come in? Tell us why.\n\n#animation #superpowers #animatedstory #storytime #murkwell",
-  "Every laugh makes him one degree hotter. 50,000 people. He needs one joke nobody laughs at. 🔥 Rank F, Part 3. Parts 1 and 2 are on our profile.\n\nWould you have laughed? Be honest.\n\n#animation #superpowers #animatedstory #storytime #murkwell",
-  "The least funny joke in town just saved his life. 🔥 Rank F, Part 3.\n\nThe agents are waiting outside. What should Gary do next, and why?\n\n#animation #superpowers #animatedstory #storytime #murkwell"
+  "31,000 degrees. One more laugh and the stage gives way. \ud83d\udd25 Rank F, Part 3.\n\nShould Gary stay and train with the clerk, or run before the agents come in? Tell us why.\n\n#animation #superpowers #animatedstory #storytime #murkwell",
+  "Every laugh makes him one degree hotter. 50,000 people. He needs one joke nobody laughs at. \ud83d\udd25 Rank F, Part 3. Parts 1 and 2 are on our profile.\n\nWould you have laughed? Be honest.\n\n#animation #superpowers #animatedstory #storytime #murkwell",
+  "The least funny joke in town just saved his life. \ud83d\udd25 Rank F, Part 3.\n\nThe agents are waiting outside. What should Gary do next, and why?\n\n#animation #superpowers #animatedstory #storytime #murkwell"
  ],
  "pinned_comment": "The agents are outside the Power Office. Should Gary stay and train with Norma, or run before they come in? Tell us why.",
  "planned_slot_et": "2026-12-15 20:30",
@@ -79,7 +79,7 @@
   "hook_style": "live_danger_present",
   "mechanism": "power_serial",
   "allocation": "experiment",
-  "caption": "31,000 degrees. One more laugh and the stage gives way. 🔥 Rank F, Part 3.\n\nShould Gary stay and train with the clerk, or run before the agents come in? Tell us why.\n\n#animation #superpowers #animatedstory #storytime #murkwell",
+  "caption": "31,000 degrees. One more laugh and the stage gives way. \ud83d\udd25 Rank F, Part 3.\n\nShould Gary stay and train with the clerk, or run before the agents come in? Tell us why.\n\n#animation #superpowers #animatedstory #storytime #murkwell",
   "hypothesis": "Stake HUD (TEMP vs failure line) holds viewers better than Part 2's recap-first opener",
   "content_id": "ML-0010",
   "recap": "after_hook",
@@ -87,6 +87,7 @@
   "four_step_1": 2,
   "four_step_2": 2,
   "four_step_3": 2,
-  "four_step_4": 2
+  "four_step_4": 2,
+  "visual_style": "ai_stills"
  }
 }
