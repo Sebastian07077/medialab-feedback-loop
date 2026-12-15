@@ -5,7 +5,10 @@ from .config import now
 
 
 def _n(v):
-    return "n/a" if v is None else f"{float(v):,.0f}" if float(v) >= 100 else f"{float(v):.2f}"
+    if v is None:
+        return "n/a"
+    f = float(v)
+    return f"{f:,.0f}" if f >= 100 or f.is_integer() else f"{f:.2f}"
 
 
 def coverage(cur):
