@@ -75,6 +75,12 @@ def import_csv(cur, root="manual", handle="murkwell.studio"):
             cur.execute("insert into account_snapshots (account_id, collected_at, followers_count, raw) "
                         "values (%s,%s,%s,'{\"source\":\"manual\"}')", (aid, t, int(float(r["followers"]))))
         n_snaps += 1
+    for r in _rows(f"{root}/account.csv"):
+        t = datetime.fromisoformat(r["collected_at"])
+        cur.execute("select 1 from account_snapshots where account_id=%s and collected_at=%s", (aid, t))
+        if not cur.fetchone():
+            cur.execute("insert into account_snapshots (account_id, collected_at, followers_count, raw) "
+                        "values (%s,%s,%s,%s)", (aid, t, int(r["followers"]), json.dumps({"source": "manual", **r})))
     for r in _rows(f"{root}/costs.csv"):
         cur.execute("""select 1 from costs where incurred_on=%s and vendor=%s and amount_usd=%s
                        and coalesce(note,'')=%s""", (r["incurred_on"], r["vendor"], r["amount_usd"], r.get("note") or ""))
