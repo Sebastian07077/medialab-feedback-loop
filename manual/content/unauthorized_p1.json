@@ -1,0 +1,55 @@
+{
+ "video_id": "unauthorized_p1",
+ "created_at": "2026-12-15T20:20:00+00:00",
+ "pipeline_version": "codedrawn-0.2",
+ "series": "Unauthorized Player",
+ "episode": 1,
+ "format": "POV countdown choice serial (code-drawn 3D)",
+ "story_source": "/mnt/project-files/concepts/stories/codedrawn/unauthorized_p1.json",
+ "voice": {
+  "engine": "elevenlabs (existing plan, run by production thread)",
+  "narrator": "iP95p4xoKVk53GoZ742B",
+  "cast": {
+   "system": "JBFqnCBsd6RMkjVDRZzb",
+   "baker": "pqHfZKP75CvOlQylNhV4"
+  },
+  "system_fx": "ring-mod robot"
+ },
+ "duration_s": 31.29,
+ "lufs": -14.6,
+ "production_seconds": {
+  "render": 505,
+  "encode": 25
+ },
+ "cost_usd": {
+  "cash": 0.0,
+  "note": "~900 ElevenLabs characters within plan"
+ },
+ "file": "/mnt/project-files/video-pipeline/renders/codedrawn/unauthorized_p1.mp4",
+ "caption": "Unauthorized player detected. 🚨 Everyone in Murkwell is an NPC, and they just found out you're not. Unauthorized Player, Part 1.\n\nPause the whole town, or open the map? Tell us why. Part 2 follows what most of you choose.\n\n#animation #pov #npc #whatwouldyoudo #murkwell",
+ "pinned_comment": "Be honest: how long would you last before an NPC noticed you? 👀",
+ "publish": {
+  "platform": null,
+  "url": null
+ },
+ "sha256": "dfe65bad9891a9cb72f2fd8a7dbe27a57598d4776085cbed6a3a8aeb08ba09bd",
+ "title": "Unauthorized Player, Part 1",
+ "register": {
+  "hook_style": "danger_first_crowd_snap",
+  "mechanism": "pov_countdown_choice_serial",
+  "allocation": "experiment",
+  "hypothesis": "A danger-first frame 0 (crowd snaps to camera + spoken system alarm, badge only) cuts skip rate from 40% (Forgotten P1) toward 20%.",
+  "content_id": "ML-0012",
+  "visual_style": "codedrawn_3d",
+  "experiment": {
+   "name": "style_codedrawn_vs_ai_stills",
+   "variable": "visual_style",
+   "variants": [
+    "ai_stills",
+    "codedrawn_3d"
+   ],
+   "variant": "codedrawn_3d",
+   "success_metric": "median 24h views; comments/1k; follows/1k"
+  }
+ }
+}
