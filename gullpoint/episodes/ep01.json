@@ -1,0 +1,182 @@
+{
+ "id": "gullpoint_d01",
+ "series": "Gull Point",
+ "episode": 1,
+ "day": 1,
+ "title": "Kip Moreno has four minutes.",
+ "no_hook_title": true,
+ "format": "Audience-run survival serial, code-drawn 3D, 60-90 s",
+ "hypothesis": "A cold-open chase with a visible tide countdown holds 3 s retention above our Lanternfall baseline; a stranger the infected ignore + a permanent ramp decision drives comments without asking for them.",
+ "voice": {
+  "kokoro": "bm_george",
+  "speed": 1.05,
+  "kokoro_cast": {
+   "kip": "am_puck",
+   "osei": "am_eric",
+   "wren": "bf_isabella",
+   "juno": "af_sarah"
+  },
+  "elevenlabs_voice_id": null,
+  "cast": {}
+ },
+ "scenes": [
+  {
+   "shot": "chase",
+   "clock": 240,
+   "sfx": [
+    "whoosh"
+   ],
+   "parts": [
+    {
+     "text": "Kip Moreno has four minutes to reach the only boat in Harlow that can't sink."
+    },
+    {
+     "who": "kip",
+     "text": "Nope. Nope. Nope!"
+    }
+   ]
+  },
+  {
+   "shot": "osei_save",
+   "clock": 221,
+   "sfx": [
+    "clang",
+    "ash"
+   ],
+   "sfx_at": {
+    "clang": 1.15,
+    "ash": 1.18
+   },
+   "parts": [
+    {
+     "who": "osei",
+     "text": "Down!"
+    },
+    {
+     "who": "kip",
+     "text": "Who are you?"
+    },
+    {
+     "who": "osei",
+     "text": "I ran the town's water pumps. So this is partly my fault."
+    },
+    {
+     "who": "kip",
+     "text": "Partly?!"
+    }
+   ]
+  },
+  {
+   "shot": "clinic",
+   "clock": 182,
+   "parts": [
+    {
+     "text": "Three days ago, the tap water in Harlow started to glow. They call it the Burn."
+    },
+    {
+     "who": "kip",
+     "text": "You're the vet?"
+    },
+    {
+     "who": "juno",
+     "text": "Vet. Doctor. Whatever you've got. If they bite you, it's in your blood by morning. Nobody's bitten? Good. I'm coming with you."
+    }
+   ]
+  },
+  {
+   "shot": "ferry_reveal",
+   "clock": 130,
+   "sfx": [
+    "foghorn"
+   ],
+   "parts": [
+    {
+     "text": "The Harlow Belle ran aground in the storm. At low tide, her ramp touches sand. At high tide, she's an island."
+    },
+    {
+     "who": "wren",
+     "text": "Ramp's down for two more minutes! Run!"
+    }
+   ]
+  },
+  {
+   "shot": "beach_run",
+   "clock": 75,
+   "parts": [
+    {
+     "who": "kip",
+     "text": "They're coming out of the dunes!"
+    },
+    {
+     "who": "osei",
+     "text": "Don't look. Just run!"
+    },
+    {
+     "text": "The slow ones are called Drifters. Everything in Harlow is getting faster."
+    }
+   ]
+  },
+  {
+   "shot": "ramp_look",
+   "clock": 26,
+   "parts": [
+    {
+     "who": "kip",
+     "text": "Wren. There's a man walking through them."
+    },
+    {
+     "who": "juno",
+     "text": "They're not touching him."
+    },
+    {
+     "who": "wren",
+     "text": "Tide's turning. Twenty seconds. Then the ramp comes up, with or without him."
+    }
+   ]
+  },
+  {
+   "shot": "vote",
+   "clock": 14,
+   "sfx": [
+    "foghorn"
+   ],
+   "parts": [
+    {
+     "text": "Hold the ramp for a stranger the infected won't touch? Or raise it now?"
+    },
+    {
+     "text": "Whatever you decide stays decided."
+    }
+   ],
+   "vote": {
+    "q": "A STRANGER WALKS THROUGH THEM|AND THEY DON'T TOUCH HIM",
+    "a": "HOLD THE RAMP",
+    "a_sub": "Wait for him. The tide won't.",
+    "b": "RAISE IT NOW",
+    "b_sub": "Nobody else comes aboard tonight.",
+    "ask": "What should Wren do?"
+   }
+  }
+ ],
+ "decision": {
+  "tier": "story-altering",
+  "question": "Hold the ramp for the stranger, or raise it now?",
+  "tiebreak": "protective option (RAISE IT NOW): rules.json council.tie",
+  "A": {
+   "label": "Hold the ramp",
+   "outcome": "Ansel walks aboard as the water reaches the ramp tip. Osei holds the ramp chain and twists his ankle: build speed -30% for 6 days. Ansel trusts the crew; the Ember reveal comes 2 days earlier."
+  },
+  "B": {
+   "label": "Raise it now",
+   "outcome": "Ansel climbs the starboard anchor chain in the dark and is found on deck at dawn. Crew trust in Ansel -30; the Ember reveal comes 3 days later."
+  },
+  "either_way": "Ansel boards on Day 1. No founder can die before Day 11 (rules.json founder_protection)."
+ },
+ "caption": "Day 1. The tap water in Harlow glows now. The Harlow Belle is the only safe ground, and only at low tide.\n\nGull Point is run by its Listeners. Every day's Morning Log shows what changed and why.\n\nRules, formulas and the full ledger: link in bio.\n\n#gullpoint #zombieapocalypse #animation #survival",
+ "disclosure": "AI-assisted animation \u00b7 AI voices",
+ "cost": {
+  "cash_usd": 0.0,
+  "voice": "Kokoro (local, open weights)",
+  "render": "three.js in headless Chromium on the session container"
+ }
+}
