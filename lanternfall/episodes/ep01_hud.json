@@ -1,0 +1,23 @@
+{
+ "day": 1,
+ "dusk": "17:00",
+ "daylight_min": 600,
+ "keepers": 0,
+ "keepers_new": 0,
+ "keepers_stale": true,
+ "beacon_miles": 0.5,
+ "pop": 4,
+ "camp": 0,
+ "food": 14,
+ "water": 10,
+ "fuel": 6,
+ "meds": 3,
+ "parts": 5,
+ "defense": 5,
+ "morale": 55,
+ "buildings": [
+  "lamp_room"
+ ],
+ "unlocked": [],
+ "last_decision": null
+}

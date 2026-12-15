@@ -1,0 +1,317 @@
+{
+ "series": "Lanternfall",
+ "version": 1,
+ "premise": "Every day the dark comes one minute earlier. Anything left unwatched in the dark is gone by morning. The Gull Point lighthouse is the last working light for forty miles, and its lamp burns brighter the more people are watching it.",
+ "calendar": {
+  "day1_dawn_min": 420,
+  "day1_dusk_min": 1020,
+  "dusk_earlier_per_day_min": 1,
+  "dawn_later_every_n_days": 2
+ },
+ "keepers": {
+  "definition": "Keepers = sum of verified follower counts of the series accounts on each counted platform (Instagram + TikTok at launch). One person following on two platforms counts twice; on screen this is called KEEPERS, never 'people'.",
+  "platforms": [
+   "instagram",
+   "tiktok"
+  ],
+  "beacon_miles": "0.5 + 0.75 * log2(1 + keepers)",
+  "arrivals_per_day": "floor(sqrt(max(0, new_keepers))) arrive at the causeway; at most 60 cross per day, the rest wait as INBOUND and keep arriving on later days",
+  "drop_rule": "If keepers fall, the beam shrinks the same day. Unlocks already earned stay earned."
+ },
+ "milestones": [
+  {
+   "keepers": 1,
+   "id": "lamp_steady",
+   "label": "The lamp stops flickering",
+   "unlocks": [
+    "lamp_steady"
+   ]
+  },
+  {
+   "keepers": 10,
+   "id": "rowboat",
+   "label": "Rowboat repaired: crews can cross the lake",
+   "unlocks": [
+    "rowboat"
+   ]
+  },
+  {
+   "keepers": 25,
+   "id": "rain_catchers",
+   "label": "Rain catchers blueprint",
+   "unlocks": [
+    "rain_catchers"
+   ]
+  },
+  {
+   "keepers": 50,
+   "id": "causeway_gate",
+   "label": "Causeway gate blueprint",
+   "unlocks": [
+    "causeway_gate"
+   ]
+  },
+  {
+   "keepers": 100,
+   "id": "bunkhouse",
+   "label": "Bunkhouse blueprint (+10 beds)",
+   "unlocks": [
+    "bunkhouse"
+   ]
+  },
+  {
+   "keepers": 250,
+   "id": "greenhouse",
+   "label": "Greenhouse blueprint",
+   "unlocks": [
+    "greenhouse"
+   ]
+  },
+  {
+   "keepers": 500,
+   "id": "wind_turbine",
+   "label": "Wind turbine blueprint (electricity)",
+   "unlocks": [
+    "wind_turbine"
+   ]
+  },
+  {
+   "keepers": 1000,
+   "id": "radio_mast",
+   "label": "Radio mast + seawall blueprints",
+   "unlocks": [
+    "radio_mast",
+    "seawall"
+   ]
+  },
+  {
+   "keepers": 2500,
+   "id": "clinic",
+   "label": "Clinic blueprint",
+   "unlocks": [
+    "clinic"
+   ]
+  },
+  {
+   "keepers": 5000,
+   "id": "shore_camp",
+   "label": "Mainland foothold: Shore Camp + fields",
+   "unlocks": [
+    "shore_camp",
+    "fields"
+   ]
+  },
+  {
+   "keepers": 10000,
+   "id": "dam_power",
+   "label": "Harlow dam: permanent electricity",
+   "unlocks": [
+    "dam_power"
+   ]
+  },
+  {
+   "keepers": 25000,
+   "id": "second_light",
+   "label": "A second lighthouse can be lit",
+   "unlocks": [
+    "second_light"
+   ]
+  },
+  {
+   "keepers": 100000,
+   "id": "harlow",
+   "label": "Reclaim the town of Harlow",
+   "unlocks": [
+    "harlow"
+   ]
+  },
+  {
+   "keepers": 250000,
+   "id": "convoy",
+   "label": "Lantern convoys between settlements",
+   "unlocks": [
+    "convoy"
+   ]
+  },
+  {
+   "keepers": 1000000,
+   "id": "second_dawn",
+   "label": "The Second Dawn council",
+   "unlocks": [
+    "second_dawn"
+   ]
+  }
+ ],
+ "buildings": {
+  "rain_catchers": {
+   "plot": "P2",
+   "cost": {
+    "materials": 8
+   },
+   "days": 1,
+   "produces": {
+    "water": 6
+   }
+  },
+  "causeway_gate": {
+   "plot": "P1",
+   "cost": {
+    "materials": 12
+   },
+   "days": 2,
+   "defense": 15
+  },
+  "bunkhouse": {
+   "plot": "P4",
+   "cost": {
+    "materials": 20
+   },
+   "days": 3,
+   "beds": 10
+  },
+  "greenhouse": {
+   "plot": "P5",
+   "cost": {
+    "materials": 18
+   },
+   "days": 3,
+   "produces": {
+    "food": 8
+   }
+  },
+  "wind_turbine": {
+   "plot": "P6",
+   "cost": {
+    "materials": 25
+   },
+   "days": 3,
+   "produces": {
+    "fuel": 6
+   }
+  },
+  "radio_mast": {
+   "plot": "P7",
+   "cost": {
+    "materials": 20
+   },
+   "days": 2
+  },
+  "seawall": {
+   "plot": "P8",
+   "cost": {
+    "materials": 40
+   },
+   "days": 5,
+   "defense": 30
+  },
+  "clinic": {
+   "plot": "P3",
+   "cost": {
+    "materials": 30
+   },
+   "days": 4,
+   "produces": {
+    "medicine": 1
+   }
+  },
+  "dock_fishery": {
+   "plot": "P9",
+   "cost": {
+    "materials": 6
+   },
+   "days": 1,
+   "produces": {
+    "food": 3
+   },
+   "always_available": true
+  },
+  "lamp_room": {
+   "plot": "P0",
+   "cost": {},
+   "days": 0,
+   "beds": 6,
+   "prebuilt": true
+  },
+  "shore_camp": {
+   "plot": "M1",
+   "cost": {
+    "materials": 50
+   },
+   "days": 4,
+   "beds": 60,
+   "defense": 10
+  },
+  "fields": {
+   "plot": "M2",
+   "cost": {
+    "materials": 30
+   },
+   "days": 5,
+   "produces": {
+    "food": 45,
+    "water": 20
+   }
+  },
+  "dam_power": {
+   "plot": "M3",
+   "cost": {
+    "materials": 80
+   },
+   "days": 7,
+   "produces": {
+    "fuel": 40
+   }
+  }
+ },
+ "plots": {
+  "P0": "Lighthouse + keeper's cottage (north tip)",
+  "P1": "Causeway mouth (east)",
+  "P2": "Cottage roof / yard (north-west)",
+  "P3": "Old boat shed (west)",
+  "P4": "Meadow (centre)",
+  "P5": "South-facing slope (south-west)",
+  "P6": "Bluff (north-east)",
+  "P7": "Lighthouse gallery",
+  "P8": "Shoreline ring",
+  "P9": "South dock",
+  "M1": "Mainland shore, causeway end",
+  "M2": "Mainland fields",
+  "M3": "Harlow dam (upriver)"
+ },
+ "characters": {
+  "wren": {
+   "name": "Wren Halloway",
+   "role": "Commander",
+   "founder": true
+  },
+  "osei": {
+   "name": "Osei Brandt",
+   "role": "Engineer",
+   "founder": true
+  },
+  "juno": {
+   "name": "Juno Park",
+   "role": "Medic",
+   "founder": true
+  },
+  "kip": {
+   "name": "Kip Moreno",
+   "role": "Scout",
+   "founder": true
+  },
+  "ansel": {
+   "name": "Ansel",
+   "role": "Unknown",
+   "founder": true,
+   "joins_day": 2
+  }
+ },
+ "vote_rules": {
+  "deadline": "Votes close at 14:00 America/New_York the day after the episode posts. Anything after that is not counted.",
+  "valid": "Instagram: Story poll taps (if a poll ran) OR comments, never both for the same episode. TikTok: comments. One vote per account per platform; the account's last clear comment before the deadline counts. A comment counts only if it clearly picks one option (by meaning, not by a code word). Our own accounts and replies by us are excluded.",
+  "aggregation": "Valid votes are summed across platforms with equal weight. Raw counts per platform are stored and shown in the next episode's caption.",
+  "tie": "Exact tie: the survivors split and Wren decides, using the option marked tiebreak on that decision (always the option that protects people already inside). The episode says it was a tie.",
+  "no_votes": "Zero valid votes: same as a tie, and the episode says honestly that nobody answered.",
+  "immutability": "Once logged, a decision is never changed for story or performance reasons. A counting error may be corrected only with a logged reason before the next episode renders."
+ }
+}

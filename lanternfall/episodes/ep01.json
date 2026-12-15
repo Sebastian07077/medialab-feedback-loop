@@ -1,0 +1,146 @@
+{
+ "id": "lanternfall_d01",
+ "series": "Lanternfall",
+ "episode": 1,
+ "day": 1,
+ "title": "Every day, the dark comes one minute earlier.",
+ "no_hook_title": true,
+ "format": "POV survival-sim decision serial (code-drawn 3D)",
+ "hypothesis": "A diegetic reason to follow (the lamp burns brighter with every Keeper) lifts follows per 1K reach above the Forgotten by Midnight / Unauthorized Player baseline, and a 30 s cut with the decision at ~24 s lifts average watch above 12 s.",
+ "clock_label": "UNTIL DARK",
+ "voice": {
+  "kokoro": "bm_george",
+  "speed": 1.06,
+  "kokoro_cast": {
+   "osei": "am_eric",
+   "kip": "am_puck",
+   "wren": "bf_isabella"
+  },
+  "elevenlabs_voice_id": null,
+  "cast": {}
+ },
+ "scenes": [
+  {
+   "shot": "dusk_wave",
+   "clock": "16:59:02",
+   "parts": [
+    {
+     "text": "Every day, the dark comes one minute earlier. Whatever it touches is gone by morning."
+    }
+   ],
+   "sfx": [
+    "foghorn"
+   ]
+  },
+  {
+   "shot": "island_reveal",
+   "clock": "16:59:14",
+   "parts": [
+    {
+     "text": "Four survivors made it to Gull Point. The last light for forty miles."
+    }
+   ],
+   "sfx": [
+    "whoosh"
+   ]
+  },
+  {
+   "shot": "lamp_room",
+   "clock": "16:59:22",
+   "parts": [
+    {
+     "who": "osei",
+     "text": "It's not fuel. The lamp only burns when someone's watching."
+    },
+    {
+     "text": "That's you. Every Keeper who follows makes the light reach farther."
+    }
+   ],
+   "sfx": [
+    "flicker"
+   ]
+  },
+  {
+   "shot": "far_shore",
+   "clock": "16:59:34",
+   "parts": [
+    {
+     "who": "kip",
+     "text": "Wren! Someone's signaling from the far shore!"
+    },
+    {
+     "text": "Three short. Three long. Three short."
+    }
+   ],
+   "sfx": [
+    "sos"
+   ]
+  },
+  {
+   "shot": "wren_gate",
+   "clock": "16:59:40",
+   "parts": [
+    {
+     "who": "wren",
+     "text": "The boat can reach them. It can't get back before dark."
+    }
+   ],
+   "sfx": [
+    "creak"
+   ]
+  },
+  {
+   "shot": "vote",
+   "clock": "16:59:45",
+   "parts": [
+    {
+     "text": "So, Keeper. Send the boat, or shut the gate?"
+    }
+   ],
+   "sfx": [
+    "foghorn"
+   ],
+   "vote": {
+    "q": "SOMEONE IS SIGNALING FROM THE DARK",
+    "a": "SEND THE BOAT",
+    "b": "SHUT THE GATE"
+   }
+  }
+ ],
+ "decision": {
+  "question": "Someone is signaling from the far shore, 40 seconds before dark.",
+  "tiebreak": "B",
+  "A": {
+   "label": "Send the boat",
+   "outcome": "Kip and Wren reach a man with a blue-burning lantern: Ansel. The dark catches the boat 20 m from the dock. Kip's hand trails in the water and comes out frost-black and numb. Ansel's lantern keeps the dark off the boat. Nobody can explain how.",
+   "effects": {
+    "resources.fuel": -2,
+    "characters.kip.health": -25,
+    "characters.kip.status": "frostbitten hand",
+    "characters.ansel.status": "active",
+    "population": 1,
+    "morale": 6,
+    "characters.kip.trust.ansel": 70,
+    "characters.wren.trust.ansel": 45,
+    "mysteries.M3_ansel": "blue lantern repels the dark",
+    "mysteries.M4_frost": "first contact: Kip's hand"
+   }
+  },
+  "B": {
+   "label": "Shut the gate",
+   "outcome": "The signal stops at 17:00 exactly. At dawn a man is standing at the gate, unharmed, holding an unlit lantern. He spent the night in the dark. That should be impossible. He says his name is Ansel and asks to come in.",
+   "effects": {
+    "resources.fuel": 0,
+    "morale": -8,
+    "characters.kip.trust.wren": -15,
+    "characters.ansel.status": "at the gate",
+    "characters.ansel.trust.wren": 20,
+    "mysteries.M3_ansel": "survived a night in the dark",
+    "threat": 5
+   }
+  }
+ },
+ "caption": "Every day, the dark comes one minute earlier. 🌑 Lanternfall, Day 1.\n\nSomeone is signaling from the far shore and the boat can't make it back before dark. Send the boat, or shut the gate? Tell us why. Day 2 follows what most of you choose.\n\nThe lamp burns brighter with every Keeper who follows.\n\n#animation #survival #apocalypse #whatwouldyoudo #lanternfall",
+ "pinned_comment": "Be honest: would you have rowed out there? 🔦",
+ "policy_note": "Open question only, no 'comment A/B' code words (Instagram engagement-bait rule adopted 2026-12-14). The follow line is part of the world's rules, not a giveaway or reward."
+}
