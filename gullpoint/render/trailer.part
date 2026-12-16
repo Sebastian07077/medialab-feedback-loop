@@ -157,11 +157,11 @@ const TSHOTS = {
   t_fear: (cam) => (t, u, sc) => {      // music cuts: a Drifter under a broken streetlight; a huge shape behind the fire; a watcher on the shore; eyes
     present(); const lt = t - sc.start, e0 = sc.segs[0].e - sc.start, rest = (sc.end - sc.start) - e0; TR.ov = {};
     if (lt < e0) { const d = place(WORLD.drift[0], 1.2, 12, Math.PI); lurk(d, t, 3); if (lt > e0 * .6) lookAtPoint(d, 1.2, 4, 1); const k = ease(clamp(lt / e0));
-      cam.fov = 35; cam.updateProjectionMatrix(); cam.position.set(1.2 + .1, 2.0, 12 - lerp(4.2, 1.5, k)); cam.lookAt(1.2, 2.0, 12); WORLD.amb.position.set(1.4, 3.4, 11); WORLD.amb.color.setHex(0xffd8a0); WORLD.amb.intensity = Math.sin(t * 23) > .3 ? 6 : .6; }
+      cam.fov = 35; cam.updateProjectionMatrix(); cam.position.set(1.2 + .3, 2.2, 12 - lerp(5.5, 2.8, k)); cam.lookAt(1.2, 2.0, 12); WORLD.amb.position.set(1.4, 3.4, 11); WORLD.amb.color.setHex(0xffd8a0); WORLD.amb.intensity = Math.sin(t * 23) > .3 ? 6 : .6; }
     else if (lt < e0 + rest * .42) { const q = (lt - e0) / (rest * .42); TR.big.visible = true; TR.big.position.set(lerp(-10, -4, q), 0, 47); TR.big.rotation.y = Math.PI / 2; gait(TR.big, t * .5, {kind: 'shamble', speed: .4});
       cam.fov = 24; cam.updateProjectionMatrix(); cam.position.set(0, 3, 12); cam.lookAt(-6, 6, 46); TR.ov.threat = 1; }
     else if (lt < e0 + rest * .8) { const d = place(WORLD.drift[1], -2.5, -12, Math.PI + .2); lurk(d, t, 7); d.userData.head.rotation.set(-.05, 0, 0);
-      const v = D(-1, 16, 6.2); cam.fov = 22; cam.updateProjectionMatrix(); cam.position.copy(v); cam.lookAt(-2.5, 1.5, -12); TR.ov.threat = 1; }
+      cam.fov = 30; cam.updateProjectionMatrix(); cam.position.set(-.6, 1.5, -21 + (lt - e0 - rest * .42) * .4); cam.lookAt(-2.5, 1.8, -12); TR.ov.threat = 1; }
     else { cam.position.set(0, -50, 0); cam.lookAt(0, -60, 0); TR.ov.eyes = clamp((lt - e0 - rest * .8) / (rest * .2)); }
   },
   t_outcomes: (cam) => (t, u, sc) => {  // possible outcomes, each labelled
