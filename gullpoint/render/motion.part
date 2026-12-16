@@ -116,3 +116,37 @@ function blendPoses(ch, w, fA, fB) {
 }
 
 function handheld(cam, t, amp = 1) { cam.rotation.x += n1(t * .7, 1) * .006 * amp; cam.rotation.y += n1(t * .6, 4) * .008 * amp; cam.rotation.z += n1(t * .5, 7) * .004 * amp; }
+
+// ---- unsettling infected behaviours (background set dressing) and the stranger's walk ----
+function yawTo(ch, x, z) { let a = Math.atan2(x - ch.position.x, z - ch.position.z) - ch.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); return a; }
+function lookAtPoint(ch, x, z, w = 1) { const u = ch.userData, a = clamp(yawTo(ch, x, z), -1.35, 1.35); u.head.rotation.y = lerp(u.head.rotation.y, a, w); if (u.chest) u.chest.rotation.y = lerp(u.chest.rotation.y, a * .3, w); }
+function lurk(ch, t, seed = 0) {          // stands dead still facing nothing; head drifts, then twitches
+  const u = ch.userData; rest(ch);
+  u.arms.forEach((a, i) => { a.rotation.x = -.25 + n1(t * .3, seed + i) * .08; a.rotation.z = (i ? 1 : -1) * .05; });
+  if (u.elbows) u.elbows.forEach(e => e.rotation.x = -.3);
+  if (u.chest) u.chest.rotation.x = .18;
+  u.head.rotation.z = .35 + n1(t * .2, seed) * .15 + (Math.sin(t * 1.7 + seed * 3) > .96 ? .35 : 0);
+  u.head.rotation.x = .25; u.hips.rotation.z = n1(t * .25, seed) * .04;
+  faceAnim(ch, t, false, seed);
+}
+function bang(ch, t, seed = 0) {          // pounding on a window with both fists, out of rhythm
+  const u = ch.userData; rest(ch); const p1 = Math.pow(Math.max(0, Math.sin(t * 6.3 + seed)), 4), p2 = Math.pow(Math.max(0, Math.sin(t * 5.1 + seed + 2)), 4);
+  u.arms[0].rotation.x = -2.1 + p1 * .5; u.arms[1].rotation.x = -2.0 + p2 * .5;
+  if (u.elbows) { u.elbows[0].rotation.x = -.6 - p1 * .4; u.elbows[1].rotation.x = -.6 - p2 * .4; }
+  if (u.chest) u.chest.rotation.x = .1 + (p1 + p2) * .05; u.head.rotation.x = .1 + (p1 + p2) * .08; u.head.rotation.z = .15;
+  faceAnim(ch, t, true, seed);
+}
+function crouch(ch, t, seed = 0) {        // hunched low over something behind a car; shoulders working (never shown)
+  const u = ch.userData; rest(ch);
+  u.legs.forEach(l => l.rotation.x = -1.5); if (u.knees) u.knees.forEach(k => k.rotation.x = 2.2);
+  u.hips.position.y = -.52; if (u.chest) u.chest.rotation.x = .75 + .06 * Math.sin(t * 3 + seed);
+  u.arms.forEach((a, i) => { a.rotation.x = -.9 + .25 * Math.sin(t * 4 + i * 2 + seed); }); if (u.elbows) u.elbows.forEach(e => e.rotation.x = -.8);
+  u.head.rotation.x = .5 + .1 * Math.sin(t * 4 + seed);
+  faceAnim(ch, t, false, seed);
+}
+function strangerWalk(ch, t, sp = .55) {  // Ansel: unhurried, no bob, no arm swing, head perfectly level: it reads as wrong
+  gait(ch, t, {kind: 'walk', speed: sp}); const u = ch.userData;
+  u.hips.position.y = 0; u.hips.rotation.set(0, 0, 0); if (u.chest) { u.chest.rotation.set(0, 0, 0); u.chest.scale.y = 1; }
+  u.arms.forEach(a => { a.rotation.x *= .15; a.rotation.z = 0; }); if (u.elbows) u.elbows.forEach(e => e.rotation.x = -.1);
+  u.legs.forEach(l => l.rotation.x *= .7); u.head.rotation.set(0, 0, 0);
+}

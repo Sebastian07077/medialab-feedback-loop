@@ -1,0 +1,6 @@
+{"day": 1,
+ "dash": {"day": 1, "pop": 4, "beds": 8, "listeners": 0, "verified": "Dec 15 (Instagram 0; TikTok not yet connected)",
+          "next": "Rain catchers", "next_sub": "unlocks at 10 Listeners", "next_f": 0,
+          "condition": "Fragile", "condition_sub": "food for 7 days · 1 lifeboat · no defenses",
+          "line": "It grows with its Listeners. Council decisions are permanent."},
+ "source": "pop/beds/food from engine genesis(); listeners from analytics-loop/manual/account.csv 2026-12-15T14:51Z (0, reported by Sebastian). Refresh before export."}

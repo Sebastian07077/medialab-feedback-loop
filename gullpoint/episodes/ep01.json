@@ -3,10 +3,10 @@
  "series": "Gull Point",
  "episode": 1,
  "day": 1,
- "title": "Kip Moreno has four minutes.",
+ "title": "The infected attack anything that breathes. Except him.",
  "no_hook_title": true,
  "format": "Audience-run survival serial, code-drawn 3D, 60-90 s",
- "hypothesis": "A cold-open chase with a visible tide countdown holds 3 s retention above our Lanternfall baseline; a stranger the infected ignore + a permanent ramp decision drives comments without asking for them.",
+ "hypothesis": "Opening on the stranger the infected won't touch (a visible impossibility in 3 s) lifts 3 s hold over the Kip-chase opening; the dashboard makes the persistent settlement legible without asking for engagement.",
  "voice": {
   "kokoro": "bm_george",
   "speed": 1.05,
@@ -34,6 +34,18 @@
  },
  "scenes": [
   {
+   "shot": "cold_open",
+   "clock": 24,
+   "sfx": [
+    "whoosh"
+   ],
+   "parts": [
+    {
+     "text": "The infected attack anything that breathes. Except him."
+    }
+   ]
+  },
+  {
    "shot": "chase",
    "clock": 240,
    "sfx": [
@@ -41,7 +53,10 @@
    ],
    "parts": [
     {
-     "text": "Kip Moreno has four minutes to reach the only boat in Harlow that can't sink."
+     "text": "Three minutes earlier."
+    },
+    {
+     "text": "Kip Moreno has four minutes to reach the only ship in Harlow that can't sink."
     },
     {
      "who": "kip",
@@ -84,7 +99,19 @@
    "clock": 182,
    "parts": [
     {
-     "text": "Three days ago, the tap water in Harlow started to glow. They call it the Burn."
+     "text": "Three days ago, Harlow's tap water started to glow."
+    },
+    {
+     "who": "juno",
+     "text": "Anyone bitten?"
+    },
+    {
+     "who": "kip",
+     "text": "No!"
+    },
+    {
+     "who": "juno",
+     "text": "Then I'm coming with you."
     },
     {
      "who": "kip",
@@ -92,7 +119,7 @@
     },
     {
      "who": "juno",
-     "text": "Vet. Doctor. Whatever you've got. If they bite you, it's in your blood by morning. Nobody's bitten? Good. I'm coming with you."
+     "text": "Today, I'm the doctor."
     }
    ]
   },
@@ -104,7 +131,7 @@
    ],
    "parts": [
     {
-     "text": "The Harlow Belle ran aground in the storm. At low tide, her ramp touches sand. At high tide, she's an island."
+     "text": "The Harlow Belle. Aground since the storm. Her ramp only reaches the sand at low tide."
     },
     {
      "who": "wren",
@@ -125,7 +152,16 @@
      "text": "Don't look. Just run!"
     },
     {
-     "text": "The slow ones are called Drifters. Everything in Harlow is getting faster."
+     "text": "The slow ones are Drifters. Everything here is getting faster."
+    }
+   ]
+  },
+  {
+   "shot": "aboard",
+   "clock": 40,
+   "parts": [
+    {
+     "text": "This is Gull Point. It grows with its Listeners, and every decision the Council makes is permanent."
     }
    ]
   },
@@ -143,31 +179,32 @@
     },
     {
      "who": "wren",
-     "text": "Tide's turning. Twenty seconds. Then the ramp comes up, with or without him."
+     "text": "Twenty seconds. Then the ramp comes up, with or without him."
     }
    ]
   },
   {
    "shot": "vote",
-   "clock": 14,
+   "clock": 12,
    "sfx": [
     "foghorn"
    ],
    "parts": [
     {
-     "text": "Hold the ramp for a stranger the infected won't touch? Or raise it now?"
+     "text": "Hold the ramp for him, or raise it now?"
     },
     {
-     "text": "Whatever you decide stays decided."
+     "text": "Tomorrow, we find out why they let him walk."
     }
    ],
    "vote": {
-    "q": "A STRANGER WALKS THROUGH THEM|AND THEY DON'T TOUCH HIM",
+    "q": "THE INFECTED WON'T TOUCH HIM",
     "a": "HOLD THE RAMP",
     "a_sub": "Wait for him. The tide won't.",
     "b": "RAISE IT NOW",
-    "b_sub": "Nobody else comes aboard tonight.",
-    "ask": "What should Wren do?"
+    "b_sub": "Nobody else comes aboard.",
+    "ask": "What should Wren do?",
+    "tomorrow": "DAY 2 \u00b7 WHO IS HE?"
    }
   }
  ],
@@ -191,5 +228,12 @@
   "cash_usd": 0.0,
   "voice": "Kokoro (local, open weights)",
   "render": "three.js in headless Chromium on the session container"
- }
+ },
+ "opening_variants": [
+  "Everyone in this town is being eaten alive. Except him. (Sebastian's line: strong, but 'eaten alive' implies gore we never show and may hurt advertiser suitability)",
+  "The infected attack anything that breathes. Except him. (SELECTED: same rhythm, and it plants the question of whether he breathes, i.e. is he human)",
+  "Everyone in Harlow is being hunted. Except him.",
+  "Two hundred infected. Not one of them will touch him.",
+  "Nobody walks through Harlow alive. He just did."
+ ]
 }
