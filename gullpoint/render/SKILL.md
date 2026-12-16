@@ -1,0 +1,90 @@
+---
+name: block-cinematic-episode
+description: Produce a code-drawn block-character 3D episode (Gull Point / Forgotten by Midnight style) from a script, at $0 cash: Kokoro voices, three.js render, clipping QC, captions, -14 LUFS.
+---
+
+# Block-cinematic episode (code-drawn 3D, vertical 1080x1920)
+
+Use this for any episode in the blocky "Forgotten by Midnight" cinematic style: Gull Point, Lanternfall, or a new series. It turns a script into a finished, QC'd MP4 without paid APIs.
+
+## Where the code lives
+- Repo `sebastian07077/medialab-feedback-loop`, folder `gullpoint/render/`. A mirror is in `/mnt/project-files/gull-point/engine/render/`.
+- `base.part` holds the renderer, textures, `cubeling()`, houses, lamps and lights.
+- `cast.part` holds `survivor(id)`, the five cast looks.
+- `motion.part` is the animation library. Always use it (see Motion rules).
+- `gull.part` holds the series world, the shots, the HUD and the cards. A new series copies it and gets its own `<series>.part`.
+- `build.sh` concatenates the parts into `page.html`.
+- The other tools:
+  - `render.mjs` produces stills or the full render.
+  - `qc.mjs` runs the clipping check.
+  - `mix.py` handles SFX and the bed.
+  - `make.sh` runs everything with one command.
+- Shared tools are in `/mnt/project-files/video-pipeline/codedrawn/`:
+  - `tts_cd.py` makes `voice.wav` and `timeline.json`.
+  - `captions_cd.py` makes the word captions.
+- Setup in a fresh container:
+  - `npm i three@0.170.0` into a folder, and point `NODE_MODULES` at it.
+  - Playwright Chromium is preinstalled.
+  - `pip install kokoro-onnx soundfile`.
+  - Put the Kokoro `kokoro.onnx` and `voices.bin` in a models dir.
+
+## Procedure
+1. **Script → episode JSON** (`episodes/epNN.json`).
+   - Fields: `id`, `day`, `title`, `no_hook_title`, `voice` (Kokoro voice per character), `scenes[]`, `decision`, `caption`, `cost`.
+   - Each scene has these fields:
+     - `shot`, `clock` (seconds left on the on-screen countdown), and `parts[]` (`{who?, text}`).
+     - Optional: `sfx[]`, `sfx_at{}`, `vote{q,a,a_sub,b,b_sub,ask}`.
+   - Write 5 hooks first and pick one: a person + a number + a paradox inside 2 s.
+   - Target 60–90 s. Never pad.
+2. **Voices and timing.** Run `tts_cd.py ep.json WORK MODELS` and check the printed duration.
+   - If it's under 60 s, add story beats (a reaction line, a consequence line). Don't slow the voices down.
+3. **Shots.** Each shot is a pure function of `t`. Place characters with `place()` and pose them with motion.part. Frame for 9:16: horizontal FOV is narrow, so keep the action within about ±3 units of the camera's centre line.
+4. **Stills sheet before any full render.**
+   - Render 6–10 stills: each scene's key moment plus every hard cut.
+   - Run `render.mjs ep.json WORK hud.json --stills t1,t2,...`, then `ffmpeg hstack`, then look at the sheet yourself.
+   - Fix framing, occlusion (camera inside a character or wall) and unreadable cards.
+5. **Clipping QC (mandatory gate).** Run `node qc.mjs ep.json WORK hud.json`.
+   - It must print `QC PASS`. It checks every character against buildings, cars, the hull and the ramp deck at 10 fps.
+   - Any new set piece must be pushed to `WORLD.solids` or added to `qcAt`.
+6. **Mix and captions.** Run `mix.py` and `captions_cd.py`.
+   - Captions sit at about y=1320. Intro cards sit at y≥1470 and the HUD sits at the top. Nothing may overlap the caption band.
+7. **Full render.**
+   - Run `render.mjs ... --fps 30` in the background. It takes ~0.45 s/frame on 4 cores (about 14 min per 60 s).
+   - Mux with `loudnorm=I=-14:TP=-1.5`.
+8. **Pre-publish review.**
+   - Pull frames every ~5 s from the final MP4 and look at them, including the captions as burned in.
+   - Check:
+     - loudness is about -14 LUFS
+     - duration
+     - the AI disclosure line
+     - no clipping, no overlapping text
+     - the decision card is readable for at least 2 s
+   - Report the known weak spots honestly.
+9. **Log and hand off.**
+   - Copy the MP4 to `/mnt/project-files/<series>/renders/`.
+   - Append a row to `/mnt/project-files/video-pipeline/production_log.jsonl`. Include the content_id, hypothesis, cost ($0 cash), render seconds, `posted:false`.
+   - Commit to the repo.
+   - **Never post. Publishing needs the owner's approval.**
+
+## Motion rules (why the characters don't look stiff)
+- Call `articulate(ch)` on every character after building it. It gives knees, elbows and a waist (chest) joint.
+- Never hand-set a single limb on a frozen body. Use these:
+  - `gait(ch, t, {kind: 'walk'|'run'|'sprint'|'shamble', speed})` bends the knees through the swing, adds a double bob per stride and a forward lean, counter-rotates hips and chest, and keeps the head stable.
+  - `idle(ch, t, {seed, talking, hand})` adds breathing, a weight shift between feet, look-around, eye darts and, when talking, a hand gesture and a head nod on speech beats.
+  - `blendPoses(ch, w, poseA, poseB)` handles every change of state (run → stop, walk → swing). Never snap.
+- Big actions need three phases: anticipation (wind-up and twist away), a fast strike that overshoots, and a follow-through settle over ~0.5 s. Osei's wrench swing in `osei_save` is the template.
+- Give each character a different `seed` so crowds never move in sync.
+- Infected styles:
+  - Drifters `shamble`: they drag one stiff leg, the head lolls and twitches, and the arms reach.
+  - Fresh `sprint`: hunched, head up, reaching.
+- Add `handheld(cam, t, amp)` to every shot (more shake for chases, ~0.4 for wide shots), and put the amounts in `SHAKE`.
+- Keep everything stateless (a pure function of `t`), so stills, QC and the final render always match.
+
+## Content rules
+- Never say "like", "follow" or "comment to vote" in the video. That's engagement bait on Meta, and a "false incentive" on TikTok.
+- End on an open question ("What should Wren do?"). Explain mechanics in the bio or a pinned post. Report results only in the Morning Log.
+- On-screen disclosure "AI-assisted animation · AI voices", plus the platform AI label at upload.
+- Infected are ash-grey with amber Burn cracks, never green. When defeated they burst into ash, with no gore.
+- Use only our own brands on signs (Gull Point Bait & Tackle, the funnel mark). No real logos or music.
+- The numbers on screen come only from the world state. Hypothetical numbers are stamped SAMPLE.
+- Cash budget: $150/month total. This pipeline costs $0. Never call a paid API unless the owner has approved the spend.

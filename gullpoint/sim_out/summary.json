@@ -1,0 +1,263 @@
+{
+ "slow_100": {
+  "day30_listeners": 100,
+  "pop": 8,
+  "beds": 8,
+  "waiting": 33,
+  "built": [
+   "lookout",
+   "rain_catchers",
+   "lifeboat_2",
+   "storage_hold"
+  ],
+  "deaths_median_seed": 0,
+  "deaths_all_seeds": [
+   1,
+   1,
+   0,
+   1,
+   0
+  ],
+  "missing_all_seeds": [
+   0,
+   2,
+   0,
+   0,
+   0
+  ],
+  "morale": 57.0,
+  "shortage_days": 1,
+  "stock": {
+   "food": 4,
+   "water": 146,
+   "meds": 0,
+   "materials": 0,
+   "parts": 21,
+   "fuel": 50,
+   "ammo": 8
+  },
+  "caches_unhauled": 3,
+  "discovered": [
+   "drifter",
+   "fresh",
+   "caller",
+   "bulwark",
+   "echo",
+   "shepherd"
+  ],
+  "log_tail": [
+   "D28: construction started: crate_barricade on R1 (2 days)",
+   "D28: INJURY: recruit_0001 (infected at the ramp, risk 13.8%)",
+   "D29: BUILT: crate_barricade",
+   "D30: expedition to police station: +15",
+   "D30: DISCOVERED: shepherd (emerged day 27)",
+   "D30: BULWARK at the ramp: barricade destroyed"
+  ]
+ },
+ "moderate_1k": {
+  "day30_listeners": 1000,
+  "pop": 20,
+  "beds": 20,
+  "waiting": 97,
+  "built": [
+   "lookout",
+   "rain_catchers",
+   "lifeboat_2",
+   "storage_hold",
+   "quarters_1",
+   "watchtower",
+   "water_purifier",
+   "medical_bay",
+   "electrical",
+   "crate_barricade"
+  ],
+  "deaths_median_seed": 3,
+  "deaths_all_seeds": [
+   1,
+   1,
+   3,
+   2,
+   1
+  ],
+  "missing_all_seeds": [
+   1,
+   0,
+   0,
+   0,
+   1
+  ],
+  "morale": 52.9,
+  "shortage_days": 0,
+  "stock": {
+   "food": 103,
+   "water": 230,
+   "meds": 8,
+   "materials": 15,
+   "parts": 1,
+   "fuel": 36,
+   "ammo": 10
+  },
+  "caches_unhauled": 8,
+  "discovered": [
+   "drifter",
+   "fresh",
+   "bulwark",
+   "caller",
+   "echo",
+   "shepherd"
+  ],
+  "log_tail": [
+   "D26: construction started: crate_barricade on R1 (1 days)",
+   "D26: BUILT: crate_barricade",
+   "D27: DEATH: recruit_0004 (expedition: police station, risk 15.0%)",
+   "D27: expedition to police station: +17",
+   "D27: DISCOVERED: shepherd (emerged day 27)",
+   "D29: construction started: lifeboat_3_4 on L3 (3 days)"
+  ]
+ },
+ "strong_10k": {
+  "day30_listeners": 10000,
+  "pop": 110,
+  "beds": 110,
+  "waiting": 249,
+  "built": [
+   "crate_barricade",
+   "lookout",
+   "rain_catchers",
+   "lifeboat_2",
+   "quarters_1",
+   "storage_hold",
+   "steel_ramp",
+   "watchtower",
+   "water_purifier",
+   "medical_bay",
+   "electrical",
+   "lifeboat_3_4",
+   "quarantine",
+   "floodlights",
+   "comms_array",
+   "quarters_2",
+   "rooftop_farm",
+   "portcullis_ramp",
+   "research_lab",
+   "quarters_3",
+   "tug_petrel"
+  ],
+  "deaths_median_seed": 0,
+  "deaths_all_seeds": [
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "missing_all_seeds": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "morale": 82.7,
+  "shortage_days": 0,
+  "stock": {
+   "food": 914,
+   "water": 284,
+   "meds": 86,
+   "materials": 281,
+   "parts": 22,
+   "fuel": 97,
+   "ammo": 65
+  },
+  "caches_unhauled": 4,
+  "discovered": [
+   "drifter",
+   "fresh",
+   "bulwark",
+   "caller",
+   "echo",
+   "shepherd"
+  ],
+  "log_tail": [
+   "D27: BUILT: quarters_3",
+   "D27: BUILT: tug_petrel",
+   "D28: a hidden bite turned inside QUARANTINE: contained",
+   "D28: DISCOVERED: shepherd (emerged day 27)",
+   "D28: BULWARK at the ramp: portcullis HELD, no damage",
+   "D30: a hidden bite turned inside QUARANTINE: contained"
+  ]
+ },
+ "viral_100k": {
+  "day30_listeners": 99999,
+  "pop": 134,
+  "beds": 150,
+  "waiting": 539,
+  "built": [
+   "crate_barricade",
+   "lookout",
+   "rain_catchers",
+   "lifeboat_2",
+   "storage_hold",
+   "steel_ramp",
+   "quarters_1",
+   "watchtower",
+   "water_purifier",
+   "medical_bay",
+   "electrical",
+   "quarantine",
+   "lifeboat_3_4",
+   "floodlights",
+   "quarters_2",
+   "rooftop_farm",
+   "portcullis_ramp",
+   "comms_array",
+   "research_lab",
+   "tug_petrel",
+   "quarters_3",
+   "mainland_outpost"
+  ],
+  "deaths_median_seed": 0,
+  "deaths_all_seeds": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "missing_all_seeds": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "morale": 87.6,
+  "shortage_days": 0,
+  "stock": {
+   "food": 2327,
+   "water": 630,
+   "meds": 199,
+   "materials": 833,
+   "parts": 121,
+   "fuel": 262,
+   "ammo": 151
+  },
+  "caches_unhauled": 2500,
+  "discovered": [
+   "drifter",
+   "fresh",
+   "bulwark",
+   "caller",
+   "echo",
+   "shepherd"
+  ],
+  "log_tail": [
+   "D27: DISCOVERED: shepherd (emerged day 27)",
+   "D27: BULWARK at the ramp: portcullis HELD, no damage",
+   "D28: BULWARK at the ramp: portcullis HELD, no damage",
+   "D29: BUILT: mainland_outpost",
+   "D30: a hidden bite turned inside QUARANTINE: contained",
+   "D30: construction started: mainland_settlement on M2 (16 days)"
+  ]
+ }
+}

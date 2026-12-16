@@ -1,0 +1,403 @@
+{
+ "series": "Gull Point",
+ "rules_version": "2.1",
+ "window": "Counts cover 14:00 ET yesterday to 14:00 ET today, all Gull Point posts, Instagram + TikTok.",
+ "rounding": {
+  "recruits": "floor",
+  "credits": "floor per tier, summed",
+  "allocation": "largest remainder (split always sums to the credits earned)",
+  "construction_days": "ceil",
+  "costs": "ceil",
+  "risk_percent": "round to 1 decimal, displayed as whole %"
+ },
+ "listeners": {
+  "definition": "Instagram followers + TikTok followers (verified snapshots). Cross-platform duplicates count twice; on screen: LISTENERS.",
+  "unlock_basis": "peak",
+  "recruit_signals": "floor(sqrt(max(0, new_listeners)))",
+  "waiting_list": "Recruit signals join the Waiting List (survivors hiding on the mainland). They cost nothing while waiting. 3% of the list gives up each day (floor).",
+  "boarding": "Boarded per day = min(waiting list, free bunks, ramp crossings (low tides x 12 people), food rule: never board if food stock would fall below 3 days for everyone aboard).",
+  "note_food": "Fishing off the stern: 0.8 food per free worker per day (floor of the total)."
+ },
+ "likes": {
+  "tiers": [
+   [
+    2000,
+    10
+   ],
+   [
+    20000,
+    50
+   ],
+   [
+    null,
+    250
+   ]
+  ],
+  "tier_note": "first 2,000 likes: 1 credit per 10; 2,001-20,000: 1 per 50; above: 1 per 250",
+  "prices": {
+   "food": 1,
+   "water": 1,
+   "materials": 2,
+   "parts": 4,
+   "meds": 5,
+   "fuel": 3,
+   "ammo": 3
+  },
+  "default_split": {
+   "food": 30,
+   "water": 10,
+   "meds": 10,
+   "materials": 25,
+   "parts": 10,
+   "fuel": 10,
+   "ammo": 5
+  },
+  "haul": "Each working lifeboat carries 60 credits of supplies per low tide (2 low tides a day). Uncollected credits stay in the Caches (no loss)."
+ },
+ "council": {
+  "valid_vote": "one per account per platform; last clear comment before 14:00 ET; or an Instagram Story poll instead of comments for that episode, never both; own accounts excluded",
+  "aggregation": "valid votes summed across platforms, equal weight",
+  "tie_or_no_votes": "always the option pre-marked 'protects those aboard'. Wren's state never changes this rule.",
+  "immutability": "logged once; only a logged counting-error correction before the next render may replace it"
+ },
+ "tide": {
+  "rule": "The bow ramp reaches the beach only at low tide (2 windows a day, ~90 min each). No upgrade changes this. Gate upgrades only make closing faster and the ramp stronger. Lifeboats can leave at any tide; beach landings outside low tide are higher risk."
+ },
+ "risk": {
+  "formula": "risk = min(95, base x product(multipliers)). Multipliers above 1 make things MORE dangerous, below 1 LESS dangerous.",
+  "danger": {
+   "injured": 1.35,
+   "exhausted": 1.15,
+   "night": 1.5,
+   "fog": 1.3,
+   "no_ammo": 1.25,
+   "off_tide_landing": 1.3,
+   "untrained": 1.2
+  },
+  "protection": {
+   "watchtower": 0.7,
+   "lookout": 0.85,
+   "floodlights_night": 0.7,
+   "scout_present": 0.8,
+   "medic_present_injury": 0.8,
+   "armed": 0.9
+  },
+  "outcomes": "Roll once (seeded, logged before scripting). Severity ladder: scratch -> injury -> infection exposure -> missing -> death. Death is only on the ladder for actions rated high-risk.",
+  "founder_protection": "Days 1-10: any death result for a founder becomes CRITICAL INJURY (out of action 5 days). Cards before Day 11 may only say INJURY RISK for founders. From Day 11 a card shows LETHAL RISK for a named character only if death is on that action's ladder."
+ },
+ "fuel_ammo": {
+  "fuel_sources": [
+   "Supply Caches (credits)",
+   "Car deck siphoning: each cleared car bay yields 20 fuel once (C1-C4 = 80)",
+   "Expeditions: Harlow gas station (repeatable, 15-30 fuel, risk)"
+  ],
+  "ammo_sources": [
+   "Supply Caches (credits)",
+   "Expeditions: police station, hunting shop",
+   "Starting stock 30"
+  ],
+  "fuel_use": {
+   "generator": 3,
+   "purification": 1,
+   "lifeboat_trip": 0.5,
+   "floodlights_night": 1
+  },
+  "ammo_use": "Each fight uses 2-8 by threat size. Out of ammo: fights use melee (danger x1.25)."
+ },
+ "construction": {
+  "crews": "A crew is 2 workers. Days = ceil(base_days x (0.75 if Osei leads, else 1) x (1.3 if leader injured)).",
+  "blocked_plots": "Every build has a primary plot and a fallback plot. If the primary is inaccessible (car deck welded), it uses the fallback with the listed penalty, or the Council can order 'Reopen the car deck' (2 days, risk 20%) to restore access.",
+  "concurrency": "At most 3 projects at once (so each build gets screen time)."
+ },
+ "infection_timeline": {
+  "rule": "Biology follows the calendar. Survivor knowledge follows discovery. A form can exist days before anyone sees it.",
+  "emergence": {
+   "bulwark": 5,
+   "caller": 11,
+   "echo": 18,
+   "shepherd": 27,
+   "wader": 45
+  },
+  "discovery": "A form is DISCOVERED on the first encounter or sighting after emergence. Daily sighting chance once emerged: 25% base, x2 with a watchtower, x1.5 with floodlights. The Mutation Report only reports what survivors have seen; unconfirmed reports are labelled RUMOR.",
+  "habits": {
+   "drifter": [
+    "ignore the ship horn after 4 uses"
+   ],
+   "fresh": [
+    "time their runs to low tide after 3 low-tide fights"
+   ],
+   "bulwark": [
+    "return to a ramp they have hit before"
+   ]
+  },
+  "independence": "Follower growth never changes emergence dates, encounter rates or strength."
+ },
+ "events": {
+  "conditional_rule": "Every scripted event lists 'requires'. If unmet, its listed fallback event runs instead, so no episode depends on a choice the audience rejected."
+ },
+ "buildings": {
+  "crate_barricade": {
+   "L": 0,
+   "cost": {
+    "materials": 8
+   },
+   "days": 1,
+   "plot": "R1",
+   "defense_level": 1
+  },
+  "lookout": {
+   "L": 0,
+   "cost": {
+    "materials": 4
+   },
+   "days": 1,
+   "plot": "B1",
+   "watch": "lookout"
+  },
+  "rain_catchers": {
+   "L": 10,
+   "cost": {
+    "materials": 6
+   },
+   "days": 1,
+   "plot": "U2",
+   "water": 6
+  },
+  "lifeboat_2": {
+   "L": 10,
+   "cost": {
+    "materials": 10,
+    "parts": 3
+   },
+   "days": 2,
+   "plot": "L2",
+   "boats": 1
+  },
+  "steel_ramp": {
+   "L": 25,
+   "cost": {
+    "materials": 30,
+    "parts": 4
+   },
+   "days": 3,
+   "plot": "R1",
+   "defense_level": 2,
+   "requires": [
+    "crate_barricade"
+   ]
+  },
+  "storage_hold": {
+   "L": 20,
+   "cost": {
+    "materials": 15
+   },
+   "days": 2,
+   "plot": "C2",
+   "fallback": "P1",
+   "fallback_penalty": "spoilage 5% instead of 2%",
+   "spoilage": 2
+  },
+  "watchtower": {
+   "L": 50,
+   "cost": {
+    "materials": 20,
+    "parts": 2
+   },
+   "days": 2,
+   "plot": "B1",
+   "watch": "watchtower",
+   "requires": [
+    "lookout"
+   ]
+  },
+  "quarters_1": {
+   "L": 60,
+   "cost": {
+    "materials": 25
+   },
+   "days": 3,
+   "plot": "P3",
+   "beds": 12
+  },
+  "water_purifier": {
+   "L": 150,
+   "cost": {
+    "materials": 18,
+    "parts": 6
+   },
+   "days": 3,
+   "plot": "C1",
+   "fallback": "U3",
+   "fallback_penalty": "output 11 instead of 15",
+   "water": 15,
+   "fuel": 1
+  },
+  "medical_bay": {
+   "L": 250,
+   "cost": {
+    "materials": 25,
+    "parts": 6,
+    "meds": 10
+   },
+   "days": 3,
+   "plot": "P2"
+  },
+  "electrical": {
+   "L": 250,
+   "cost": {
+    "materials": 20,
+    "parts": 15,
+    "fuel": 10
+   },
+   "days": 4,
+   "plot": "F1",
+   "fuel": 3
+  },
+  "lifeboat_3_4": {
+   "L": 300,
+   "cost": {
+    "materials": 20,
+    "parts": 6
+   },
+   "days": 3,
+   "plot": "L3",
+   "boats": 2
+  },
+  "quarantine": {
+   "L": 400,
+   "cost": {
+    "materials": 20,
+    "parts": 4
+   },
+   "days": 2,
+   "plot": "C3",
+   "fallback": "P4",
+   "fallback_penalty": "holds 2 instead of 4",
+   "requires": [
+    "medical_bay"
+   ]
+  },
+  "portcullis_ramp": {
+   "L": 600,
+   "cost": {
+    "materials": 60,
+    "parts": 12
+   },
+   "days": 5,
+   "plot": "R1",
+   "defense_level": 3,
+   "requires": [
+    "steel_ramp",
+    "electrical"
+   ]
+  },
+  "floodlights": {
+   "L": 600,
+   "cost": {
+    "materials": 10,
+    "parts": 8
+   },
+   "days": 2,
+   "plot": "B1",
+   "requires": [
+    "electrical"
+   ]
+  },
+  "quarters_2": {
+   "L": 1000,
+   "cost": {
+    "materials": 60
+   },
+   "days": 5,
+   "plot": "P4",
+   "beds": 30,
+   "requires": [
+    "quarters_1"
+   ]
+  },
+  "rooftop_farm": {
+   "L": 1000,
+   "cost": {
+    "materials": 30
+   },
+   "days": 6,
+   "plot": "U1",
+   "food": 10,
+   "food_delay": 14
+  },
+  "comms_array": {
+   "L": 1500,
+   "cost": {
+    "materials": 15,
+    "parts": 10
+   },
+   "days": 3,
+   "plot": "B1",
+   "requires": [
+    "electrical"
+   ]
+  },
+  "research_lab": {
+   "L": 2500,
+   "cost": {
+    "materials": 30,
+    "parts": 20,
+    "meds": 10
+   },
+   "days": 5,
+   "plot": "C4",
+   "fallback": "P1",
+   "fallback_penalty": "research 50% slower",
+   "requires": [
+    "medical_bay",
+    "electrical"
+   ]
+  },
+  "quarters_3": {
+   "L": 4000,
+   "cost": {
+    "materials": 120
+   },
+   "days": 8,
+   "plot": "P1",
+   "beds": 60,
+   "requires": [
+    "quarters_2"
+   ]
+  },
+  "tug_petrel": {
+   "L": 4000,
+   "cost": {
+    "materials": 40,
+    "parts": 20,
+    "fuel": 20
+   },
+   "days": 6,
+   "plot": "W1",
+   "boats": 2
+  },
+  "mainland_outpost": {
+   "L": 6000,
+   "cost": {
+    "materials": 60,
+    "parts": 15
+   },
+   "days": 7,
+   "plot": "M1",
+   "beds": 40
+  },
+  "mainland_settlement": {
+   "L": 25000,
+   "cost": {
+    "materials": 200,
+    "parts": 60
+   },
+   "days": 21,
+   "plot": "M2",
+   "beds": 300,
+   "requires": [
+    "mainland_outpost"
+   ]
+  }
+ }
+}

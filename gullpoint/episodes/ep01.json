@@ -1,0 +1,239 @@
+{
+ "id": "gullpoint_d01",
+ "series": "Gull Point",
+ "episode": 1,
+ "day": 1,
+ "title": "The infected attack anything that breathes. Except him.",
+ "no_hook_title": true,
+ "format": "Audience-run survival serial, code-drawn 3D, 60-90 s",
+ "hypothesis": "Opening on the stranger the infected won't touch (a visible impossibility in 3 s) lifts 3 s hold over the Kip-chase opening; the dashboard makes the persistent settlement legible without asking for engagement.",
+ "voice": {
+  "kokoro": "bm_george",
+  "speed": 1.05,
+  "kokoro_cast": {
+   "kip": "am_puck",
+   "osei": "am_eric",
+   "wren": "bf_isabella",
+   "juno": "af_sarah"
+  },
+  "elevenlabs_voice_id": "nPczCjzI2devNBz1zQrb",
+  "cast": {
+   "kip": "TX3LPaxmHKxFdv7VOQHJ",
+   "osei": "iP95p4xoKVk53GoZ742B",
+   "juno": "cgSgspJ2msm6clMCkdW9",
+   "wren": "Xb7hH8MSUJpSbSDYk0k2"
+  },
+  "elevenlabs_model": "eleven_multilingual_v2",
+  "cast_notes": {
+   "narrator": "Brian: deep, calm storyteller",
+   "kip": "Liam: young, quick, nervous",
+   "osei": "Chris: warm, dry humour",
+   "juno": "Jessica: bright, clipped, in control",
+   "wren": "Alice: British, commanding"
+  }
+ },
+ "scenes": [
+  {
+   "shot": "cold_open",
+   "clock": 24,
+   "sfx": [
+    "whoosh"
+   ],
+   "parts": [
+    {
+     "text": "The infected attack anything that breathes. Except him."
+    }
+   ]
+  },
+  {
+   "shot": "chase",
+   "clock": 240,
+   "sfx": [
+    "whoosh"
+   ],
+   "parts": [
+    {
+     "text": "Three minutes earlier."
+    },
+    {
+     "text": "Kip Moreno has four minutes to reach the only ship in Harlow that can't sink."
+    },
+    {
+     "who": "kip",
+     "text": "Nope. Nope. Nope!"
+    }
+   ]
+  },
+  {
+   "shot": "osei_save",
+   "clock": 221,
+   "sfx": [
+    "clang",
+    "ash"
+   ],
+   "sfx_at": {
+    "clang": 1.15,
+    "ash": 1.18
+   },
+   "parts": [
+    {
+     "who": "osei",
+     "text": "Down!"
+    },
+    {
+     "who": "kip",
+     "text": "Who are you?"
+    },
+    {
+     "who": "osei",
+     "text": "I ran the town's water pumps. So this is partly my fault."
+    },
+    {
+     "who": "kip",
+     "text": "Partly?!"
+    }
+   ]
+  },
+  {
+   "shot": "clinic",
+   "clock": 182,
+   "parts": [
+    {
+     "text": "Three days ago, Harlow's tap water started to glow."
+    },
+    {
+     "who": "juno",
+     "text": "Anyone bitten?"
+    },
+    {
+     "who": "kip",
+     "text": "No!"
+    },
+    {
+     "who": "juno",
+     "text": "Then I'm coming with you."
+    },
+    {
+     "who": "kip",
+     "text": "You're the vet?"
+    },
+    {
+     "who": "juno",
+     "text": "Today, I'm the doctor."
+    }
+   ]
+  },
+  {
+   "shot": "ferry_reveal",
+   "clock": 130,
+   "sfx": [
+    "foghorn"
+   ],
+   "parts": [
+    {
+     "text": "The Harlow Belle. Aground since the storm. Her ramp only reaches the sand at low tide."
+    },
+    {
+     "who": "wren",
+     "text": "Ramp's down for two more minutes! Run!"
+    }
+   ]
+  },
+  {
+   "shot": "beach_run",
+   "clock": 75,
+   "parts": [
+    {
+     "who": "kip",
+     "text": "They're coming out of the dunes!"
+    },
+    {
+     "who": "osei",
+     "text": "Don't look. Just run!"
+    },
+    {
+     "text": "The slow ones are Drifters. Everything here is getting faster."
+    }
+   ]
+  },
+  {
+   "shot": "aboard",
+   "clock": 40,
+   "parts": [
+    {
+     "text": "This is Gull Point. It grows with its Listeners, and every decision the Council makes is permanent."
+    }
+   ]
+  },
+  {
+   "shot": "ramp_look",
+   "clock": 26,
+   "parts": [
+    {
+     "who": "kip",
+     "text": "Wren. There's a man walking through them."
+    },
+    {
+     "who": "juno",
+     "text": "They're not touching him."
+    },
+    {
+     "who": "wren",
+     "text": "Twenty seconds. Then the ramp comes up, with or without him."
+    }
+   ]
+  },
+  {
+   "shot": "vote",
+   "clock": 12,
+   "sfx": [
+    "foghorn"
+   ],
+   "parts": [
+    {
+     "text": "Hold the ramp for him, or raise it now?"
+    },
+    {
+     "text": "Tomorrow, we find out why they let him walk."
+    }
+   ],
+   "vote": {
+    "q": "THE INFECTED WON'T TOUCH HIM",
+    "a": "HOLD THE RAMP",
+    "a_sub": "Wait for him. The tide won't.",
+    "b": "RAISE IT NOW",
+    "b_sub": "Nobody else comes aboard.",
+    "ask": "What should Wren do?",
+    "tomorrow": "DAY 2 \u00b7 WHO IS HE?"
+   }
+  }
+ ],
+ "decision": {
+  "tier": "story-altering",
+  "question": "Hold the ramp for the stranger, or raise it now?",
+  "tiebreak": "protective option (RAISE IT NOW): rules.json council.tie",
+  "A": {
+   "label": "Hold the ramp",
+   "outcome": "Ansel walks aboard as the water reaches the ramp tip. Osei holds the ramp chain and twists his ankle: build speed -30% for 6 days. Ansel trusts the crew; the Ember reveal comes 2 days earlier."
+  },
+  "B": {
+   "label": "Raise it now",
+   "outcome": "Ansel climbs the starboard anchor chain in the dark and is found on deck at dawn. Crew trust in Ansel -30; the Ember reveal comes 3 days later."
+  },
+  "either_way": "Ansel boards on Day 1. No founder can die before Day 11 (rules.json founder_protection)."
+ },
+ "caption": "Day 1. The tap water in Harlow glows now. The Harlow Belle is the only safe ground, and only at low tide.\n\nGull Point is run by its Listeners. Every day's Morning Log shows what changed and why.\n\nRules, formulas and the full ledger: link in bio.\n\n#gullpoint #zombieapocalypse #animation #survival",
+ "disclosure": "AI-assisted animation \u00b7 AI voices",
+ "cost": {
+  "cash_usd": 0.0,
+  "voice": "Kokoro (local, open weights)",
+  "render": "three.js in headless Chromium on the session container"
+ },
+ "opening_variants": [
+  "Everyone in this town is being eaten alive. Except him. (Sebastian's line: strong, but 'eaten alive' implies gore we never show and may hurt advertiser suitability)",
+  "The infected attack anything that breathes. Except him. (SELECTED: same rhythm, and it plants the question of whether he breathes, i.e. is he human)",
+  "Everyone in Harlow is being hunted. Except him.",
+  "Two hundred infected. Not one of them will touch him.",
+  "Nobody walks through Harlow alive. He just did."
+ ]
+}

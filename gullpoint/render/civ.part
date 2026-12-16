@@ -1,0 +1,136 @@
+
+// =====================================================================
+// GULL POINT — the possible-future civilization layer (trailer only; hypothetical, labelled on screen).
+// Everything is instanced so a whole reclaimed harbor town renders on the CPU in ~1 s/frame.
+// civSet(p, t, lit): p = settlement progress 0..1 (same scale as the t_build time-lapse).
+//   stage 2 (fortified beach compound) .10-.32 · stage 3 (harbor, farms, power) .34-.60 · stage 4 (reclaimed town) .62-.85
+// =====================================================================
+const CIV = {kinds: {}, people: [], trucks: [], turbines: [], ok: false};
+const CIV_GROW = .035;
+function civKind(name, geo, mat, opts = {}) { const k = {name, geo, mat, items: [], ...opts}; CIV.kinds[name] = k; return k; }
+function civAdd(name, x, y, z, w, h, d, at, color, ry = 0) { CIV.kinds[name].items.push({x, y, z, w, h, d, at, color, ry}); }
+const civRand = rnd(77);
+function buildCiv() {
+  CIV.glows = []; const s = WORLD.scene, unit = new THREE.BoxGeometry(1, 1, 1); unit.translate(0, .5, 0);
+  const M = (c, o = {}) => new THREE.MeshStandardMaterial({color: c, roughness: .85, ...o});
+  const E = (c) => new THREE.MeshStandardMaterial({color: 0x111111, emissive: c, emissiveIntensity: 0, roughness: 1});
+  CIV.mats = {win: E(0xffc070), lamp: E(0xffe0a0), red: E(0xff3020), gh: new THREE.MeshStandardMaterial({color: 0x6a9a6a, emissive: 0x9aff9a, emissiveIntensity: 0, transparent: true, opacity: .75}), head: E(0xfff0c0)};
+  civKind('wall', unit, M(0x86827a)); civKind('post', unit, M(0x4a4a50)); civKind('cabin', unit, M(0x5a5048));
+  civKind('house', unit, M(0xffffff)); civKind('roof', unit, M(0x2e2a2c)); civKind('win', unit, CIV.mats.win);
+  civKind('road', unit, M(0x34363c, {roughness: 1})); civKind('lamp', unit, CIV.mats.lamp); civKind('field', unit, M(0x3c5a26, {roughness: 1})); civKind('crop', unit, M(0x6aa83a));
+  civKind('hull', unit, M(0xffffff)); civKind('pier', unit, M(0x6a5642)); civKind('tent', unit, M(0xb8a88a)); civKind('gh', unit, CIV.mats.gh); civKind('ruin', unit, M(0x3a3a3e, {roughness: 1}));
+  civKind('crate', unit, M(0x9a7a4a)); civKind('beacon', unit, CIV.mats.red);
+  // dark extension of the land so the aerials end in a dead world, not at the edge of the map
+  const land = M(0x2a2e28, {roughness: 1});
+  [[0, -.02, 230, 800, 320], [-240, -.02, 20, 320, 120], [240, -.02, 20, 320, 120]].forEach(([x, y, z, w, d]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), land); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); s.add(m); });
+  // ruins outside the walls: always there, never lit (hidden by fog in the present)
+  for (let i = 0; i < 220; i++) { const sd = civRand() < .5 ? -1 : 1, x = sd * (82 + civRand() * 150), z = -12 + civRand() * 260; if (Math.abs(x) < 80 && z < 70) continue; const h = 2 + civRand() * 4; civAdd('ruin', x, 0, z, 4 + civRand() * 3, h, 4 + civRand() * 3, -1, null, civRand() * 3); }
+  for (let i = 0; i < 70; i++) { const x = -70 + civRand() * 140, z = 150 + civRand() * 120; civAdd('ruin', x, 0, z, 4 + civRand() * 3, 2 + civRand() * 4, 4 + civRand() * 3, -1, null, civRand() * 3); }
+  const tower = (x, z, at, face) => { const y0 = sandH(x, z); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => civAdd('post', x + a, y0, z + b, .35, 7, .35, at));
+    civAdd('cabin', x, y0 + 7, z, 3.4, 2, 3.4, at + .01); civAdd('roof', x, y0 + 9, z, 4, .4, 4, at + .015); civAdd('win', x, y0 + 7.6, z + 1.72, 2.2, .7, .06, at + .02); civAdd('win', x, y0 + 7.6, z - 1.72, 2.2, .7, .06, at + .02);
+    CIV.cones.push({x, y: y0 + 8, z, face, at}); };
+  CIV.cones = [];
+  // ---------- stage 2: fortified beach compound around the landing ----------
+  const wall = (x0, z0, x1, z1, h, at0, at1, gate) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(L / 2.2);
+    for (let i = 0; i < n; i++) { const u = (i + .5) / n, x = lerp(x0, x1, u), z = lerp(z0, z1, u); if (gate && gate(x, z)) continue; civAdd('wall', x, sandH(x, z) - .3, z, Math.abs(x1 - x0) > .1 ? L / n + .05 : 1, h, Math.abs(z1 - z0) > .1 ? L / n + .05 : 1, lerp(at0, at1, u)); } };
+  wall(-24, -29, -24, -3, 3.4, .10, .16); wall(24, -29, 24, -3, 3.4, .10, .16); wall(-24, -3, 24, -3, 3.4, .14, .2, (x) => Math.abs(x) < 4.5);
+  [[-24, -3], [24, -3], [-24, -17], [24, -17], [-6.5, -3], [6.5, -3]].forEach(([x, z], i) => tower(x, z, .17 + i * .02, x < -1 ? -1 : x > 1 ? 1 : 0));
+  for (let i = 0; i < 14; i++) { const sd = i % 2 ? 1 : -1, x = sd * (9 + (i % 4) * 3.4), z = -24 + Math.floor(i / 4) * 5.5; civAdd('tent', x, sandH(x, z), z, 3, 2.2, 3.6, .2 + i * .007, null, .1 * sd); civAdd('win', x, sandH(x, z) + .8, z + 1.82, 1, .6, .06, .21 + i * .007); }
+  for (let i = 0; i < 18; i++) { const x = -18 + (i % 6) * 1.3, z = -12 - Math.floor(i / 6) * 1.2; civAdd('crate', x, sandH(x, z) + Math.floor(i / 6) * 0, z, 1, .9, 1, .24 + i * .003); }
+  for (let z = -18; z < -3; z += 4) [-3.5, 3.5].forEach(x => { civAdd('post', x, sandH(x, z), z, .15, 3.4, .15, .22); civAdd('lamp', x, sandH(x, z) + 3.4, z, .5, .3, .5, .22); });
+  // ---------- stage 3: harbor, vessels, farms, power, comms ----------
+  [-16, 16].forEach((x, k) => { civAdd('pier', x, -1.1, -54, 3.2, .7, 52, .34 + k * .01); for (let z = -78; z < -30; z += 6) civAdd('post', x + 1.5, -3, z, .3, 2.6, .3, .34); for (let z = -78; z < -30; z += 8) civAdd('lamp', x + 1.4, -.2, z, .35, .3, .35, .36); });
+  const boats = [[-22, -44, 0x2a4a6a], [-22, -62, 0xa83a2a], [-22, -78, 0xd8d0c0], [22, -60, 0x2a6a5a], [22, -76, 0xe0b23a], [-38, -96, 0x6a2a3a], [40, -100, 0x2a3a5a], [-8, -88, 0xc8c8c8], [8, -92, 0x8a2a24]];
+  boats.forEach(([x, z, c], i) => { const at = .38 + i * .02, L = 8 + (i % 3) * 3; civAdd('hull', x, -1.6, z, 3.4, 2.0, L, at, c); civAdd('house', x, .4, z + 1, 2.6, 1.8, L * .35, at + .01, 0xeeeae2); civAdd('win', x, .9, z + 1, 2.66, .45, L * .3, at + .02); civAdd('post', x, 2.2, z - 1, .2, 3.5, .2, at + .02); civAdd('beacon', x, 5.7, z - 1, .3, .3, .3, at + .02); });
+  [[-16, -80], [16, -80], [32, -22]].forEach(([x, z], i) => { const y0 = x === 32 ? sandH(x, z) : -.4, at = .4 + i * .03; civAdd('post', x, y0, z, 1.1, 20, 1.1, at); civAdd('cabin', x, y0 + 16, z + 1, 2, 2, 2.5, at + .01); civAdd('post', x, y0 + 19.6, z + 5, .8, .8, 16, at + .02); civAdd('beacon', x, y0 + 20.5, z + 12.5, .5, .5, .5, at + .02); });
+  [-1, 1].forEach(sd => { for (let k = 0; k < 6; k++) { const x = sd * (35 + (k % 3) * 10), z = -10 + Math.floor(k / 3) * 15, at = .42 + k * .015 + (sd > 0 ? .005 : 0); civAdd('field', x, .02, z, 9, .12, 13, at);
+    for (let r = 0; r < 6; r++) civAdd('crop', x - 3.75 + r * 1.5, .1, z, .55, .45, 12, at + .01); } });
+  [-1, 1].forEach(sd => { for (let k = 0; k < 3; k++) { const x = sd * (35 + k * 10), z = 26; civAdd('gh', x, 0, z, 8, 3.4, 8, .5 + k * .02); } });
+  CIV.turb = []; [[-68, -16], [-68, 4], [68, -12], [68, 8]].forEach(([x, z], i) => { const g = new THREE.Group(); g.position.set(x, sandH(x, z), z); s.add(g); cyl(.5, .8, 22, 0xe8e8e4, 0, 11, 0, g, 8); box(1.2, 1.2, 2.4, 0xe8e8e4, 0, 22, 0, g);
+    const hub = new THREE.Group(); hub.position.set(0, 22, -1.3); g.add(hub); for (let b = 0; b < 3; b++) { const bl = new THREE.Group(); bl.rotation.z = b * 2.094; box(.6, 10, .15, 0xf2f2ee, 0, 5, 0, bl); hub.add(bl); }
+    const rl = new THREE.Mesh(new THREE.BoxGeometry(.4, .4, .4), CIV.mats.red); rl.position.set(0, 22.8, 0); g.add(rl); g.visible = false; CIV.turb.push({g, hub, at: .46 + i * .02}); });
+  civAdd('post', 30, 0, 8, .9, 30, .9, .52); civAdd('beacon', 30, 30, 8, .8, .8, .8, .53);
+  // ---------- stage 4: the reclaimed town ----------
+  const XR = [-60, -30, 0, 30, 60], ZR = [45, 70, 95, 120], dist = (x, z) => clamp((Math.hypot(x, z + 20) - 40) / 150);
+  XR.forEach(x => { const z0 = x === 0 ? 45 : -6; civAdd('road', x, .03, (z0 + 138) / 2, 6, .06, 138 - z0, .62 + dist(x, 60) * .1); for (let z = z0 + 3; z < 138; z += 9) [-3.6, 3.6].forEach(dx => { const at = .63 + dist(x, z) * .2; civAdd('post', x + dx, 0, z, .14, 3.2, .14, at); civAdd('lamp', x + dx, 3.2, z, .5, .3, .5, at); CIV.glows.push({x: x + dx, z, at}); }); });
+  ZR.forEach(z => { civAdd('road', 0, .035, z, 140, .06, 6, .64 + dist(0, z) * .1); for (let x = -70; x < 71; x += 9) [-3.6, 3.6].forEach(dz => { const at = .64 + dist(x, z) * .2; civAdd('post', x, 0, z + dz, .14, 3.2, .14, at); civAdd('lamp', x, 3.2, z + dz, .5, .3, .5, at); CIV.glows.push({x, z: z + dz, at}); }); });
+  const pal = [0xc9b8a0, 0x8aa0b0, 0xb08a7a, 0xd8d0c0, 0x9aa88a, 0xc8a070, 0xa8a8b8, 0xd0b890];
+  for (let gx = -71; gx <= 71; gx += 7.2) for (let gz = -8; gz <= 136; gz += 7.2) {
+    if (XR.some(x => Math.abs(gx - x) < 5.5) || ZR.some(z => Math.abs(gz - z) < 5.5)) continue;
+    if (Math.abs(gx) < 28 && gz < 47) continue;                       // the existing street and the stage-4 settlement
+    if (Math.abs(gx) > 28 && Math.abs(gx) < 64 && gz < 33) continue;    // farms and greenhouses
+    if (civRand() < .14) continue;
+    const at = .62 + dist(gx, gz) * .2, h = 3.2 + (civRand() < .3 ? 3 : 0) + civRand(), c = pal[Math.floor(civRand() * pal.length)], w = 5 + civRand() * .8, d = 5 + civRand() * .8;
+    civAdd('house', gx, 0, gz, w, h, d, at, c); civAdd('roof', gx, h, gz, w + .5, .5, d + .5, at + .01);
+    [[0, d / 2 + .03, w * .5, .06], [0, -d / 2 - .03, w * .5, .06], [w / 2 + .03, 0, .06, d * .5], [-w / 2 - .03, 0, .06, d * .5]].forEach(([dx, dz, ww, dd], q) => { if (civRand() < .25) return; civAdd('win', gx + dx, h * .45, gz + dz, ww, .9, dd, at + .02 + q * .002); });
+  }
+  // outer wall with towers and floodlights; gate on the main avenue
+  wall(-75, -26, -75, 140, 4.2, .66, .8); wall(75, -26, 75, 140, 4.2, .66, .8); wall(-75, 140, 75, 140, 4.2, .76, .84, (x) => Math.abs(x) < 5);
+  for (let z = -10; z < 140; z += 30) { tower(-75, z, .68 + (z + 10) / 150 * .1, -1); tower(75, z, .68 + (z + 10) / 150 * .1, 1); }
+  [-40, 40].forEach((x, i) => tower(x, 140, .8 + i * .01, 0));
+  // town hall with our own mark, lit, at the head of the avenue
+  civAdd('house', 0, 0, 134, 26, 9, 8, .72, 0xb8b0a0); civAdd('roof', 0, 9, 134, 27, .7, 9, .73);
+  const hall = new THREE.Mesh(new THREE.PlaneGeometry(26, 5.2), textPlate(1024, 205, (c, cw, ch) => { c.fillStyle = '#1d2c4a'; c.fillRect(0, 0, cw, ch); c.fillStyle = '#ffd27a'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 150px ${FONT}`; c.fillText('GULL POINT', cw / 2, ch / 2 + 6); }));
+  hall.material = new THREE.MeshBasicMaterial({map: hall.material.map, transparent: true}); hall.position.set(0, 13.2, 129.8); hall.rotation.y = Math.PI; s.add(hall); CIV.hall = hall;
+  // ---------- build the instanced meshes ----------
+  Object.values(CIV.kinds).forEach(k => { const m = new THREE.InstancedMesh(k.geo, k.mat, Math.max(1, k.items.length)); m.frustumCulled = false; m.castShadow = false; m.receiveShadow = k.name === 'road' || k.name === 'field';
+    if (k.items.some(i => i.color != null)) k.items.forEach((it, i) => m.setColorAt(i, new THREE.Color(it.color ?? 0xffffff))); k.mesh = m; s.add(m); });
+  // floodlight cones and street-light pools (additive, no real lights)
+  const cg = new THREE.ConeGeometry(5, 26, 16, 1, true); cg.translate(0, -13, 0); cg.rotateX(-Math.PI / 2 - .55);
+  CIV.coneMat = new THREE.MeshBasicMaterial({color: 0xfff2d0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide});
+  CIV.coneMesh = new THREE.InstancedMesh(cg, CIV.coneMat, CIV.cones.length); CIV.coneMesh.frustumCulled = false; s.add(CIV.coneMesh);
+  const gt = canvasTex(128, 128, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(255,200,120,1)'); r.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); }, [1, 1]);
+  const pg = new THREE.PlaneGeometry(1, 1); pg.rotateX(-Math.PI / 2);
+  CIV.glowMat = new THREE.MeshBasicMaterial({map: gt, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false});
+  CIV.glowMesh = new THREE.InstancedMesh(pg, CIV.glowMat, CIV.glows.length); CIV.glowMesh.frustumCulled = false; s.add(CIV.glowMesh);
+  // people and trucks (instanced bodies + heads + carried crates)
+  const shirts = [0x6a7a5a, 0x8a5a3a, 0x3a5a7a, 0x7a3a4a, 0x5a5a6a, 0xa08a5a, 0x3a6a6a, 0x9a6a3a, 0xb04030, 0x2a4a6a];
+  const P = (kind, x0, z0, x1, z1, at, y = null) => CIV.people.push({kind, x0, z0, x1, z1, at, y, ph: civRand(), sp: .6 + civRand() * .5, c: shirts[Math.floor(civRand() * shirts.length)], crate: kind === 'carry'});
+  for (let i = 0; i < 40; i++) { const x = -20 + civRand() * 40, z = -26 + civRand() * 20; P(civRand() < .5 ? 'carry' : 'walk', x, z, x + (civRand() - .5) * 14, z + (civRand() - .5) * 10, .14 + civRand() * .18); }
+  for (let x = -22; x <= 22; x += 6) P('guard', x, -3.4, x, -3.4, .18 + civRand() * .1, 3.4 + sandH(x, -3.4) - .3);
+  [-16, 16].forEach(px => { for (let i = 0; i < 14; i++) { const z = -78 + civRand() * 46; P(civRand() < .6 ? 'carry' : 'walk', px + (civRand() - .5) * 2, z, px + (civRand() - .5) * 2, z + (civRand() < .5 ? -12 : 12), .38 + civRand() * .18, -.4); } });
+  [-1, 1].forEach(sd => { for (let i = 0; i < 26; i++) { const x = sd * (31 + civRand() * 28), z = -15 + civRand() * 37; P('farm', x, z, x, z, .44 + civRand() * .16); } });
+  for (let i = 0; i < 220; i++) { const onX = civRand() < .55; let x0, z0, x1, z1;
+    if (onX) { const x = XR[Math.floor(civRand() * 5)] + (civRand() < .5 ? -2.2 : 2.2), z = (x === 0 ? 48 : -4) + civRand() * 120; x0 = x1 = x; z0 = z; z1 = z + (civRand() < .5 ? -20 : 20); }
+    else { const z = ZR[Math.floor(civRand() * 4)] + (civRand() < .5 ? -2.2 : 2.2), x = -68 + civRand() * 136; z0 = z1 = z; x0 = x; x1 = x + (civRand() < .5 ? -20 : 20); }
+    P(civRand() < .3 ? 'carry' : 'walk', x0, z0, x1, z1, .64 + dist(x0, z0) * .2); }
+  for (let z = -10; z < 140; z += 12) [-75, 75].forEach(x => P('guard', x + Math.sign(-x) * .2, z + 4, x, z + 4, .7 + (z + 10) / 150 * .12, 4.2));
+  CIV.body = new THREE.InstancedMesh(unit, M(0xffffff), CIV.people.length); CIV.body.frustumCulled = false;
+  CIV.headM = new THREE.InstancedMesh(unit, M(0xe0b090), CIV.people.length); CIV.headM.frustumCulled = false;
+  CIV.crateM = new THREE.InstancedMesh(unit, M(0x9a7a4a), CIV.people.length); CIV.crateM.frustumCulled = false;
+  CIV.people.forEach((p, i) => CIV.body.setColorAt(i, new THREE.Color(p.c))); s.add(CIV.body, CIV.headM, CIV.crateM);
+  for (let i = 0; i < 26; i++) { const onX = i % 3 !== 0; const x = onX ? XR[i % 5] + (i % 2 ? 1.4 : -1.4) : -66 + (i * 37 % 132), z = onX ? (XR[i % 5] === 0 ? 50 : 0) : ZR[i % 4] + (i % 2 ? 1.4 : -1.4);
+    CIV.trucks.push({onX, x, z, len: onX ? (XR[i % 5] === 0 ? 85 : 135) : 130, ph: civRand(), sp: .05 + civRand() * .04, at: .66 + dist(x, z) * .15, c: [0x8a2a24, 0x2a4a6a, 0xd8d0c0, 0x3a5a3a][i % 4]}); }
+  CIV.truck = new THREE.InstancedMesh(unit, M(0xffffff), CIV.trucks.length); CIV.truckL = new THREE.InstancedMesh(unit, CIV.mats.lamp, CIV.trucks.length); [CIV.truck, CIV.truckL].forEach(m => { m.frustumCulled = false; s.add(m); });
+  CIV.trucks.forEach((t, i) => CIV.truck.setColorAt(i, new THREE.Color(t.c)));
+  CIV.ok = true; CIV.lastP = -1; civSet(0, 0, 0);
+}
+const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _sc = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
+function civMat(m, i, x, y, z, w, h, d, ry = 0) { _q.setFromAxisAngle(_up, ry); _v.set(x, y, z); _sc.set(w, h, d); _m4.compose(_v, _q, _sc); m.setMatrixAt(i, _m4); }
+const growE = a => a <= 0 ? 0 : a >= 1 ? 1 : 1 - Math.pow(1 - a, 3) + Math.sin(a * Math.PI) * .15;
+function civSet(p, t, lit) {
+  if (!CIV.ok) return; const on = p > 0;
+  if (CIV.lastP !== p) { Object.values(CIV.kinds).forEach(k => { k.items.forEach((it, i) => { const a = it.at < 0 ? 1 : growE((p - it.at) / CIV_GROW); if (a <= 0) return civMat(k.mesh, i, 0, -500, 0, 0, 0, 0);
+      civMat(k.mesh, i, it.x, it.y * (it.y > 0 ? a : 1), it.z, it.w, it.h * a, it.d, it.ry); }); k.mesh.instanceMatrix.needsUpdate = true; }); CIV.lastP = p; }
+  ['ruin'].forEach(n => CIV.kinds[n].mesh.visible = true);
+  CIV.cones.forEach((c, i) => { const a = clamp((p - c.at - .02) / .03); _q.setFromAxisAngle(_up, c.face * Math.PI / 2 + Math.PI + Math.sin(t * .4 + i) * .5); _v.set(c.x, c.y, c.z); _sc.setScalar(a > 0 ? 1 : 0); _m4.compose(_v, _q, _sc); CIV.coneMesh.setMatrixAt(i, _m4); });
+  CIV.coneMesh.instanceMatrix.needsUpdate = true; CIV.coneMat.opacity = .07 * lit;
+  CIV.glows.forEach((g, i) => { const a = clamp((p - g.at - .01) / .02); civMat(CIV.glowMesh, i, g.x, .08, g.z, a > 0 ? 9 : 0, 1, a > 0 ? 9 : 0); }); CIV.glowMesh.instanceMatrix.needsUpdate = true; CIV.glowMat.opacity = .55 * lit;
+  CIV.mats.win.emissiveIntensity = .25 + 2.4 * lit; CIV.mats.lamp.emissiveIntensity = .3 + 3 * lit; CIV.mats.red.emissiveIntensity = Math.sin(t * 3) > 0 ? 4 : .3; CIV.mats.gh.emissiveIntensity = .15 + .8 * lit;
+  CIV.hall.visible = p >= .73;
+  CIV.turb.forEach(tb => { tb.g.visible = p >= tb.at; const a = growE((p - tb.at) / CIV_GROW); tb.g.scale.set(1, Math.max(.01, a), 1); tb.hub.rotation.z = t * 1.3; });
+  CIV.people.forEach((pp, i) => { const a = clamp((p - pp.at) / CIV_GROW); if (a <= 0 || !on) { civMat(CIV.body, i, 0, -500, 0, 0, 0, 0); civMat(CIV.headM, i, 0, -500, 0, 0, 0, 0); civMat(CIV.crateM, i, 0, -500, 0, 0, 0, 0); return; }
+    let x = pp.x0, z = pp.z0, ry = 0, bob = 0, bend = 0;
+    if (pp.kind === 'walk' || pp.kind === 'carry') { const L = Math.hypot(pp.x1 - pp.x0, pp.z1 - pp.z0) || 1, ph = (t * pp.sp * 2.2 / L + pp.ph) % 2, u = ph < 1 ? ph : 2 - ph; x = lerp(pp.x0, pp.x1, u); z = lerp(pp.z0, pp.z1, u);
+      ry = Math.atan2((pp.x1 - pp.x0) * (ph < 1 ? 1 : -1), (pp.z1 - pp.z0) * (ph < 1 ? 1 : -1)); bob = Math.abs(Math.sin(t * 7 * pp.sp + i)) * .15; }
+    else if (pp.kind === 'farm') { bend = .5 + .5 * Math.sin(t * 1.5 + i); ry = i; }
+    else ry = Math.sin(t * .3 + i) * .8 + (pp.x0 < -50 ? -Math.PI / 2 : pp.x0 > 50 ? Math.PI / 2 : Math.PI);
+    const y = (pp.y ?? sandH(x, z)) + bob, hb = 1.45 - bend * .5;
+    civMat(CIV.body, i, x, y, z, .9, hb, .55, ry); civMat(CIV.headM, i, x + Math.sin(ry) * bend * .35, y + hb, z + Math.cos(ry) * bend * .35, .62, .62, .62, ry);
+    if (pp.crate) civMat(CIV.crateM, i, x + Math.sin(ry) * .45, y + .8, z + Math.cos(ry) * .45, .7, .55, .6, ry); else civMat(CIV.crateM, i, 0, -500, 0, 0, 0, 0); });
+  [CIV.body, CIV.headM, CIV.crateM].forEach(m => m.instanceMatrix.needsUpdate = true);
+  CIV.trucks.forEach((tk, i) => { const a = p >= tk.at && on; if (!a) { civMat(CIV.truck, i, 0, -500, 0, 0, 0, 0); civMat(CIV.truckL, i, 0, -500, 0, 0, 0, 0); return; }
+    const ph = (t * tk.sp + tk.ph) % 2, u = ph < 1 ? ph : 2 - ph, dir = ph < 1 ? 1 : -1, x = tk.onX ? tk.x : tk.x + u * tk.len * (tk.x > 0 ? -1 : 1), z = tk.onX ? tk.z + u * tk.len : tk.z, ry = tk.onX ? (dir > 0 ? 0 : Math.PI) : (dir * (tk.x > 0 ? -1 : 1) > 0 ? Math.PI / 2 : -Math.PI / 2);
+    civMat(CIV.truck, i, x, .1, z, 2, 1.7, 4.4, ry); civMat(CIV.truckL, i, x + Math.sin(ry) * 2.22, .6, z + Math.cos(ry) * 2.22, 1.6, .3, .08, ry); });
+  [CIV.truck, CIV.truckL].forEach(m => m.instanceMatrix.needsUpdate = true);
+}

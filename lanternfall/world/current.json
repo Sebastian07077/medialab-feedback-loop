@@ -1,0 +1,107 @@
+{
+ "day": 1,
+ "dawn": "07:00",
+ "dusk": "17:00",
+ "daylight_min": 600,
+ "keepers": {
+  "instagram": null,
+  "tiktok": null,
+  "total": 0,
+  "peak": 0,
+  "new_today": 0,
+  "verified_at": null,
+  "stale": true
+ },
+ "beacon_miles": 0.5,
+ "population": 4,
+ "inbound": 0,
+ "camp": 0,
+ "beds": 6,
+ "resources": {
+  "food": 14,
+  "water": 10,
+  "fuel": 6,
+  "medicine": 3,
+  "materials": 5
+ },
+ "defense": 5,
+ "morale": 55,
+ "threat": 10,
+ "territory": [
+  "Gull Point"
+ ],
+ "transport": [],
+ "unlocked": [],
+ "buildings": {
+  "lamp_room": {
+   "plot": "P0",
+   "built": true
+  }
+ },
+ "construction": [],
+ "characters": {
+  "wren": {
+   "status": "active",
+   "health": 100,
+   "trust": {
+    "osei": 60,
+    "juno": 55,
+    "kip": 50
+   }
+  },
+  "osei": {
+   "status": "active",
+   "health": 100,
+   "trust": {
+    "wren": 65,
+    "juno": 50,
+    "kip": 35
+   }
+  },
+  "juno": {
+   "status": "active",
+   "health": 100,
+   "trust": {
+    "wren": 50,
+    "osei": 55,
+    "kip": 70
+   }
+  },
+  "kip": {
+   "status": "active",
+   "health": 90,
+   "trust": {
+    "wren": 55,
+    "osei": 40,
+    "juno": 70
+   }
+  },
+  "ansel": {
+   "status": "not_met",
+   "health": null,
+   "trust": {}
+  }
+ },
+ "locations": {
+  "Gull Point": "home",
+  "Harlow (far shore)": "seen"
+ },
+ "threats": [
+  {
+   "id": "the_dark",
+   "label": "The dark",
+   "note": "anything unwatched after dusk is gone by dawn"
+  }
+ ],
+ "relations": {},
+ "mysteries": {
+  "M1_why_shorter": "open",
+  "M2_watched_light": "open",
+  "M3_ansel": "open",
+  "M4_frost": "open",
+  "M5_meridian_signal": "dormant"
+ },
+ "decisions": [],
+ "episodes": [],
+ "log": []
+}

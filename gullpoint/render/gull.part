@@ -1,0 +1,499 @@
+// =====================================================================
+// GULL POINT — Harlow harbor, the MV Harlow Belle aground, the Burn
+// Layout: town street runs +z (z 0..40), beach slopes down toward -z, ferry bow faces the town.
+// =====================================================================
+const BURN = '#ffa63a', BLUE = '#2f6fe0', RED = '#d8343a', INK = 'rgba(8,12,18,0.86)', PALE = '#efe6cf', SEA = '#7fd0d8';
+let HUD = null, PLAN = null, WORLD = null;
+const FERRY = {z: -52, y: -1.1};            // ferry group origin; bow tip at local z=+20 -> world z=-32
+const RAMP_PIVOT = {y: FERRY.y + 1.5, z: FERRY.z + 20};
+const RAMP_L = 10.5;
+const sandH = (x, z) => { let y = z < 0 ? .03 * z : 0; if (z < -3 && z > -16 && Math.abs(x) > 7) y += Math.max(0, Math.sin((z + 3) / 13 * Math.PI)) * (1.2 + .4 * Math.sin(x * .7)) * clamp((Math.abs(x) - 7) / 3); return y; };
+const amberM = () => std(0xffb347, {map: null, emissive: 0xff8a1a, emissiveIntensity: 2.2});
+
+function textPlate(w, h, draw) { return new THREE.MeshBasicMaterial({map: texCanvas(w, h, draw), transparent: true}); }
+function sign(parent, txt, w, h, x, y, z, rotY, bg, fg, font = 900) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), textPlate(512, Math.round(512 * h / w), (c, cw, ch) => {
+    c.fillStyle = bg; c.fillRect(0, 0, cw, ch); c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle';
+    let s = ch * .62; do { c.font = `${font} ${s}px ${FONT}`; s -= 2; } while (c.measureText(txt).width > cw * .9); c.fillText(txt, cw / 2, ch / 2 + 2); }));
+  m.position.set(x, y, z); m.rotation.y = rotY; parent.add(m); return m;
+}
+
+// ---------- the infected (ash-grey, amber Burn; never green, no gore) ----------
+function infected(kind, seed = 1) {
+  const r = rnd(seed * 97 + 5);
+  const shirts = [0x6a5a4a, 0x4a5a6a, 0x7a4a4a, 0x5a6a4a, 0x8a7a5a, 0x3a3a4a, 0x9a8a7a];
+  const pants = [0x3a3a3a, 0x2a3040, 0x4a4036, 0x30303a];
+  const fresh = kind === 'fresh';
+  const skin = fresh ? [0xc9a48a, 0xa8806a, 0xd8b8a0, 0x8a6a52][seed % 4] : [0x8f8a84, 0x9a948c, 0x837d78][seed % 3];
+  const c = cubeling({skin, shirt: shirts[Math.floor(r() * shirts.length)], pants: pants[Math.floor(r() * pants.length)], hair: r() > .4 ? [0x2a2420, 0x5a4a3a, 0x6a6a6a][seed % 3] : null, worried: true});
+  const u = c.userData, am = amberM();
+  u.eyes.forEach(e => { e.material = am; e.scale.set(1.2, .7, 1); e.children.forEach(k => k.visible = false); });
+  u.brows.forEach((b, i) => b.rotation.z = (i ? -1 : 1) * .35);
+  u.mouth.scale.set(1.3, 2.2, 1); u.mouth.material = lam(0x2a1a14);
+  // Burn cracks: thin glowing seams on face, neck, arms, chest
+  const crack = (p, w, h, x, y, z, rz) => { const k = box(w, h, .012, am, x, y, z, p); k.rotation.z = rz; k.castShadow = false; };
+  const n = fresh ? 3 : 7;
+  for (let i = 0; i < n; i++) crack(u.head, .02, .12 + r() * .16, -.28 + r() * .56, .08 + r() * .5, .316, r() * 1.4 - .7);
+  crack(u.hips, .025, .3 + r() * .2, -.2 + r() * .4, 1.2 + r() * .2, .235, r() - .5);
+  if (!fresh) { u.arms.forEach(a => crack(a, .02, .4, 0, -.4, .145, .3)); crack(u.hips, .025, .35, .15, 1.0, .235, -.4); }
+  else { crack(u.head, .03, .18, .3, .06, .2, 0); }        // fresh: veins only at the neck and cheek
+  c.userData.kind = kind; c.userData.seed = seed;
+  return articulate(c);
+}
+const shamble = (ch, t, sp = 1) => gait(ch, t, {kind: 'shamble', speed: sp});
+const sprintI = (ch, t) => gait(ch, t, {kind: 'sprint'});
+const run = (ch, t, sp = 1) => gait(ch, t, {kind: 'run', speed: sp});
+const resetPose = ch => rest(ch);
+const SHAKE = {cold_open: .6, aboard: 1.2, chase: 2.4, osei_save: 2, clinic: .8, ferry_reveal: .8, beach_run: 1.8, ramp_look: 1, vote: .4};
+
+// ash burst when an infected is put down: grey-amber flakes, no gore
+function ashBurst(scene) {
+  const N = 160, geo = new THREE.BufferGeometry(), pos = new Float32Array(N * 3), col = new Float32Array(N * 3), r = rnd(9), dirs = [];
+  for (let i = 0; i < N; i++) { dirs.push([r() * 2 - 1, r() * 1.6 + .2, r() * 2 - 1, r()]); const a = r() < .25; col.set(a ? [1, .6, .2] : [.55, .53, .5], i * 3); }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({size: .13, vertexColors: true, transparent: true})); pts.frustumCulled = false; scene.add(pts); pts.visible = false;
+  return {set(at, dt) {
+    pts.visible = dt >= 0 && dt < 2.2; if (!pts.visible) return; pts.material.opacity = clamp(1 - dt / 2.2);
+    for (let i = 0; i < N; i++) { const [dx, dy, dz, k] = dirs[i], sp = 1.4 + 2 * k;
+      pos[i * 3] = at.x + dx * sp * dt; pos[i * 3 + 1] = at.y + .3 + k * 1.6 + dy * sp * dt - 1.2 * dt * dt * (.3 + k * .5); pos[i * 3 + 2] = at.z + dz * sp * dt; }
+    geo.attributes.position.needsUpdate = true; }};
+}
+
+// ---------- the MV Harlow Belle ----------
+function ferry(scene) {
+  const f = new THREE.Group(); f.position.set(0, FERRY.y, FERRY.z); f.rotation.z = .035; scene.add(f);
+  const navy = tex('cloth', 0x1d2c4a), white = tex('plaster', 0xeeeae2);
+  box(10, 4.2, 40, navy, 0, 2.1, 0, f);                 // hull
+  box(10.06, 1.1, 40.06, 0x9a2a24, 0, .55, 0, f);       // antifouling red at the waterline
+  box(10.08, .35, 40.08, 0xf2efe6, 0, 3.9, 0, f);       // white sheer stripe
+  box(10, .3, 40, 0x5a5e66, 0, 4.35, 0, f);             // deck
+  box(9.2, 3, 22, white, 0, 5.9, -6, f);                // accommodation block
+  for (let k = 0; k < 9; k++) [-4.62, 4.62].forEach(x => box(.04, .5, .9, std(0x223040, {map: null, emissive: 0xffd8a0, emissiveIntensity: k % 3 ? .0 : .5}), x, 6.2, -15 + k * 2.2, f));
+  box(10, 2.2, 5, white, 0, 8.5, 3, f);                 // bridge
+  box(10.04, .7, 5.04, std(0x1a2430, {map: null, roughness: .2, metalness: .4}), 0, 8.8, 3, f);
+  [-1, 1].forEach(s => { box(1.6, .2, 2.4, white, s * 5.8, 7.5, 4, f); box(.08, .9, 2.4, white, s * 6.55, 7.95, 4, f); });   // bridge wings
+  // funnel with our owned Gull Point mark
+  box(2.6, 4, 3.4, tex('plaster', 0xe0b23a), 0, 9.4, -10, f); box(2.64, .5, 3.44, 0x1a1a1e, 0, 11.3, -10, f);
+  [-1, 1].forEach(s => sign(f, 'GULL POINT', 3.2, .7, s * 1.33, 9.6, -10, s * Math.PI / 2, '#e0b23a', '#1d2c4a'));
+  // name boards: both bow quarters and the bow face above the ramp
+  [-1, 1].forEach(s => sign(f, 'HARLOW BELLE', 7, 1.1, s * 5.04, 2.9, 13, s * Math.PI / 2, '#1d2c4a', '#f2efe6'));
+  sign(f, 'HARLOW BELLE', 6, .9, 0, 5.2, 20.06, 0, '#1d2c4a', '#f2efe6');
+  // raised bow visor
+  const vis = box(9.4, 3.4, .5, navy, 0, 6.8, 18.2, f); vis.rotation.x = -.9;
+  // car deck opening + a few cars inside
+  box(7.4, 3.3, .2, std(0x0a0c10, {map: null}), 0, 2.4, 19.95, f);
+  [[-2, 0x8a2a2a], [1.8, 0x2a5a8a], [-1.6, 0xd8d0c0]].forEach(([x, c], i) => box(1.8, 1.2, 3.6, c, x, 1.3, 14 - i * 4.5, f));
+  // railings and lifeboat
+  for (let z = -18; z < 20; z += 1.2) [-4.9, 4.9].forEach(x => box(.05, .6, .05, 0xdddddd, x, 4.8, z, f));
+  const lb = box(1.4, .9, 4, 0xf07a1a, 5.4, 6.4, -2, f);
+  // mast with the horn
+  cyl(.12, .14, 5, 0xdddddd, 0, 12, 2, f, 8); box(.3, .3, .6, 0x2a2a30, 0, 13.6, 2.3, f);
+  // ramp, hinged at the bow foot
+  const rp = new THREE.Group(); rp.position.set(0, RAMP_PIVOT.y - FERRY.y, 20); f.add(rp);
+  box(7, .35, RAMP_L, tex('asphalt', 0x6a6e76), 0, 0, RAMP_L / 2, rp);
+  for (let z = 1; z < RAMP_L; z += .9) box(6.6, .06, .12, 0x9a9ea6, 0, .2, z, rp);
+  [-1, 1].forEach(s => box(.2, .5, RAMP_L, 0xe0b23a, s * 3.5, .3, RAMP_L / 2, rp));
+  [-1, 1].forEach(s => { const ch = cyl(.04, .04, 9, 0x3a3a40, s * 3.4, 4, 5, rp, 5); ch.rotation.x = -.95; });   // ramp chains
+  // anchor chain off the starboard bow (the Day 1 RED route)
+  const anc = cyl(.08, .08, 9, 0x4a4640, 5.2, 1.2, 15, f, 6); anc.rotation.x = .85;
+  return {f, rp, setRamp(a) { rp.rotation.x = a; }, wingPos(s = 1) { return new THREE.Vector3(s * 5.8, 7.6, 4).applyMatrix4(f.matrixWorld); }};
+}
+const RAMP_DOWN = Math.atan2(RAMP_PIVOT.y - sandH(0, RAMP_PIVOT.z + RAMP_L) - .15, RAMP_L);
+function rampTipZ() { return RAMP_PIVOT.z + Math.cos(WORLD.ferry.rp.rotation.x) * RAMP_L; }
+function rampY(z) { const a = WORLD.ferry.rp.rotation.x; return RAMP_PIVOT.y - Math.tan(a) * (z - RAMP_PIVOT.z) + .2; }
+function groundY(x, z) { return (Math.abs(x) < 3.5 && z < rampTipZ() && z > RAMP_PIVOT.z) ? Math.max(sandH(x, z), rampY(z)) : sandH(x, z); }
+function onRamp(d) { // world point at distance d up from the ramp tip (d=0 sand end)
+  const a = WORLD.ferry.rp.rotation.x, s = RAMP_L - d;
+  return new THREE.Vector3(0, RAMP_PIVOT.y - Math.sin(a) * s + .2, RAMP_PIVOT.z + Math.cos(a) * s);
+}
+
+// ---------- Harlow ----------
+function harlow(s) {
+  // ground: town flat, beach slopes to the sea, dunes either side
+  const gg = new THREE.PlaneGeometry(160, 160, 120, 120); gg.rotateX(-Math.PI / 2);
+  const p = gg.attributes.position, cols = [];
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i) - 10; p.setZ(i, z); p.setY(i, sandH(x, z));
+    const town = z > -1 ? 1 : 0, wet = clamp((-z - 14) / 10); const c = town ? [.36, .4, .3] : [lerp(.62, .4, wet), lerp(.55, .36, wet), lerp(.42, .3, wet)]; cols.push(...c); }
+  gg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); gg.computeVertexNormals();
+  const ground = new THREE.Mesh(gg, std(0xffffff, {vertexColors: true})); ground.receiveShadow = true; s.add(ground);
+  box(6, .06, 46, tex('asphalt', 0x4a4c54), 0, .02, 22, s);
+  for (let z = 2; z < 44; z += 3) box(.15, .02, 1.2, 0xe8d890, 0, .06, z, s);
+  [-1, 1].forEach(k => box(1.6, .14, 46, 0x9a968c, k * 3.8, .07, 22, s));
+  // sea, its height is the tide
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({color: 0x2e4a58, roughness: .15, metalness: .5, transparent: true, opacity: .93}));
+  sea.rotation.x = -Math.PI / 2; sea.position.y = -.95; s.add(sea); WORLD.sea = sea;
+  const foam = new THREE.Mesh(new THREE.PlaneGeometry(160, .9), new THREE.MeshBasicMaterial({color: 0xe8f4f4, transparent: true, opacity: .55}));
+  foam.rotation.x = -Math.PI / 2; s.add(foam); WORLD.foam = foam;
+  // houses along the street
+  const cols2 = [0xc9b8a0, 0x8aa0b0, 0xb08a7a, 0xd8d0c0, 0x9aa88a, 0xc8a070];
+  WORLD.solids = [];
+  for (let k = 0; k < 6; k++) { if (k === 2) continue; WORLD.solids.push(house(s, -7.5, 6 + k * 6.2, cols2[k], 0x3a3a44, 0, Math.PI / 2)); }
+  for (let k = 0; k < 6; k++) { if (k === 0) continue; WORLD.solids.push(house(s, 7.5, 6 + k * 6.2, cols2[(k + 3) % 6], 0x40383a, 0, -Math.PI / 2)); }
+  // owned brand storefront: Gull Point Bait & Tackle
+  const st = new THREE.Group(); st.position.set(-7.5, 0, 18.4); st.rotation.y = Math.PI / 2; s.add(st); WORLD.solids.push(st);
+  box(4, 3, 3.2, tex('wood', 0x2f5a6a), 0, 1.5, 0, st); box(4.4, .3, 3.6, 0x1d2c4a, 0, 3.15, 0, st);
+  sign(st, 'GULL POINT BAIT & TACKLE', 3.8, .7, 0, 2.55, 1.62, 0, '#e0b23a', '#1d2c4a');
+  box(1.4, 1.2, .06, std(0x1a2a30, {map: null, emissive: 0xffd27a, emissiveIntensity: .2}), -.9, 1.2, 1.62, st); box(.8, 1.8, .06, 0x3a2a1c, 1.0, .9, 1.62, st);
+  // Harlow Veterinary clinic (Juno), facing the street from the east side
+  const vc = new THREE.Group(); vc.position.set(7.6, 0, 6); vc.rotation.y = -Math.PI / 2; s.add(vc); WORLD.clinic = vc; WORLD.solids.push(vc);
+  box(5, 3.2, 4, tex('plaster', 0xf2f0ea), 0, 1.6, 0, vc); box(5.4, .3, 4.4, 0x2a6a72, 0, 3.3, 0, vc);
+  sign(vc, 'HARLOW VETERINARY', 4.4, .6, 0, 2.75, 2.02, 0, '#2a6a72', '#ffffff');
+  box(1.3, 2.1, .08, std(0x1a2a30, {map: null, emissive: 0xc8f0ff, emissiveIntensity: .5}), 0, 1.05, 2.02, vc);
+  [-1.6, 1.6].forEach(x => box(1, 1, .06, std(0x1a2a30, {map: null, emissive: 0xc8f0ff, emissiveIntensity: .3}), x, 1.5, 2.02, vc));
+  // abandoned cars, one with its door open
+  [[2.7, 24, .15, 0x8a3a2a], [-2.9, 31, -.15, 0x3a5a7a], [-1.6, 40, .1, 0xd8d0c0]].forEach(([x, z, r, c]) => { const car = new THREE.Group(); car.position.set(x, 0, z); car.rotation.y = r; s.add(car); WORLD.solids.push(car); box(1.8, .8, 4, c, 0, .6, 0, car); box(1.6, .6, 2, std(0x1a2430, {map: null, roughness: .2}), 0, 1.2, -.2, car); [-.8, .8].forEach(dx => [-1.3, 1.3].forEach(dz => cyl(.32, .32, .25, 0x1a1a1a, dx * 1.1, .32, dz, car, 10).rotation.z = Math.PI / 2)); });
+  // lamps
+  [4, 14, 24, 34].forEach((z, i) => lamp(s, i % 2 ? 3.4 : -3.4, z));
+  // the Harlow water plant tower, glowing with the Burn (where Ember got out)
+  const wt = new THREE.Group(); wt.position.set(9, 0, 52); s.add(wt);
+  [[-2, -2], [2, -2], [-2, 2], [2, 2]].forEach(([x, z]) => cyl(.25, .25, 12, 0x6a6a70, x, 6, z, wt, 6));
+  const tank = cyl(4, 4, 5, 0xd8d4cc, 0, 14, 0, wt, 18); sign(wt, 'HARLOW WATER', 6, 1, 0, 14, 4.05, 0, '#d8d4cc', '#1d2c4a');
+  const glow = cyl(4.05, 4.05, 1.2, 0, 0, 12.2, 0, wt, 18); glow.material = amberM();
+  const wl = new THREE.PointLight(0xff9a3a, 30, 40, 1.4); wl.position.set(0, 10, 4); wt.add(wl);
+  // dune grass and a breakwater
+  const r = rnd(3);
+  for (let k = 0; k < 140; k++) { const x = (r() > .5 ? 1 : -1) * (8 + r() * 16), z = -3 - r() * 13; const b = box(.06, .5 + r() * .4, .06, 0x8a9a5a, x, sandH(x, z) + .25, z, s); b.rotation.z = r() - .5; b.castShadow = false; }
+  for (let k = 0; k < 22; k++) box(1.6 + r(), 1 + r(), 1.6 + r(), 0x6a6a72, -22 - k * .2, -.6 + r() * .3, -8 - k * 1.8, s).rotation.y = r() * 3;
+  // distant headland
+  for (let k = 0; k < 7; k++) { const hl = new THREE.Mesh(new THREE.SphereGeometry(18 + (k % 3) * 6, 16, 8), std(0x3a4a44, {map: null})); hl.scale.y = .3; hl.position.set(-120 + k * 40, -3, -150 - (k % 2) * 20); s.add(hl); }
+}
+
+function buildWorld() {
+  const s = new THREE.Scene(); WORLD = {scene: s, fx: []};
+  lights(s, 0x26303a, 0xff8a50, 1.25, .72);            // dusk after the collapse: low warm sun, cold ambient
+  s.fog = new THREE.Fog(0x2c3640, 16, 110); gl.toneMappingExposure = 1.45;
+  const flood = new THREE.SpotLight(0xdfe8ff, 900, 70, .55, .6, 1.4); flood.position.set(0, 12, -33); flood.target.position.set(0, 0, -6); flood.castShadow = true; s.add(flood, flood.target);
+  const bowL = new THREE.PointLight(0xffe0b0, 60, 30, 1.4); bowL.position.set(0, 7, -29); s.add(bowL);
+  harlow(s);
+  atmos(s);
+  WORLD.ferry = ferry(s); WORLD.ferry.setRamp(RAMP_DOWN);
+  WORLD.cast = {}; ['wren', 'osei', 'juno', 'kip', 'ansel'].forEach(id => { const c = articulate(survivor(id)); c.visible = false; s.add(c); WORLD.cast[id] = c; });
+  // Osei's wrench, Wren's megaphone
+  const wr = new THREE.Group(); wr.position.set(0, -.44, .05); WORLD.cast.osei.userData.elbows[1].add(wr); box(.07, .9, .07, 0x9aa0a8, 0, -.25, 0, wr); box(.24, .1, .1, 0x9aa0a8, 0, -.7, 0, wr);
+  const mg = new THREE.Mesh(new THREE.ConeGeometry(.16, .45, 12, 1, true), std(0xf0f0f0, {map: null, side: THREE.DoubleSide})); mg.position.set(0, -.46, .25); mg.rotation.x = -Math.PI / 2; WORLD.cast.wren.userData.elbows[1].add(mg); WORLD.mega = mg;
+  WORLD.fresh = [1, 2, 3].map(k => { const c = infected('fresh', k); c.visible = false; s.add(c); return c; });
+  WORLD.drift = Array.from({length: 14}, (_, k) => { const c = infected('drifter', k + 4); c.visible = false; s.add(c); return c; });
+  // background infected doing wrong things: banging on a window, hunched behind the burning car, staring at a wall
+  WORLD.extras = [
+    {c: infected('drifter', 31), x: -5.35, z: 24.4, yaw: -Math.PI / 2, f: bang},
+    {c: infected('drifter', 32), x: 1.0, z: 26.6, yaw: .6, f: crouch},
+    {c: infected('drifter', 33), x: 5.5, z: 29.8, yaw: Math.PI / 2, f: lurk},
+    {c: infected('fresh', 34), x: -5.4, z: 36.6, yaw: -Math.PI / 2, f: bang},
+    {c: infected('drifter', 35), x: 5.6, z: 17.2, yaw: Math.PI / 2 + .3, f: lurk},
+  ];
+  WORLD.extras.forEach(e => { e.c.visible = false; s.add(e.c); });
+  WORLD.ash = ashBurst(s);
+  WORLD.amb = new THREE.PointLight(0xff9a3a, 0, 10, 1.6); s.add(WORLD.amb);
+}
+// collapse dressing: smoke columns, fires, a burning car, an abandoned emergency van, wrecks, debris, falling ash
+function atmos(s) {
+  const r = rnd(77), fx = WORLD.fx; WORLD.decay = [];
+  const smokeM = new THREE.MeshLambertMaterial({color: 0x15171b, transparent: true, opacity: .42, depthWrite: false});
+  [[-14, 32], [13, 46], [-7, 62], [22, 22], [-26, 12]].forEach(([x, z], ci) => {
+    const puffs = Array.from({length: 18}, (_, k) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), smokeM); s.add(m); return m; });
+    WORLD.decay.push(...puffs);
+    fx.push(t => puffs.forEach((m, k) => { const y = (k * 1.7 + t * 1.3 + ci * 3) % 30, sc = 1.2 + y * .22; m.position.set(x + y * .35 + Math.sin(k + t * .3) * .6, y + 2, z + Math.cos(k * 1.3) * .8); m.scale.setScalar(sc); }));
+  });
+  const fire = (x, y, z, scale = 1) => {
+    const g0 = new THREE.Group(); g0.position.set(x, y, z); s.add(g0); WORLD.decay.push(g0);
+    const fm = new THREE.MeshBasicMaterial({color: 0xff8a2a}), fm2 = new THREE.MeshBasicMaterial({color: 0xffd060});
+    const cones = Array.from({length: 5}, (_, k) => { const c = new THREE.Mesh(new THREE.ConeGeometry(.28 * scale, 1.1 * scale, 6), k % 2 ? fm2 : fm); c.position.set((k - 2) * .22 * scale, .5 * scale, (k % 3 - 1) * .15 * scale); g0.add(c); return c; });
+    const pl = new THREE.PointLight(0xff7a2a, 18 * scale, 14, 1.6); pl.position.y = 1.2 * scale; g0.add(pl);
+    fx.push(t => { cones.forEach((c, k) => { c.scale.y = .7 + .5 * Math.abs(Math.sin(t * (7 + k) + k)); c.position.y = c.scale.y * .5 * scale; }); pl.intensity = 18 * scale * (.75 + .35 * Math.abs(Math.sin(t * 9.3) * Math.sin(t * 5.1 + 1))); });
+  };
+  fire(-5.95, 1.2, 24.6, .8); fire(5.95, 1.2, 37.0, .8); fire(-8, 3.4, 43, 1.3);           // burning houses (window and roof)
+  // burning car on its side
+  const bc = new THREE.Group(); bc.position.set(2.9, 0, 24.2); bc.rotation.set(0, .2, .25); s.add(bc); WORLD.solids.push(bc);
+  box(1.8, .8, 4, 0x2a1a14, 0, .6, 0, bc); box(1.6, .6, 2, 0x111111, 0, 1.2, -.2, bc); fire(2.9, .9, 24.2, 1.0);
+  // overturned wreck on the sidewalk
+  const ov = new THREE.Group(); ov.position.set(-4.9, 0, 20.5); ov.rotation.set(0, .25, Math.PI); s.add(ov); WORLD.solids.push(ov);
+  box(1.8, .8, 4, 0x4a5a6a, 0, -.9, 0, ov); box(1.6, .5, 2, 0x1a2430, 0, -1.45, -.2, ov);
+  [-.8, .8].forEach(dx => [-1.3, 1.3].forEach(dz => cyl(.32, .32, .25, 0x1a1a1a, dx * 1.1, -.4, dz, ov, 10).rotation.z = Math.PI / 2));
+  // abandoned emergency van (generic, no real markings) with its light bar still flashing
+  const van = new THREE.Group(); van.position.set(3.7, 0, 32); van.rotation.y = -.15; s.add(van); WORLD.solids.push(van);
+  box(2, 2, 4.6, 0xe8e6e0, 0, 1.15, 0, van); box(2.02, .3, 4.62, 0x2a4a8a, 0, 1.0, 0, van);
+  const lb = box(.5, .14, .3, std(0xff2020, {map: null, emissive: 0xff2020, emissiveIntensity: 0}), -.3, 2.22, 1.6, van), lr = box(.5, .14, .3, std(0x2050ff, {map: null, emissive: 0x2050ff, emissiveIntensity: 0}), .3, 2.22, 1.6, van);
+  const pr = new THREE.PointLight(0xff2020, 0, 12, 1.5), pb = new THREE.PointLight(0x3060ff, 0, 12, 1.5); pr.position.set(3.4, 2.6, 33.8); pb.position.set(4, 2.6, 33.8); s.add(pr, pb);
+  fx.push(t => { const a = Math.floor(t * 3) % 2; lb.material.emissiveIntensity = a ? 3 : 0; lr.material.emissiveIntensity = a ? 0 : 3; pr.intensity = a ? 14 : 0; pb.intensity = a ? 0 : 14; });
+  // sawhorse barricade, collapsed; suitcases, a bicycle, debris and paper
+  [[-2.8, 8.2, .3], [-1.6, 8.6, -.5]].forEach(([x, z, ry]) => { const b = box(1.6, .18, .12, 0xd8d0c0, x, .55, z, s); b.rotation.set(0, ry, .5); box(1.6, .06, .14, 0xc8343a, x, .62, z + .01, s).rotation.set(0, ry, .5); });
+  [[-3.4, 15.1, 0x6a3a2a], [-3.0, 15.6, 0x2a3a5a], [3.3, 9.4, 0x5a5a3a]].forEach(([x, z, c]) => box(.6, .4, .25, c, x, .2, z, s).rotation.y = r() * 3);
+  for (let k = 0; k < 60; k++) { const x = (r() - .5) * 9, z = 2 + r() * 40; const d = box(.1 + r() * .35, .05 + r() * .12, .1 + r() * .35, [0x3a3a3a, 0x6a6458, 0x2a2a2a, 0x8a7a5a][k % 4], x, .05, z, s); d.rotation.y = r() * 3; d.castShadow = false; }
+  for (let k = 0; k < 30; k++) { const p = new THREE.Mesh(new THREE.PlaneGeometry(.22, .3), std(0xe8e4d8, {map: null, side: THREE.DoubleSide})); p.rotation.set(-Math.PI / 2, 0, r() * 3); p.position.set((r() - .5) * 8, .04, 1 + r() * 40); s.add(p); }
+  // falling ash
+  const N = 1400, pos = new Float32Array(N * 3), seeds = []; for (let i = 0; i < N; i++) seeds.push([r() * 50 - 25, r() * 14, r() * 85 - 40, r()]);
+  const ag = new THREE.BufferGeometry(); ag.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const ap = new THREE.Points(ag, new THREE.PointsMaterial({color: 0x9a9690, size: .06, transparent: true, opacity: .8})); ap.frustumCulled = false; s.add(ap);
+  fx.push(t => { for (let i = 0; i < N; i++) { const [x, y, z, k] = seeds[i]; pos[i * 3] = x + Math.sin(t * .5 + k * 9) * .6; pos[i * 3 + 1] = ((y - t * (.35 + k * .3)) % 14 + 14) % 14; pos[i * 3 + 2] = z + Math.cos(t * .4 + k * 7) * .5; } ag.attributes.position.needsUpdate = true; });
+}
+
+
+function place(c, x, z, yaw, y) { c.visible = true; c.position.set(x, y ?? sandH(x, z), z); c.rotation.y = yaw; return c; }
+const P = id => WORLD.cast[id];
+const CAMR = () => new THREE.PerspectiveCamera(50, W / H, .05, 800);
+const face = (dx, dz) => Math.atan2(dx, dz);   // yaw so local +z points along (dx,dz)
+
+// tide: sea height rises through the episode; the ramp only ever touches sand at low tide
+function setTide(level) { WORLD.sea.position.y = level; const z = level / .03; WORLD.foam.position.set(0, level + .01, z); }
+
+
+let ANSEL_GLINT = false;
+const STREET = new Set(['cold_open', 'chase', 'osei_save', 'clinic']);
+function segIdx(sc, t) { let i = -1; sc.segs.forEach((x, k) => { if (t >= x.s - .05) i = k; }); return i; }
+function whoAt(sc, t) { const i = segIdx(sc, t); return i < 0 ? null : sc.segs[i].who; }
+function firstSeg(sc, who) { const x = sc.segs.find(x => x.who === who); return x ? x.s : sc.start; }
+const SHOTS = {
+  chase: (cam) => (t, u, sc) => {        // Kip sprints down the street toward camera, three Fresh behind
+    const lt = t - sc.start, kz = 30 - lt * 3.6;
+    run(place(P('kip'), .4, kz, Math.PI), t, 1.1);
+    WORLD.fresh.forEach((f, k) => { sprintI(place(f, -1.3 + k * 1.0, kz + 3.2 + k * 1.4 - Math.min(lt, 3) * .25, Math.PI), t + k * .4); });
+    cam.position.set(1.4, 1.9, kz - 4.6 + lt * .2); cam.lookAt(.2, 1.5, kz + 2.5);
+    if (lt > 2.3) { WORLD.cardWho = 'kip'; WORLD.cardT = lt - (2.3); }
+  },
+  osei_save: (cam) => (t, u, sc) => {     // Osei steps out of the alley and swings; lead Fresh bursts into ash
+    const lt = t - sc.start, hit = 1.15, kz = 13.5 - Math.min(lt, hit + .5) * 1.2;
+    const k = place(P('kip'), 1.5, kz, Math.PI); k.rotation.y = lerp(Math.PI, .2, smooth01(clamp((lt - hit - .25) / .5)));
+    blendPoses(k, (lt - hit - .15) / .45, () => gait(k, t, {kind: 'run', speed: .9}), () => idle(k, t, {seed: 2, talking: talkingAt(sc, 'kip', t)}));
+    if (lt > hit && lt < hit + .6) k.userData.hips.rotation.x -= .3 * Math.sin((lt - hit) / .6 * Math.PI);   // flinch back from the strike
+    const o = place(P('osei'), lerp(-4.2, -1.1, ease(clamp(lt / hit))), kz + 2.2, Math.PI / 2 + .3), ou = o.userData;
+    blendPoses(o, (lt - hit + .6) / .3, () => gait(o, t, {kind: 'run', speed: .8}), () => idle(o, t, {seed: 3, talking: talkingAt(sc, 'osei', t), hand: 0}));
+    // the swing: wind-up (anticipation), fast strike past the target (overshoot), then settle (follow-through)
+    const wind = smooth01(clamp((lt - hit + .55) / .35)), strike = smooth01(clamp((lt - hit + .1) / .14)), settle = smooth01(clamp((lt - hit - .15) / .6));
+    ou.arms[1].rotation.x = lerp(lerp(lerp(ou.arms[1].rotation.x, -2.7, wind), .75, strike), -.25, settle); ou.arms[1].rotation.z = .3 * (1 - settle);
+    ou.elbows[1].rotation.x = lerp(lerp(-.9 * wind, -.1, strike), -.2, settle);
+    ou.chest.rotation.y += (-.45 * wind + .85 * strike) * (1 - settle); ou.chest.rotation.x += .15 * strike * (1 - settle);
+    const fz = kz + 2.6 - Math.min(lt, hit) * .8;
+    if (lt < hit) sprintI(place(WORLD.fresh[0], .2, fz, Math.PI), t); else WORLD.fresh[0].visible = false;
+    WORLD.ash.set(new THREE.Vector3(.2, 0, kz + 2.6 - hit * .8), lt - hit);
+    [1, 2].forEach(j => shamble(place(WORLD.fresh[j], -1.6 + j * 1.3, 22 + j * 2.5 - lt * .6, Math.PI), t, 1.6));
+    WORLD.amb.intensity = lt > hit && lt < hit + .5 ? 25 : 0; WORLD.amb.position.set(.2, 1.5, kz + 2);
+    cam.position.set(3.4, 2.1, kz - 5.2 + lt * .3); cam.lookAt(-.8, 1.3, kz + 2.2);
+    if (lt > hit + .4) { WORLD.cardWho = 'osei'; WORLD.cardT = lt - (hit + .4); }
+  },
+  beach_run: (cam) => (t, u, sc) => {     // across the sand to the ramp; Drifters spill out of the dunes; tide creeping in
+    const lt = t - sc.start, p = clamp(lt / (sc.end - sc.start - .3));
+    ['kip', 'osei', 'juno'].forEach((id, k) => { const z = lerp(-1, -21, ease(p)) - k * 1.1 + (k === 0 ? -1 : 0), x = (k - 1) * 1.4; run(place(P(id), x, z, Math.PI, groundY(x, z)), t + k * .3, .9); });
+    WORLD.drift.forEach((d, i) => { const side = i % 2 ? 1 : -1, z0 = Math.max(-16.5 + (i % 5) * .3, lerp(-1, -21, ease(p)) + 2.5 - (i % 7) * 1.4) + lt * .3, x = side * lerp(9 + (i % 3) * 1.5, 3.0 + (i % 4) * .8, clamp(lt / 3)); shamble(place(d, x, z0 - lt * .3, side > 0 ? -Math.PI / 2 - .4 : Math.PI / 2 + .4), t + i, 1); });
+    const kz = P('kip').position.z;
+    cam.position.set(lerp(6, 3, p), lerp(7, 5, p), kz + 9); cam.lookAt(0, 0, kz - 8);
+  },
+  cold_open: (cam) => (t, u, sc) => {     // flash-forward: the stranger walks through Harlow's infected; they snap to look at him, then back away
+    const lt = t - sc.start, az = 17.5 - lt * .75;
+    const a = place(P('ansel'), 0, az, Math.PI); strangerWalk(a, t); a.userData.lantern.pl.intensity = 10;
+    const snap = lt > 1.05, away = smooth01(clamp((lt - 1.9) / .9));
+    const spots = [[-1.5, 16.3, .8], [1.4, 15.6, -1.1], [-2.0, 14.6, 2.6], [2.3, 14.4, -2.4], [-2.6, 15.6, 1.6], [2.4, 17.2, -.4], [-1.0, 17.8, 2.2], [3.0, 13.4, 3.0]];
+    WORLD.drift.slice(0, spots.length).forEach((d, i) => { const [x, z, yaw] = spots[i], out = Math.atan2(x, z - az);
+      place(d, x + Math.sin(out) * away * .9, z + Math.cos(out) * away * .9, lerp(yaw, out, away));
+      if (!snap) shamble(d, t + i, .45); else { lurk(d, t, i); lookAtPoint(d, 0, az, 1 - away * .7); } });
+    if (lt > 2.5) a.userData.head.rotation.x = .22 * smooth01(clamp((lt - 2.5) / .4));   // he looks down, straight into the lens
+    ANSEL_GLINT = lt > 2.95 && lt < 3.12;
+    cam.position.set(1.2, 1.25, az - 6.6 + lt * .35); cam.lookAt(0, 1.5, az);
+  },
+  clinic: (cam) => (t, u, sc) => {        // three angles: the glowing water tower over the street, Juno close, Kip close
+    const lt = t - sc.start, who = whoAt(sc, t);
+    const j = place(P('juno'), 4.9, 6, -Math.PI / 2 - .4); idle(j, t, {seed: 4, talking: talkingAt(sc, 'juno', t)});
+    const k = place(P('kip'), 3.0, 3.4, face(2, 2.6)); idle(k, t + 1, {seed: 2, talking: talkingAt(sc, 'kip', t)});
+    const o = place(P('osei'), 3.4, 8.6, face(1.6, -2.6)); idle(o, t + 2, {seed: 3}); o.userData.arms[1].rotation.x = -.2;
+    WORLD.drift.slice(0, 7).forEach((d, i) => shamble(place(d, -2.6 + (i % 4) * 1.15, 19 + i * 1.4 - lt * .5, Math.PI + (i % 3 - 1) * .2), t + i, .9));
+    if (!who) { const p = ease(clamp(lt / 3.5)); cam.position.set(.9, 1.1, 3.5 - p); cam.lookAt(5, lerp(3, 11, p), 50); }
+    else if (who === 'juno') { cam.position.set(1.7, 1.95, 4.1); cam.lookAt(4.9, 1.75, 6); WORLD.cardWho = 'juno'; WORLD.cardT = t - firstSeg(sc, 'juno'); }
+    else { cam.position.set(5.6, 1.95, 5.6); cam.lookAt(3.0, 1.7, 3.4); }
+  },
+  ferry_reveal: (cam) => (t, u, sc) => {  // low angle under the bow, then the wide from the street, then Wren close
+    const lt = t - sc.start, s0 = sc.segs[0], cut = sc.segs[1] ? sc.segs[1].s - sc.start - .1 : 99, half = (s0.e - s0.s) * .5;
+    const w = place(P('wren'), 0, 0, 0); const wp = WORLD.ferry.wingPos(1); w.position.copy(wp); w.rotation.y = .25;
+    idle(w, t, {seed: 1, talking: talkingAt(sc, 'wren', t), hand: 0}); w.userData.arms[1].rotation.x = -1.45 - .12 * beat(t, 1); w.userData.elbows[1].rotation.x = -.9;
+    if (lt < half) { const p = ease(clamp(lt / half)); cam.position.set(1.8 - p * .6, .25, -15.5 - p * 2.5); cam.lookAt(0, lerp(3, 5.5, p), -32); }
+    else if (lt < cut) { ['kip', 'osei', 'juno'].forEach((id, k) => { const c = place(P(id), -2.2 + k * 1.3, -1.5 + (k % 2) * .6, Math.PI); idle(c, t + k, {seed: k}); c.userData.head.rotation.y = .3 * (k - 1); });
+      const p = ease(clamp((lt - half) / 2.5)); cam.position.set(.6, lerp(5.2, 4.2, p), lerp(6.5, 4.5, p)); cam.lookAt(0, 2.5, -40); }
+    else { cam.position.set(wp.x + 3.4, wp.y + 1.2, wp.z + 5.5); cam.lookAt(wp.x - .2, wp.y + 1.4, wp.z); WORLD.cardWho = 'wren'; WORLD.cardT = lt - cut; }
+  },
+  aboard: (cam) => (t, u, sc) => {        // top of the ramp, catching their breath; the settlement dashboard
+    [['kip', 9.3, -1.6], ['osei', 9.7, .9], ['juno', 9.1, 0], ['wren', 9.9, 2.4]].forEach(([id, d, x], k) => { const q = onRamp(d); const c = place(P(id), x, q.z, 0, q.y); idle(c, t + k, {seed: k + 5, talking: talkingAt(sc, id, t)}); });
+    const ku = P('kip').userData; ku.chest.rotation.x = .55 + .05 * Math.sin(t * 5); ku.arms.forEach(a => a.rotation.x = -.7); ku.elbows.forEach(e => e.rotation.x = -.2); ku.knees.forEach(k => k.rotation.x = .3); ku.legs.forEach(l => l.rotation.x = -.25); ku.head.rotation.x = -.3;
+    const ju = P('juno').userData; ju.head.rotation.y = .6;   // Juno keeps watching the beach
+    const q0 = onRamp(1.6), q1 = onRamp(9.6); cam.position.set(.8, q0.y + 1.9, q0.z); cam.lookAt(0, q1.y + 1.7, q1.z);
+    WORLD.dash = clamp((t - sc.start - .3) * 3) * clamp((sc.end - t) * 4);
+  },
+  ramp_look: (cam) => (t, u, sc) => {     // over-shoulder wide; Ansel close as every infected snaps to look at him; Wren close; Ansel looks up at the ship
+    const lt = t - sc.start, si = segIdx(sc, t), last = sc.segs[sc.segs.length - 1];
+    [['kip', 4.0, -1.3], ['osei', 5.0, 2.6], ['juno', 3.4, 1.6]].forEach(([id, d, x], k) => { const q = onRamp(d); const c = place(P(id), x, q.z, 0, q.y); idle(c, t + k, {seed: k, talking: talkingAt(sc, id, t), hand: k % 2}); });
+    const wq = onRamp(8.5); const w = place(P('wren'), 1.6, wq.z, 0, wq.y); idle(w, t, {seed: 1, talking: talkingAt(sc, 'wren', t), hand: 0});
+    const stop = t > last.e - .2, az = lerp(-5, -11, clamp(lt / 9));
+    const a = place(P('ansel'), .4, az, Math.PI); a.userData.lantern.pl.intensity = 12;
+    if (stop) { idle(a, t, {seed: 9, energy: 0}); a.userData.head.rotation.x = -.3; ANSEL_GLINT = t > last.e + .25 && t < last.e + .42; } else strangerWalk(a, t);
+    const snapT = sc.segs[1] ? sc.segs[1].s + .35 : 1e9, away = smooth01(clamp((t - snapT - .9) / .9));
+    WORLD.drift.forEach((d, i) => { const ring = 1.8 + (i % 4) * .7 + away * 1.2, ang = i * .9 + lt * .05; const x = .4 + Math.cos(ang) * ring * 1.2, z = az + Math.sin(ang) * ring;
+      const inYaw = Math.atan2(.4 - x, az - z), outYaw = inYaw + Math.PI; place(d, x, z, lerp(inYaw + (i % 2 ? 1.2 : -1.2), outYaw, away));
+      if (t < snapT) shamble(d, t + i, .6); else { lurk(d, t, i); lookAtPoint(d, .4, az, 1 - away * .6); } });
+    if (si === 1 || stop) { cam.fov = 50; cam.updateProjectionMatrix(); cam.position.set(1.6, 1.3, az - 6.4); cam.lookAt(.4, 1.5, az); }
+    else if (si === 2) { cam.fov = 50; cam.updateProjectionMatrix(); const q = onRamp(5.6); cam.position.set(.9, q.y + 1.8, q.z + .2); cam.lookAt(1.6, wq.y + 1.9, wq.z); }
+    else { const q = onRamp(6.2); cam.fov = 34; cam.updateProjectionMatrix(); cam.position.set(-.4 + lt * .05, q.y + 2.6, q.z - 4.2); cam.lookAt(.4, 1.0, az - 1); }
+  },
+  vote: (cam) => (t, u, sc) => {
+    const lt = t - sc.start;
+    const a = place(P('ansel'), .4, -11.2, Math.PI); idle(a, t, {seed: 9, energy: 0}); a.userData.head.rotation.x = -.3; a.userData.lantern.pl.intensity = 6;
+    WORLD.drift.forEach((d, i) => { const ang = i * .9, ring = 3.8 + (i % 4) * .9, x = .4 + Math.cos(ang) * ring * 1.5, z = -11.2 + Math.sin(ang) * ring; place(d, x, z, Math.atan2(x - .4, z + 11.2)); lurk(d, t, i); });
+    const ang = .5 + lt * .045; cam.position.set(Math.sin(ang) * 24, 14, -22 + Math.cos(ang) * 24); cam.lookAt(0, 0, -26);
+  },
+  // reference sheets
+  cast: (cam) => (t) => {
+    ['kip', 'juno', 'wren', 'osei', 'ansel'].forEach((id, k) => { const c = place(P(id), -2.8 + k * 1.4, 3, 0); idle(c, t + k, {seed: k, talking: false}); });
+    cam.position.set(0, 2.0, 16); cam.lookAt(0, 1.4, 3);
+  },
+  bestiary: (cam) => (t) => {
+    [0, 1, 2].forEach(k => { const d = place(WORLD.drift[k], -2.6 + k * 1.3, 2, -.2 + k * .2); shamble(d, t + k * .5, .8); });
+    [0, 1].forEach(k => { const f = place(WORLD.fresh[k], 1.5 + k * 1.4, 2.6, -.3); sprintI(f, t + k * .3); });
+    cam.position.set(0, 1.9, 12.5); cam.lookAt(0, 1.25, 2);
+  },
+  set_wide: (cam) => (t) => { cam.position.set(24, 18, 16); cam.lookAt(0, 1, -18); },
+  deck: (cam) => (t) => {
+    ['wren', 'osei', 'juno', 'kip', 'ansel'].forEach((id, k) => { const q = onRamp(9 - k * .3); const c = place(P(id), -2.4 + k * 1.2, q.z - .6, Math.PI, q.y); idle(c, t + k, {seed: k, talking: false}); });
+    const q = onRamp(5); cam.position.set(2, q.y + 2.4, q.z + 7); cam.lookAt(0, q.y + 2.6, q.z - 6);
+  },
+};
+
+// ---------- 2D interface ----------
+const ROLES = {
+  kip: ['KIP MORENO', 'SCOUT · 19', 'Fastest legs in Harlow. Worst ideas.', '#c8343a'],
+  osei: ['OSEI BRANDT', 'ENGINEER · 34', 'Ran the town water pumps. Feels responsible.', '#f07a1a'],
+  juno: ['JUNO PARK', 'MEDIC · 29', 'Harlow\'s only vet. Now its only doctor.', '#2f8f9a'],
+  wren: ['WREN HALLOWAY', 'COMMANDER · 48', 'Captain. Ran her ship aground on purpose.', '#4a6aa8'],
+};
+function introCard(id, a) {
+  if (!id || a <= 0) return; const [name, role, line, col] = ROLES[id];
+  const x0 = lerp(-760, 60, ease(clamp(a)));
+  g.save(); g.translate(x0, 1470);
+  rr(0, 0, 760, 230, 26); g.fillStyle = INK; g.fill(); g.fillStyle = col; g.fillRect(0, 26, 16, 178);
+  g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = `900 66px ${FONT}`; g.fillText(name, 44, 82);
+  g.fillStyle = col === '#4a6aa8' ? '#9ab8ff' : col; g.font = `900 34px ${FONT}`; g.letterSpacing = '4px'; g.fillText(role, 46, 130); g.letterSpacing = '0px';
+  g.fillStyle = '#cfc8b4'; g.font = `600 30px ${FONT}`; g.fillText(line, 46, 186);
+  g.restore();
+}
+function wordmark(x, y, s = 1, a = 1) {
+  g.save(); g.globalAlpha = a; g.translate(x, y); g.scale(s, s); g.textAlign = 'center';
+  g.font = `900 92px ${FONT}`; g.letterSpacing = '8px'; g.lineWidth = 14; g.strokeStyle = 'rgba(0,0,0,.8)'; g.strokeText('GULL POINT', 0, 0);
+  g.fillStyle = '#f2efe6'; g.fillText('GULL POINT', 0, 0);
+  g.font = `800 30px ${FONT}`; g.letterSpacing = '6px'; g.lineWidth = 8; g.strokeText('THE BURN · DAY 1', 0, 52); g.fillStyle = BURN; g.fillText('THE BURN · DAY 1', 0, 52);
+  g.letterSpacing = '0px'; g.restore();
+}
+// tide clock: the ramp is down only while the tide is low
+function tidePill(day, remain, urgent, raised) {
+  g.save(); g.translate(W / 2, 150);
+  rr(-270, -80, 540, 160, 28); g.fillStyle = INK; g.fill(); g.lineWidth = 5; g.strokeStyle = urgent ? '#ff4a3a' : SEA; g.stroke();
+  // wave gauge: water level rising inside a circle
+  g.save(); g.beginPath(); g.arc(-200, 0, 44, 0, 7); g.clip(); g.fillStyle = '#16303a'; g.fillRect(-250, -50, 100, 100);
+  const lvl = lerp(40, -40, clamp(1 - remain / 240)); g.beginPath(); g.moveTo(-250, 60);
+  for (let x = -250; x <= -150; x += 5) g.lineTo(x, lvl + Math.sin(x * .12 + performance.now() * 0) * 5); g.lineTo(-150, 60); g.fillStyle = urgent ? '#ff6a4a' : SEA; g.fill(); g.restore();
+  g.beginPath(); g.arc(-200, 0, 44, 0, 7); g.lineWidth = 4; g.strokeStyle = '#f2efe6'; g.stroke();
+  g.textAlign = 'center'; g.fillStyle = PALE; g.font = `800 30px ${FONT}`; g.fillText(raised ? `DAY ${day} · RAMP RAISED` : `DAY ${day} · RAMP DOWN`, 45, -36);
+  g.fillStyle = urgent ? '#ff5a4a' : '#fff'; g.font = `900 80px "DejaVu Sans Mono",monospace`; g.fillText(hms(remain).slice(3), 45, 50);
+  g.restore();
+}
+function decisionCard(u, v, day) {
+  const a = ease(clamp(u * 9));
+  g.save(); g.globalAlpha = a; g.fillStyle = 'rgba(6,8,12,0.66)'; g.fillRect(0, 0, W, H);
+  g.textAlign = 'center'; g.fillStyle = BURN; g.font = `900 34px ${FONT}`; g.letterSpacing = '6px'; g.fillText(`DAY ${day} · THE COUNCIL DECIDES`, W / 2, 560); g.letterSpacing = '0px';
+  const lines = v.q.split('|'); lines.forEach((ln, i) => { let qs = 70; do { g.font = `900 ${qs}px ${FONT}`; qs -= 2; } while (g.measureText(ln).width > W - 120); g.fillStyle = '#fff'; g.fillText(ln, W / 2, 650 + i * 76); });
+  const opt = (y, col, txt, sub, d) => { const s = ease(clamp(u * 9 - d)); g.save(); g.translate(W / 2, y); g.scale(s, s);
+    rr(-470, -115, 940, 230, 34); g.fillStyle = col; g.fill(); g.lineWidth = 6; g.strokeStyle = 'rgba(255,255,255,.5)'; g.stroke();
+    g.fillStyle = '#fff'; g.font = `900 84px ${FONT}`; g.fillText(txt, 0, 14); g.font = `700 34px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.9)'; g.fillText(sub, 0, 72); g.restore(); };
+  opt(900, BLUE, v.a, v.a_sub, .4); opt(1200, RED, v.b, v.b_sub, .7);
+  g.fillStyle = PALE; g.font = `800 40px ${FONT}`; g.fillText('OR', W / 2, 1064);
+  g.font = `800 44px ${FONT}`; g.fillStyle = '#fff'; g.fillText(v.ask, W / 2, 1395);
+  if (v.tomorrow) { g.font = `900 32px ${FONT}`; g.letterSpacing = '4px'; g.fillStyle = BURN; g.fillText(v.tomorrow, W / 2, 1460); g.letterSpacing = '0px'; }
+  g.restore();
+}
+// Settlement dashboard: verified numbers only (HUD.dash comes from the world state and the latest verified follower snapshot)
+function dashboard(a) {
+  if (!(a > 0)) return; const d = HUD.dash || {}; g.save(); g.globalAlpha = a; g.translate(W / 2, 640 + (1 - a) * 40);
+  rr(-470, -290, 940, 600, 30); g.fillStyle = 'rgba(8,12,18,0.9)'; g.fill(); g.lineWidth = 4; g.strokeStyle = SEA; g.stroke();
+  g.textAlign = 'center'; g.fillStyle = SEA; g.font = `900 34px ${FONT}`; g.letterSpacing = '6px'; g.fillText(`GULL POINT · DAY ${d.day ?? 1}`, 0, -225); g.letterSpacing = '0px';
+  const row = (y, k, v, sub, f) => { g.textAlign = 'left'; g.fillStyle = '#9aa8b0'; g.font = `800 28px ${FONT}`; g.fillText(k, -420, y);
+    g.textAlign = 'right'; g.fillStyle = '#fff'; g.font = `900 46px ${FONT}`; g.fillText(v, 420, y + 4);
+    if (sub) { g.textAlign = 'right'; g.fillStyle = '#7a8890'; g.font = `600 24px ${FONT}`; g.fillText(sub, 420, y + 38); }
+    if (f != null) { rr(-420, y + 22, 400, 14, 7); g.fillStyle = '#1e2a32'; g.fill(); rr(-420, y + 22, Math.max(14, 400 * clamp(f)), 14, 7); g.fillStyle = SEA; g.fill(); } };
+  row(-140, 'POPULATION', `${d.pop} / ${d.beds}`, 'aboard / beds', d.pop / d.beds);
+  row(-40, 'LISTENERS (FOLLOWERS)', fmt(d.listeners), d.listeners_sub || '');
+  row(60, 'NEXT BUILD', d.next, d.next_sub, d.next_f);
+  row(160, 'CONDITION', d.condition, d.condition_sub);
+  g.textAlign = 'center'; g.fillStyle = PALE; g.font = `700 30px ${FONT}`; g.fillText(d.line || '', 0, 275);
+  g.restore();
+}
+// Morning Log: Wren's logbook. 'short' = 4 s strip, 'long' = 9 s page. Numbers come only from the world state (HUD).
+function morningLog(kind, u) {
+  const h = HUD.log || {}, a = ease(clamp(u * 6)) * ease(clamp((1 - u) * 8));
+  g.save(); g.globalAlpha = a;
+  if (kind === 'short') {
+    g.translate(W / 2, 1420); rr(-480, -110, 960, 220, 30); g.fillStyle = 'rgba(242,236,220,0.96)'; g.fill();
+    g.textAlign = 'center'; g.fillStyle = '#1d2c4a'; g.font = `900 30px ${FONT}`; g.letterSpacing = '5px'; g.fillText(`MORNING LOG · DAY ${h.day}`, 0, -60); g.letterSpacing = '0px';
+    [['LISTENERS', fmt(h.listeners), `+${fmt(h.new)}`], ['SUPPLY CACHES', fmt(h.caches), h.cache_note], ['COUNCIL', h.council, h.council_note]].forEach(([k, v, s], i) => {
+      const x = -320 + i * 320; g.fillStyle = '#6a6458'; g.font = `800 22px ${FONT}`; g.fillText(k, x, -14); g.fillStyle = '#1d2c4a'; g.font = `900 48px ${FONT}`; g.fillText(v, x, 40); g.fillStyle = '#9a5a1a'; g.font = `700 22px ${FONT}`; g.fillText(s, x, 78); });
+  } else {
+    g.translate(W / 2, 1080); g.rotate(-.015); rr(-440, -520, 880, 1040, 18); g.fillStyle = '#efe6cf'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#b8a888'; g.stroke();
+    for (let y = -380; y < 500; y += 64) { g.fillStyle = 'rgba(80,110,150,.25)'; g.fillRect(-400, y, 800, 2); }
+    g.fillStyle = 'rgba(200,60,60,.4)'; g.fillRect(-330, -520, 3, 1040);
+    g.textAlign = 'left'; g.fillStyle = '#1d2c4a'; g.font = `900 52px ${FONT}`; g.fillText(`Ship's Log · Day ${h.day}`, -300, -420);
+    g.font = `italic 600 26px ${FONT}`; g.fillStyle = '#6a6458'; g.fillText(`W. Halloway, master · MV Harlow Belle (aground)`, -300, -376);
+    const rows = [['Listeners', `${fmt(h.listeners)}  (+${fmt(h.new)})`], ['New faces boarded', `${h.boarded}  · waiting ${h.waiting}`], ['Supply Caches hauled', `${h.hauled} of ${h.caches}`], ['  food / water / meds', `+${h.food} / +${h.water} / +${h.meds}`], ['Council said', h.council], ['Aboard · beds', `${h.pop} · ${h.beds}`], ['Building', h.building]];
+    rows.forEach(([k, v], i) => { const y = -290 + i * 96; g.fillStyle = '#4a4438'; g.font = `600 32px ${FONT}`; g.fillText(k, -300, y); g.fillStyle = '#1d2c4a'; g.font = `900 38px ${FONT}`; g.textAlign = 'right'; g.fillText(v, 400, y); g.textAlign = 'left'; });
+    g.font = `italic 700 34px ${FONT}`; g.fillStyle = '#9a3a2a'; g.fillText(h.note || '', -300, 420);
+  }
+  g.restore();
+}
+const fmt = n => typeof n === 'number' ? n.toLocaleString('en-US') : (n ?? '—');
+function sampleStamp() { g.save(); g.translate(W / 2, 330); g.rotate(-.06); g.textAlign = 'center'; g.font = `900 64px ${FONT}`; g.lineWidth = 6; g.strokeStyle = 'rgba(255,60,60,.9)'; g.strokeText('SAMPLE · HYPOTHETICAL NUMBERS', 0, 0); g.restore(); }
+
+// ---------- public API ----------
+let SHOT_FNS = {}, CAMS = {};
+const GRAIN = [0, 1, 2, 3].map(k => { const c = document.createElement('canvas'); c.width = 360; c.height = 640; const x = c.getContext('2d'), im = x.createImageData(360, 640), r = rnd(k * 31 + 7); for (let i = 0; i < im.data.length; i += 4) { const v = r() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } x.putImageData(im, 0, 0); return c; });
+window.setPlan = p => { PLAN = p; HUD = p.hud; buildWorld(); for (const k in SHOTS) { CAMS[k] = CAMR(); SHOT_FNS[k] = SHOTS[k](CAMS[k]); } return Object.keys(SHOTS); };
+// QC: every visible character vs buildings, cars, the hull, and the ramp deck (no rendering)
+const HULL = new THREE.Box3(new THREE.Vector3(-5, -5, FERRY.z - 20), new THREE.Vector3(5, FERRY.y + 4.5, FERRY.z + 20));
+window.qcAt = t => { pose(t); const bad = [], cb = new THREE.Box3(), sb = new THREE.Box3();
+  const chars = [...Object.entries(WORLD.cast), ...WORLD.fresh.map((c, i) => ['fresh' + i, c]), ...WORLD.drift.map((c, i) => ['drift' + i, c])];
+  for (const [n, c] of chars) { if (!c.visible) continue; const p = c.position;
+    cb.set(new THREE.Vector3(p.x - .3, p.y + .1, p.z - .3), new THREE.Vector3(p.x + .3, p.y + 2, p.z + .3));
+    if (cb.intersectsBox(HULL)) bad.push(`${n} in hull`);
+    WORLD.solids.forEach((o, k) => { sb.setFromObject(o); if (cb.intersectsBox(sb)) bad.push(`${n} in solid#${k}`); });
+    if (Math.abs(p.x) < 3.7 && p.z < rampTipZ() - .2 && p.z > RAMP_PIVOT.z && p.y < rampY(p.z) - .25) bad.push(`${n} under ramp deck`); }
+  return bad; };
+function pose(t) {
+  const tl = PLAN.timeline, story = PLAN.story;
+  let i = tl.scenes.findIndex(s => t < s.end); if (i < 0) i = tl.scenes.length - 1;
+  const sc = tl.scenes[i], st = story.scenes[i], u = clamp((t - sc.start) / (sc.end - sc.start)), since = t - sc.start;
+  Object.values(WORLD.cast).forEach(c => { c.visible = false; c.rotation.z = 0; });
+  [...WORLD.fresh, ...WORLD.drift].forEach(c => c.visible = false); WORLD.ash.set(new THREE.Vector3(), -1); WORLD.amb.intensity = 0; WORLD.cardWho = null; WORLD.dash = 0; ANSEL_GLINT = false;
+  WORLD.fx.forEach(f => f(t));
+  WORLD.extras.forEach((e, k) => { if (!STREET.has(st.shot)) { e.c.visible = false; return; } place(e.c, e.x, e.z, e.yaw); e.f(e.c, t, k * 1.7); });
+  const remain = st.clock != null ? Math.max(0, st.clock - since) : 0;
+  setTide(lerp(-.95, -.62, clamp(1 - remain / 240)));
+  WORLD.ferry.setRamp(st.raised ? -1.35 : RAMP_DOWN); WORLD.ferry.f.updateMatrixWorld();
+  SHOT_FNS[st.shot](t, u, sc, st);
+  const cp = CAMS[st.shot].position; [...WORLD.fresh, ...WORLD.drift].forEach(c => { if (c.visible && Math.hypot(c.position.x - cp.x, c.position.z - cp.z) < 2.8) c.visible = false; });   // never let an extra block the lens
+  const em = P('ansel').userData.eyes[0].material; em.emissive.setHex(0xff8a1a); em.emissiveIntensity = ANSEL_GLINT ? 4 : 0;
+  handheld(CAMS[st.shot], t, SHAKE[st.shot] ?? 0); WORLD.scene.updateMatrixWorld();
+  return {i, sc, st, u, since, remain, cam: CAMS[st.shot]};
+}
+window.renderAt = (t, q = .88) => {
+  const {i, sc, st, u, since, remain, cam} = pose(t), story = PLAN.story;
+  gl.render(WORLD.scene, cam);
+  g.clearRect(0, 0, W, H); g.filter = 'saturate(0.72) contrast(1.16) brightness(0.97)'; g.drawImage(gl.domElement, 0, 0); g.filter = 'none';
+  g.save(); g.globalCompositeOperation = 'soft-light'; g.fillStyle = 'rgba(20,60,80,0.45)'; g.fillRect(0, 0, W, H); g.restore();      // teal shadows
+  g.save(); g.globalAlpha = .07; g.drawImage(GRAIN[Math.floor(t * 24) % GRAIN.length], 0, 0, W, H); g.restore();                     // film grain
+  const vg = g.createRadialGradient(W / 2, H / 2, H * .25, W / 2, H / 2, H * .72); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.62)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  if (i > 0 && since < .08) { g.fillStyle = `rgba(255,255,255,${.25 * (1 - since / .08)})`; g.fillRect(0, 0, W, H); }
+  const day = story.day || HUD.day;
+  if (st.clock != null && !st.vote) tidePill(day, remain, remain < 30, st.raised);
+  if (st.vote) { decisionCard(clamp(since / 3), st.vote, day); tidePill(day, remain, 1); }
+  if (WORLD.cardWho) introCard(WORLD.cardWho, clamp(WORLD.cardT * 3.5) * clamp((sc.end - t) * 4));
+  if (st.log) { morningLog(st.log, u); }
+  if (st.sample) sampleStamp();
+  if (WORLD.dash > 0) dashboard(WORLD.dash);
+  if (st.shot === 'cold_open' && since > 2.3) wordmark(W / 2, 1640, 1, clamp((since - 2.3) * 3) * clamp((sc.end - t) * 5));
+  if (window.overlayHook) window.overlayHook(t, st, sc, since);
+  if (PLAN.label) { g.save(); g.textAlign = 'center'; g.font = `900 64px ${FONT}`; g.fillStyle = BURN; g.lineWidth = 10; g.strokeStyle = '#000'; g.strokeText(PLAN.label, W / 2, 220); g.fillText(PLAN.label, W / 2, 220); g.restore(); }
+  return out.toDataURL('image/jpeg', q);
+};
+window.ready = true;
+</script></body></html>
