@@ -66,6 +66,8 @@ class Instagram:
         """Find the host and Instagram account id this token works with. Returns a log of attempts."""
         log = []
         try:
+            if str(getattr(self, "token", "") or "").startswith("EAA"):
+                raise GraphError(400, {"error": {"message": "Facebook token (EAA...), skipping Instagram host"}})
             me = self._req("GET", "me", fields="user_id,username")
             self.ig_user_id = str(me.get("user_id") or me.get("id"))
             log.append(f"instagram host ok: {me.get('username')}")
