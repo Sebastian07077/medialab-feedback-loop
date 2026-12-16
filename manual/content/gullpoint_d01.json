@@ -1,0 +1,28 @@
+{
+ "video_id": "gullpoint_d01",
+ "created_at": "2026-12-15T23:00:00+00:00",
+ "series": "Gull Point",
+ "episode": 1,
+ "title": "Gull Point, Day 1",
+ "format": "daily interactive zombie survival serial (code-drawn block 3D)",
+ "duration_s": 58.63,
+ "caption": "Day 1. The tap water in Harlow glows now. The Harlow Belle is the only safe ground, and only at low tide.\n\nGull Point is run by its Listeners. Every day's Morning Log shows what changed and why.\n\nRules, formulas and the full ledger: link in bio.\n\n#gullpoint #zombieapocalypse #animation #survival",
+ "voice": {
+  "engine": "elevenlabs (existing plan, ~930 chars)"
+ },
+ "cost_usd": {
+  "total": 0.0
+ },
+ "render_seconds": 1370,
+ "file": "/mnt/project-files/gull-point/renders/gullpoint_d01_final.mp4",
+ "sha256": "69bbef71ee939cba786c91c939a410861bff2217b7f3df6e2ccd7ca92c966a88",
+ "register": {
+  "content_id": "ML-0013",
+  "visual_style": "codedrawn_3d",
+  "allocation": "experiment",
+  "hook_style": "see EP01_PRODUCTION.md",
+  "mechanism": "audience_vote_daily_serial",
+  "hypothesis": "An audience-steered daily serial earns more comments and follows per 1k views than standalone mystery serials.",
+  "note": "Registered by analytics thread from production log; permalink pending"
+ }
+}
