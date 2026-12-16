@@ -38,28 +38,13 @@ function infected(kind, seed = 1) {
   if (!fresh) { u.arms.forEach(a => crack(a, .02, .4, 0, -.4, .145, .3)); crack(u.hips, .025, .35, .15, 1.0, .235, -.4); }
   else { crack(u.head, .03, .18, .3, .06, .2, 0); }        // fresh: veins only at the neck and cheek
   c.userData.kind = kind; c.userData.seed = seed;
-  return c;
+  return articulate(c);
 }
-function shamble(ch, t, sp = 1) {      // Drifter: slow, arms forward, lurching
-  const u = ch.userData, s = Math.sin(t * 3.2 * sp + u.seed);
-  u.legs[0].rotation.x = s * .35; u.legs[1].rotation.x = -s * .35;
-  u.arms[0].rotation.x = -1.35 + s * .12; u.arms[1].rotation.x = -1.25 - s * .12;
-  u.hips.rotation.z = s * .07; u.hips.position.y = Math.abs(s) * .03;
-  u.head.rotation.z = .22 + s * .06; u.head.rotation.x = .12;
-}
-function sprintI(ch, t) {               // Fresh: fast, hunched, arms reaching
-  const u = ch.userData, s = Math.sin(t * 13 + u.seed);
-  u.legs[0].rotation.x = s * .9; u.legs[1].rotation.x = -s * .9;
-  u.arms[0].rotation.x = -1.5 + s * .3; u.arms[1].rotation.x = -1.5 - s * .3;
-  u.hips.rotation.x = .25; u.hips.position.y = Math.abs(Math.cos(t * 13)) * .08; u.head.rotation.x = -.2;
-}
-function run(ch, t, sp = 1) {
-  const u = ch.userData, s = Math.sin(t * 12 * sp);
-  u.legs[0].rotation.x = s * .85; u.legs[1].rotation.x = -s * .85;
-  u.arms[0].rotation.x = -s * .8; u.arms[1].rotation.x = s * .8;
-  u.hips.rotation.x = .12; u.hips.position.y = Math.abs(Math.cos(t * 12 * sp)) * .09;
-}
-function resetPose(ch) { const u = ch.userData; [...u.legs, ...u.arms].forEach(p => p.rotation.set(0, 0, 0)); u.hips.rotation.set(0, 0, 0); u.hips.position.y = 0; u.head.rotation.set(0, 0, 0); }
+const shamble = (ch, t, sp = 1) => gait(ch, t, {kind: 'shamble', speed: sp});
+const sprintI = (ch, t) => gait(ch, t, {kind: 'sprint'});
+const run = (ch, t, sp = 1) => gait(ch, t, {kind: 'run', speed: sp});
+const resetPose = ch => rest(ch);
+const SHAKE = {chase: 2.4, osei_save: 2, clinic: .8, ferry_reveal: .8, beach_run: 1.8, ramp_look: 1, vote: .4};
 
 // ash burst when an infected is put down: grey-amber flakes, no gore
 function ashBurst(scene) {
@@ -114,6 +99,9 @@ function ferry(scene) {
   return {f, rp, setRamp(a) { rp.rotation.x = a; }, wingPos(s = 1) { return new THREE.Vector3(s * 5.8, 7.6, 4).applyMatrix4(f.matrixWorld); }};
 }
 const RAMP_DOWN = Math.atan2(RAMP_PIVOT.y - sandH(0, RAMP_PIVOT.z + RAMP_L) - .15, RAMP_L);
+function rampTipZ() { return RAMP_PIVOT.z + Math.cos(WORLD.ferry.rp.rotation.x) * RAMP_L; }
+function rampY(z) { const a = WORLD.ferry.rp.rotation.x; return RAMP_PIVOT.y - Math.tan(a) * (z - RAMP_PIVOT.z) + .2; }
+function groundY(x, z) { return (Math.abs(x) < 3.5 && z < rampTipZ() && z > RAMP_PIVOT.z) ? Math.max(sandH(x, z), rampY(z)) : sandH(x, z); }
 function onRamp(d) { // world point at distance d up from the ramp tip (d=0 sand end)
   const a = WORLD.ferry.rp.rotation.x, s = RAMP_L - d;
   return new THREE.Vector3(0, RAMP_PIVOT.y - Math.sin(a) * s + .2, RAMP_PIVOT.z + Math.cos(a) * s);
@@ -138,21 +126,22 @@ function harlow(s) {
   foam.rotation.x = -Math.PI / 2; s.add(foam); WORLD.foam = foam;
   // houses along the street
   const cols2 = [0xc9b8a0, 0x8aa0b0, 0xb08a7a, 0xd8d0c0, 0x9aa88a, 0xc8a070];
-  for (let k = 0; k < 6; k++) { if (k === 2) continue; house(s, -7.5, 6 + k * 6.2, cols2[k], 0x3a3a44, k % 2 ? .5 : 0, Math.PI / 2); }
-  for (let k = 0; k < 6; k++) { if (k === 0) continue; house(s, 7.5, 6 + k * 6.2, cols2[(k + 3) % 6], 0x40383a, k % 3 ? 0 : .4, -Math.PI / 2); }
+  WORLD.solids = [];
+  for (let k = 0; k < 6; k++) { if (k === 2) continue; WORLD.solids.push(house(s, -7.5, 6 + k * 6.2, cols2[k], 0x3a3a44, k % 2 ? .5 : 0, Math.PI / 2)); }
+  for (let k = 0; k < 6; k++) { if (k === 0) continue; WORLD.solids.push(house(s, 7.5, 6 + k * 6.2, cols2[(k + 3) % 6], 0x40383a, k % 3 ? 0 : .4, -Math.PI / 2)); }
   // owned brand storefront: Gull Point Bait & Tackle
-  const st = new THREE.Group(); st.position.set(-7.5, 0, 18.4); st.rotation.y = Math.PI / 2; s.add(st);
+  const st = new THREE.Group(); st.position.set(-7.5, 0, 18.4); st.rotation.y = Math.PI / 2; s.add(st); WORLD.solids.push(st);
   box(4, 3, 3.2, tex('wood', 0x2f5a6a), 0, 1.5, 0, st); box(4.4, .3, 3.6, 0x1d2c4a, 0, 3.15, 0, st);
   sign(st, 'GULL POINT BAIT & TACKLE', 3.8, .7, 0, 2.55, 1.62, 0, '#e0b23a', '#1d2c4a');
   box(1.4, 1.2, .06, std(0x1a2a30, {map: null, emissive: 0xffd27a, emissiveIntensity: .2}), -.9, 1.2, 1.62, st); box(.8, 1.8, .06, 0x3a2a1c, 1.0, .9, 1.62, st);
   // Harlow Veterinary clinic (Juno), facing the street from the east side
-  const vc = new THREE.Group(); vc.position.set(7.6, 0, 6); vc.rotation.y = -Math.PI / 2; s.add(vc); WORLD.clinic = vc;
+  const vc = new THREE.Group(); vc.position.set(7.6, 0, 6); vc.rotation.y = -Math.PI / 2; s.add(vc); WORLD.clinic = vc; WORLD.solids.push(vc);
   box(5, 3.2, 4, tex('plaster', 0xf2f0ea), 0, 1.6, 0, vc); box(5.4, .3, 4.4, 0x2a6a72, 0, 3.3, 0, vc);
   sign(vc, 'HARLOW VETERINARY', 4.4, .6, 0, 2.75, 2.02, 0, '#2a6a72', '#ffffff');
   box(1.3, 2.1, .08, std(0x1a2a30, {map: null, emissive: 0xc8f0ff, emissiveIntensity: .5}), 0, 1.05, 2.02, vc);
   [-1.6, 1.6].forEach(x => box(1, 1, .06, std(0x1a2a30, {map: null, emissive: 0xc8f0ff, emissiveIntensity: .3}), x, 1.5, 2.02, vc));
   // abandoned cars, one with its door open
-  [[2.2, 24, .2, 0x8a3a2a], [-1.8, 31, -.3, 0x3a5a7a], [-1.6, 40, .1, 0xd8d0c0]].forEach(([x, z, r, c]) => { const car = new THREE.Group(); car.position.set(x, 0, z); car.rotation.y = r; s.add(car); box(1.8, .8, 4, c, 0, .6, 0, car); box(1.6, .6, 2, std(0x1a2430, {map: null, roughness: .2}), 0, 1.2, -.2, car); [-.8, .8].forEach(dx => [-1.3, 1.3].forEach(dz => cyl(.32, .32, .25, 0x1a1a1a, dx * 1.1, .32, dz, car, 10).rotation.z = Math.PI / 2)); });
+  [[2.7, 24, .15, 0x8a3a2a], [-2.9, 31, -.15, 0x3a5a7a], [-1.6, 40, .1, 0xd8d0c0]].forEach(([x, z, r, c]) => { const car = new THREE.Group(); car.position.set(x, 0, z); car.rotation.y = r; s.add(car); WORLD.solids.push(car); box(1.8, .8, 4, c, 0, .6, 0, car); box(1.6, .6, 2, std(0x1a2430, {map: null, roughness: .2}), 0, 1.2, -.2, car); [-.8, .8].forEach(dx => [-1.3, 1.3].forEach(dz => cyl(.32, .32, .25, 0x1a1a1a, dx * 1.1, .32, dz, car, 10).rotation.z = Math.PI / 2)); });
   // lamps
   [4, 14, 24, 34].forEach((z, i) => lamp(s, i % 2 ? 3.4 : -3.4, z));
   // the Harlow water plant tower, glowing with the Burn (where Ember got out)
@@ -175,10 +164,10 @@ function buildWorld() {
   s.fog = new THREE.Fog(0x7a8e98, 50, 190);
   harlow(s);
   WORLD.ferry = ferry(s); WORLD.ferry.setRamp(RAMP_DOWN);
-  WORLD.cast = {}; ['wren', 'osei', 'juno', 'kip', 'ansel'].forEach(id => { const c = survivor(id); c.visible = false; s.add(c); WORLD.cast[id] = c; });
+  WORLD.cast = {}; ['wren', 'osei', 'juno', 'kip', 'ansel'].forEach(id => { const c = articulate(survivor(id)); c.visible = false; s.add(c); WORLD.cast[id] = c; });
   // Osei's wrench, Wren's megaphone
-  const wr = new THREE.Group(); wr.position.set(0, -.8, .05); WORLD.cast.osei.userData.arms[1].add(wr); box(.07, .9, .07, 0x9aa0a8, 0, -.25, 0, wr); box(.24, .1, .1, 0x9aa0a8, 0, -.7, 0, wr);
-  const mg = new THREE.Mesh(new THREE.ConeGeometry(.16, .45, 12, 1, true), std(0xf0f0f0, {map: null, side: THREE.DoubleSide})); mg.position.set(0, -.82, .25); mg.rotation.x = -Math.PI / 2; WORLD.cast.wren.userData.arms[1].add(mg); WORLD.mega = mg;
+  const wr = new THREE.Group(); wr.position.set(0, -.44, .05); WORLD.cast.osei.userData.elbows[1].add(wr); box(.07, .9, .07, 0x9aa0a8, 0, -.25, 0, wr); box(.24, .1, .1, 0x9aa0a8, 0, -.7, 0, wr);
+  const mg = new THREE.Mesh(new THREE.ConeGeometry(.16, .45, 12, 1, true), std(0xf0f0f0, {map: null, side: THREE.DoubleSide})); mg.position.set(0, -.46, .25); mg.rotation.x = -Math.PI / 2; WORLD.cast.wren.userData.elbows[1].add(mg); WORLD.mega = mg;
   WORLD.fresh = [1, 2, 3].map(k => { const c = infected('fresh', k); c.visible = false; s.add(c); return c; });
   WORLD.drift = Array.from({length: 14}, (_, k) => { const c = infected('drifter', k + 4); c.visible = false; s.add(c); return c; });
   WORLD.ash = ashBurst(s);
@@ -197,67 +186,73 @@ const SHOTS = {
   chase: (cam) => (t, u, sc) => {        // Kip sprints down the street toward camera, three Fresh behind
     const lt = t - sc.start, kz = 30 - lt * 3.6;
     run(place(P('kip'), .4, kz, Math.PI), t, 1.1);
-    WORLD.fresh.forEach((f, k) => { sprintI(place(f, -.8 + k * 1.1, kz + 3.2 + k * 1.4 - Math.min(lt, 3) * .25, Math.PI), t + k * .4); });
+    WORLD.fresh.forEach((f, k) => { sprintI(place(f, -1.3 + k * 1.0, kz + 3.2 + k * 1.4 - Math.min(lt, 3) * .25, Math.PI), t + k * .4); });
     cam.position.set(1.4, 1.9, kz - 4.6 + lt * .2); cam.lookAt(.2, 1.5, kz + 2.5);
     if (lt > 2.3) { WORLD.cardWho = 'kip'; WORLD.cardT = lt - (2.3); }
   },
   osei_save: (cam) => (t, u, sc) => {     // Osei steps out of the alley and swings; lead Fresh bursts into ash
-    const lt = t - sc.start, hit = 1.15, kz = 13.5 - lt * 1.2;
-    const k = place(P('kip'), 1.5, kz, Math.PI); if (lt < hit + .4) { run(k, t, .9); k.rotation.x = lt > hit ? -.15 : 0; } else { resetPose(k); k.rotation.y = 0; animChar(k, t, talkingAt(sc, 'kip', t)); }
-    const o = place(P('osei'), lerp(-4.2, -1.1, ease(clamp(lt / hit))), kz + 2.2, Math.PI / 2 + .3); resetPose(o);
-    const sw = clamp((lt - hit + .35) / .35); o.userData.arms[1].rotation.x = lt < hit - .35 ? -2.6 : lerp(-2.6, .5, sw); o.userData.arms[1].rotation.z = .3;
-    if (lt < hit) walk(o, t, 1.4); animChar(o, t, talkingAt(sc, 'osei', t));
+    const lt = t - sc.start, hit = 1.15, kz = 13.5 - Math.min(lt, hit + .5) * 1.2;
+    const k = place(P('kip'), 1.5, kz, Math.PI); k.rotation.y = lerp(Math.PI, .2, smooth01(clamp((lt - hit - .25) / .5)));
+    blendPoses(k, (lt - hit - .15) / .45, () => gait(k, t, {kind: 'run', speed: .9}), () => idle(k, t, {seed: 2, talking: talkingAt(sc, 'kip', t)}));
+    if (lt > hit && lt < hit + .6) k.userData.hips.rotation.x -= .3 * Math.sin((lt - hit) / .6 * Math.PI);   // flinch back from the strike
+    const o = place(P('osei'), lerp(-4.2, -1.1, ease(clamp(lt / hit))), kz + 2.2, Math.PI / 2 + .3), ou = o.userData;
+    blendPoses(o, (lt - hit + .6) / .3, () => gait(o, t, {kind: 'run', speed: .8}), () => idle(o, t, {seed: 3, talking: talkingAt(sc, 'osei', t), hand: 0}));
+    // the swing: wind-up (anticipation), fast strike past the target (overshoot), then settle (follow-through)
+    const wind = smooth01(clamp((lt - hit + .55) / .35)), strike = smooth01(clamp((lt - hit + .1) / .14)), settle = smooth01(clamp((lt - hit - .15) / .6));
+    ou.arms[1].rotation.x = lerp(lerp(lerp(ou.arms[1].rotation.x, -2.7, wind), .75, strike), -.25, settle); ou.arms[1].rotation.z = .3 * (1 - settle);
+    ou.elbows[1].rotation.x = lerp(lerp(-.9 * wind, -.1, strike), -.2, settle);
+    ou.chest.rotation.y += (-.45 * wind + .85 * strike) * (1 - settle); ou.chest.rotation.x += .15 * strike * (1 - settle);
     const fz = kz + 2.6 - Math.min(lt, hit) * .8;
     if (lt < hit) sprintI(place(WORLD.fresh[0], .2, fz, Math.PI), t); else WORLD.fresh[0].visible = false;
     WORLD.ash.set(new THREE.Vector3(.2, 0, kz + 2.6 - hit * .8), lt - hit);
-    [1, 2].forEach(j => shamble(place(WORLD.fresh[j], -1 + j * 2.4, 24 + j * 2 - lt * .6, Math.PI), t, 1.6));
+    [1, 2].forEach(j => shamble(place(WORLD.fresh[j], -1.6 + j * 1.3, 22 + j * 2.5 - lt * .6, Math.PI), t, 1.6));
     WORLD.amb.intensity = lt > hit && lt < hit + .5 ? 25 : 0; WORLD.amb.position.set(.2, 1.5, kz + 2);
     cam.position.set(3.4, 2.1, kz - 5.2 + lt * .3); cam.lookAt(-.8, 1.3, kz + 2.2);
     if (lt > hit + .4) { WORLD.cardWho = 'osei'; WORLD.cardT = lt - (hit + .4); }
   },
   clinic: (cam) => (t, u, sc) => {        // Juno at the vet clinic door; Drifters coming up the street behind
     const lt = t - sc.start;
-    const j = place(P('juno'), 4.9, 6, -Math.PI / 2 - .4); resetPose(j); animChar(j, t, talkingAt(sc, 'juno', t)); j.userData.arms[0].rotation.x = -.5;
-    const k = place(P('kip'), 3.0, 3.4, face(2, 2.6)); resetPose(k); animChar(k, t + 1, talkingAt(sc, 'kip', t), {seed: 2});
-    const o = place(P('osei'), 3.4, 8.6, face(1.6, -2.6)); resetPose(o); animChar(o, t + 2, false, {seed: 3}); o.userData.arms[1].rotation.x = -.3;
-    WORLD.drift.slice(0, 7).forEach((d, i) => shamble(place(d, -3 + (i % 4) * 1.8, 20 + i * 1.5 - lt * .5, Math.PI + (i % 3 - 1) * .2), t + i, .9));
+    const j = place(P('juno'), 4.9, 6, -Math.PI / 2 - .4); idle(j, t, {seed: 4, talking: talkingAt(sc, 'juno', t)});
+    const k = place(P('kip'), 3.0, 3.4, face(2, 2.6)); idle(k, t + 1, {seed: 2, talking: talkingAt(sc, 'kip', t)});
+    const o = place(P('osei'), 3.4, 8.6, face(1.6, -2.6)); idle(o, t + 2, {seed: 3}); o.userData.arms[1].rotation.x = -.2;
+    WORLD.drift.slice(0, 7).forEach((d, i) => shamble(place(d, -2.6 + (i % 4) * 1.15, 19 + i * 1.4 - lt * .5, Math.PI + (i % 3 - 1) * .2), t + i, .9));
     cam.position.set(lerp(-1.2, -.4, ease(u)), 2.1, lerp(3.0, 3.8, ease(u))); cam.lookAt(4.4, 1.5, 6.2);
     if (lt > .5) { WORLD.cardWho = 'juno'; WORLD.cardT = lt - (.5); }
   },
   ferry_reveal: (cam) => (t, u, sc) => {  // wide: the ferry aground, ramp down; then close on Wren with the megaphone
     const lt = t - sc.start, cut = sc.segs[1] ? sc.segs[1].s - sc.start - .1 : 99;
-    const w = place(P('wren'), 0, 0, 0); const wp = WORLD.ferry.wingPos(1); w.position.copy(wp); w.rotation.y = .25; resetPose(w);
-    w.userData.arms[1].rotation.x = -1.6; animChar(w, t, talkingAt(sc, 'wren', t)); w.scale.setScalar(1);
+    const w = place(P('wren'), 0, 0, 0); const wp = WORLD.ferry.wingPos(1); w.position.copy(wp); w.rotation.y = .25; 
+    idle(w, t, {seed: 1, talking: talkingAt(sc, 'wren', t), hand: 0}); w.userData.arms[1].rotation.x = -1.45 - .12 * beat(t, 1); w.userData.elbows[1].rotation.x = -.9; w.scale.setScalar(1);
     WORLD.cardWho = null;
-    if (lt < cut) { ['kip', 'osei', 'juno'].forEach((id, k) => { const c = place(P(id), -2.2 + k * 1.3, -1.5 + (k % 2) * .6, Math.PI); resetPose(c); animChar(c, t + k, false, {seed: k}); });
+    if (lt < cut) { ['kip', 'osei', 'juno'].forEach((id, k) => { const c = place(P(id), -2.2 + k * 1.3, -1.5 + (k % 2) * .6, Math.PI); idle(c, t + k, {seed: k, talking: false}); });
       cam.position.set(.6, lerp(5.5, 4.2, ease(clamp(lt / 3))), lerp(7, 4.5, ease(clamp(lt / 3)))); cam.lookAt(0, 2.5, -40); }
     else { cam.position.set(wp.x + 3.4, wp.y + 1.2, wp.z + 5.5); cam.lookAt(wp.x - .2, wp.y + 1.4, wp.z); WORLD.cardWho = 'wren'; WORLD.cardT = lt - cut; }
   },
   beach_run: (cam) => (t, u, sc) => {     // across the sand to the ramp; Drifters spill out of the dunes; tide creeping in
     const lt = t - sc.start, p = clamp(lt / (sc.end - sc.start - .3));
-    ['kip', 'osei', 'juno'].forEach((id, k) => { const z = lerp(-1, -21, ease(p)) - k * 1.1 + (k === 0 ? -1 : 0), x = (k - 1) * 1.4; run(place(P(id), x, z, Math.PI), t + k * .3, .9); });
-    WORLD.drift.forEach((d, i) => { const side = i % 2 ? 1 : -1, z0 = lerp(-1, -21, ease(p)) - 2 - (i % 7) * 1.7 + lt * .3, x = side * lerp(9 + (i % 3) * 1.5, 3.0 + (i % 4) * .8, clamp(lt / 3)); shamble(place(d, x, z0 - lt * .3, side > 0 ? -Math.PI / 2 - .4 : Math.PI / 2 + .4), t + i, 1); });
+    ['kip', 'osei', 'juno'].forEach((id, k) => { const z = lerp(-1, -21, ease(p)) - k * 1.1 + (k === 0 ? -1 : 0), x = (k - 1) * 1.4; run(place(P(id), x, z, Math.PI, groundY(x, z)), t + k * .3, .9); });
+    WORLD.drift.forEach((d, i) => { const side = i % 2 ? 1 : -1, z0 = Math.max(-16.5 + (i % 5) * .3, lerp(-1, -21, ease(p)) + 2.5 - (i % 7) * 1.4) + lt * .3, x = side * lerp(9 + (i % 3) * 1.5, 3.0 + (i % 4) * .8, clamp(lt / 3)); shamble(place(d, x, z0 - lt * .3, side > 0 ? -Math.PI / 2 - .4 : Math.PI / 2 + .4), t + i, 1); });
     const kz = P('kip').position.z;
     cam.position.set(lerp(6, 3, p), lerp(7, 5, p), kz + 9); cam.lookAt(0, 0, kz - 8);
   },
   ramp_look: (cam) => (t, u, sc) => {     // on the ramp looking back: a man in a grey coat walks through the Drifters; they don't touch him
     const lt = t - sc.start;
-    [['kip', 4.0, -1.3], ['osei', 5.0, 2.6], ['juno', 3.4, 1.6]].forEach(([id, d, x], k) => { const q = onRamp(d); const c = place(P(id), x, q.z, 0, q.y); resetPose(c); animChar(c, t + k, talkingAt(sc, id, t), {seed: k}); });
-    const wq = onRamp(8.5); const w = place(P('wren'), 1.6, wq.z, 0, wq.y); resetPose(w); animChar(w, t, talkingAt(sc, 'wren', t)); w.userData.arms[1].rotation.x = -.2;
-    const az = lerp(-5, -13, clamp(lt / 9)); const a = place(P('ansel'), .4, az, Math.PI); walk(a, t * .55, .6); animChar(a, t, false);
+    [['kip', 4.0, -1.3], ['osei', 5.0, 2.6], ['juno', 3.4, 1.6]].forEach(([id, d, x], k) => { const q = onRamp(d); const c = place(P(id), x, q.z, 0, q.y); idle(c, t + k, {seed: k, talking: talkingAt(sc, id, t), hand: k % 2}); });
+    const wq = onRamp(8.5); const w = place(P('wren'), 1.6, wq.z, 0, wq.y); idle(w, t, {seed: 1, talking: talkingAt(sc, 'wren', t), hand: 0});
+    const az = lerp(-5, -13, clamp(lt / 9)); const a = place(P('ansel'), .4, az, Math.PI); gait(a, t * .55, {kind: 'walk', speed: .6}); 
     a.userData.lantern.pl.intensity = 14;
     WORLD.drift.forEach((d, i) => { const ring = 3.2 + (i % 4) * 1.1, ang = i * .9 + lt * .08; const x = .4 + Math.cos(ang) * ring * 1.6, z = az + Math.sin(ang) * ring - 1; shamble(place(d, x, z, Math.atan2(.4 - x, az - z) + (i % 2 ? 1.2 : -1.2)), t + i, .6); });
     const q = onRamp(6.2); cam.fov = 34; cam.updateProjectionMatrix(); cam.position.set(-.4 + lt * .05, q.y + 2.6, q.z - 4.2); cam.lookAt(.4, 1.0, az - 1);
   },
   vote: (cam) => (t, u, sc) => {
     const lt = t - sc.start;
-    const a = place(P('ansel'), .4, -12 - lt * .3, Math.PI); walk(a, t * .55, .6); a.userData.lantern.pl.intensity = 4;
+    const a = place(P('ansel'), .4, -12 - lt * .3, Math.PI); gait(a, t * .55, {kind: 'walk', speed: .6}); a.userData.lantern.pl.intensity = 4;
     WORLD.drift.forEach((d, i) => shamble(place(d, (i % 2 ? 1 : -1) * (2.5 + (i % 5) * 1.3), -8 - (i % 6) * 1.6, Math.PI), t + i, .5));
     const ang = .5 + lt * .045; cam.position.set(Math.sin(ang) * 26, 15, -22 + Math.cos(ang) * 26); cam.lookAt(0, 0, -30);
   },
   // reference sheets
   cast: (cam) => (t) => {
-    ['kip', 'juno', 'wren', 'osei', 'ansel'].forEach((id, k) => { const c = place(P(id), -2.8 + k * 1.4, 3, 0); resetPose(c); animChar(c, t + k, false, {seed: k}); });
+    ['kip', 'juno', 'wren', 'osei', 'ansel'].forEach((id, k) => { const c = place(P(id), -2.8 + k * 1.4, 3, 0); idle(c, t + k, {seed: k, talking: false}); });
     cam.position.set(0, 2.0, 16); cam.lookAt(0, 1.4, 3);
   },
   bestiary: (cam) => (t) => {
@@ -267,7 +262,7 @@ const SHOTS = {
   },
   set_wide: (cam) => (t) => { cam.position.set(24, 18, 16); cam.lookAt(0, 1, -18); },
   deck: (cam) => (t) => {
-    ['wren', 'osei', 'juno', 'kip', 'ansel'].forEach((id, k) => { const q = onRamp(9 - k * .3); const c = place(P(id), -2.4 + k * 1.2, q.z - .6, Math.PI, q.y); resetPose(c); animChar(c, t + k, false, {seed: k}); });
+    ['wren', 'osei', 'juno', 'kip', 'ansel'].forEach((id, k) => { const q = onRamp(9 - k * .3); const c = place(P(id), -2.4 + k * 1.2, q.z - .6, Math.PI, q.y); idle(c, t + k, {seed: k, talking: false}); });
     const q = onRamp(5); cam.position.set(2, q.y + 2.4, q.z + 7); cam.lookAt(0, q.y + 2.6, q.z - 6);
   },
 };
@@ -349,17 +344,30 @@ function sampleStamp() { g.save(); g.translate(W / 2, 330); g.rotate(-.06); g.te
 // ---------- public API ----------
 let SHOT_FNS = {}, CAMS = {};
 window.setPlan = p => { PLAN = p; HUD = p.hud; buildWorld(); for (const k in SHOTS) { CAMS[k] = CAMR(); SHOT_FNS[k] = SHOTS[k](CAMS[k]); } return Object.keys(SHOTS); };
-window.renderAt = (t, q = .88) => {
+// QC: every visible character vs buildings, cars, the hull, and the ramp deck (no rendering)
+const HULL = new THREE.Box3(new THREE.Vector3(-5, -5, FERRY.z - 20), new THREE.Vector3(5, FERRY.y + 4.5, FERRY.z + 20));
+window.qcAt = t => { pose(t); const bad = [], cb = new THREE.Box3(), sb = new THREE.Box3();
+  const chars = [...Object.entries(WORLD.cast), ...WORLD.fresh.map((c, i) => ['fresh' + i, c]), ...WORLD.drift.map((c, i) => ['drift' + i, c])];
+  for (const [n, c] of chars) { if (!c.visible) continue; const p = c.position;
+    cb.set(new THREE.Vector3(p.x - .3, p.y + .1, p.z - .3), new THREE.Vector3(p.x + .3, p.y + 2, p.z + .3));
+    if (cb.intersectsBox(HULL)) bad.push(`${n} in hull`);
+    WORLD.solids.forEach((o, k) => { sb.setFromObject(o); if (cb.intersectsBox(sb)) bad.push(`${n} in solid#${k}`); });
+    if (Math.abs(p.x) < 3.7 && p.z < rampTipZ() - .2 && p.z > RAMP_PIVOT.z && p.y < rampY(p.z) - .25) bad.push(`${n} under ramp deck`); }
+  return bad; };
+function pose(t) {
   const tl = PLAN.timeline, story = PLAN.story;
   let i = tl.scenes.findIndex(s => t < s.end); if (i < 0) i = tl.scenes.length - 1;
   const sc = tl.scenes[i], st = story.scenes[i], u = clamp((t - sc.start) / (sc.end - sc.start)), since = t - sc.start;
   Object.values(WORLD.cast).forEach(c => { c.visible = false; c.rotation.z = 0; });
   [...WORLD.fresh, ...WORLD.drift].forEach(c => c.visible = false); WORLD.ash.set(new THREE.Vector3(), -1); WORLD.amb.intensity = 0; WORLD.cardWho = null;
-  // tide: level at this moment of the story (clock counts down to the ramp lifting)
   const remain = st.clock != null ? Math.max(0, st.clock - since) : 0;
   setTide(lerp(-.95, -.62, clamp(1 - remain / 240)));
   WORLD.ferry.setRamp(st.raised ? -1.35 : RAMP_DOWN); WORLD.ferry.f.updateMatrixWorld();
-  const cam = CAMS[st.shot]; SHOT_FNS[st.shot](t, u, sc, st);
+  SHOT_FNS[st.shot](t, u, sc, st); handheld(CAMS[st.shot], t, SHAKE[st.shot] ?? 0); WORLD.scene.updateMatrixWorld();
+  return {i, sc, st, u, since, remain, cam: CAMS[st.shot]};
+}
+window.renderAt = (t, q = .88) => {
+  const {i, sc, st, u, since, remain, cam} = pose(t), story = PLAN.story;
   gl.render(WORLD.scene, cam);
   g.clearRect(0, 0, W, H); g.drawImage(gl.domElement, 0, 0);
   const vg = g.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, H * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.45)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
