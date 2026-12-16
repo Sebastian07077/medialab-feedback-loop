@@ -24,13 +24,13 @@ jobs:
       CREDENTIAL_KEY: ${{ secrets.CREDENTIAL_KEY }}         # optional
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}   # optional
       PUBLISH_ENABLED: ${{ vars.PUBLISH_ENABLED }}          # leave unset until publishing is approved
-      PG: ${{ job.services.postgres.id }}
     steps:
       - name: Mode
         id: ready
         run: |
           if [ -z "$IG_ACCESS_TOKEN" ]; then echo "::notice::No IG_ACCESS_TOKEN yet: manual mode (imports manual/*.csv)."; fi
           echo "ok=true" >> "$GITHUB_OUTPUT"
+          echo "PG=${{ job.services.postgres.id }}" >> "$GITHUB_ENV"   # job context only works inside steps
       - if: steps.ready.outputs.ok == 'true'
         uses: actions/checkout@v4
       - if: steps.ready.outputs.ok == 'true'
