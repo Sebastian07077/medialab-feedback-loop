@@ -3,6 +3,12 @@
 One entry per review run. Newest first. Each entry: what was reviewed, what the evidence says,
 what was changed in code, and what to check next time.
 
+## 2026-12-16 22:05 UTC (smoke-test follow-up)
+
+The production thread re-edited door_p3 with the new edit_ai.py (passed in 203 s). Review of that cut: dead air gone (audio 100), cuts per 10 s up from 1.3 to 2.1, longest shot down from 9.4 to 8.5 s, PART tag clear of the eye. Two gaps found and fixed:
+1. The hook still did not move: door_p3 opens on a hero clip, and the punch-in only applied to stills. `render_clip` now has the same 0.4 s punch (checked on test frames).
+2. Voice analysis was silently skipped because librosa was missing in the production container. `craft_review()` now installs it when absent.
+
 ## 2026-12-16 21:45 UTC (first run)
 
 **Reviewed:** 13 renders (AI path ML-0003, 0005, 0006, 0007, 0014, 0015, 0016; block-3D ML-0011, 0012, 0013, Unauthorized P2, Gull Point trailer v2, Lanternfall D01). Tool: `craft/review_craft.py`; sheets looked at by eye for the hooks of ML-0003, 0005, 0011, 0012, 0013 and the contact sheets of door_p3 and gullpoint_d01.
