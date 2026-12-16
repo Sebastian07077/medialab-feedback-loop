@@ -1,0 +1,26 @@
+# Craft log
+
+One entry per review run. Newest first. Each entry: what was reviewed, what the evidence says,
+what was changed in code, and what to check next time.
+
+## 2026-12-16 21:45 UTC (first run)
+
+**Reviewed:** 13 renders (AI path ML-0003, 0005, 0006, 0007, 0014, 0015, 0016; block-3D ML-0011, 0012, 0013, Unauthorized P2, Gull Point trailer v2, Lanternfall D01). Tool: `craft/review_craft.py`; sheets looked at by eye for the hooks of ML-0003, 0005, 0011, 0012, 0013 and the contact sheets of door_p3 and gullpoint_d01.
+
+**What the evidence says**
+- Hooks: 8 of 13 barely change picture in the first 2 s. The worst skip rates (42%, 41%) both had a giant "PART N" block over the face; the best (20%) had none. Small sample, logged as a hypothesis.
+- Movement: AI-path stills are held 9-13 s at a time, and every AI-path video ends on 2-3.5 s of frozen, silent end card.
+- Shading: Lanternfall D01 crushes a third of the frame to black. Gull Point's snow scenes blow out flat white, and block heads have no tonal change between faces.
+- Voice: the Gull Point trailer narration repeats one melodic shape and always ends phrases falling (reads as reading). AI-path voice can only be measured approximately because the isolated track was not kept.
+
+**Changed in code** (`video-pipeline/pipeline/edit_ai.py`, backup in `craft/backups/`)
+1. 0.4 s punch-in on frame 1 of every AI-path video.
+2. Part badge moved off the face: compact tag under the hook title.
+3. Stills longer than 6.5 s split with a cut-in re-frame (skipped when laugh markers are on the shot).
+4. Room tone under the vote/end card instead of digital silence.
+5. The craft review now runs automatically at the end of every AI-path render, with the isolated voice, and writes to `craft/reviews/<id>/` and `craft_db.jsonl`.
+
+**Check next run**
+- First renders with these changes: confirm the punch, badge placement and cut-ins on the contact sheet, and that hook/longest-shot/dead-air flags are gone.
+- Block-3D: try the shading fixes (exposure in white scenes, head face tints, lifted night fill) on a stills sheet before touching the full render.
+- When 24 h skip rates come in for ML-0014..16 (old badge) and the first posts with the new badge, compare.
