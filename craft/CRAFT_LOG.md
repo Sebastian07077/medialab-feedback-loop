@@ -3,6 +3,10 @@
 One entry per review run. Newest first. Each entry: what was reviewed, what the evidence says,
 what was changed in code, and what to check next time.
 
+## 2026-12-16 22:45 UTC (engine: look layer fx 1.0)
+
+Sebastian set the six-pillar engine goal. Shipped `fx.part` (shared by Gull Point and Lanternfall): GTAO ambient occlusion at half resolution, bloom on practical lights, auto-focus depth of field, procedural grime, stains, roughness breakup and block-face shading, white surfaces capped at 74% albedo, volumetric shafts on shadow-casting spotlights, and an opt-in ground mist (on for Gull Point). Same 8 frames before and after are in `craft/engine/`. Stills went from 0.9 to 1.6 s. Lanternfall: local detail +20%, but crushed blacks rose from 17% to 22% (needs a fill-light pass). Gull Point: mist lowers global contrast on purpose. Roadmap: https://claude.ai/artifact/9kB2NuZF4YMfVATqxhkKCo. Backups are in `craft/backups/engine-2026-12-16/`.
+
 ## 2026-12-16 22:05 UTC (smoke-test follow-up)
 
 The production thread re-edited door_p3 with the new edit_ai.py (passed in 203 s). Review of that cut: dead air gone (audio 100), cuts per 10 s up from 1.3 to 2.1, longest shot down from 9.4 to 8.5 s, PART tag clear of the eye. Two gaps found and fixed:
