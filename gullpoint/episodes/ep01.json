@@ -16,8 +16,21 @@
    "wren": "bf_isabella",
    "juno": "af_sarah"
   },
-  "elevenlabs_voice_id": null,
-  "cast": {}
+  "elevenlabs_voice_id": "nPczCjzI2devNBz1zQrb",
+  "cast": {
+   "kip": "TX3LPaxmHKxFdv7VOQHJ",
+   "osei": "iP95p4xoKVk53GoZ742B",
+   "juno": "cgSgspJ2msm6clMCkdW9",
+   "wren": "Xb7hH8MSUJpSbSDYk0k2"
+  },
+  "elevenlabs_model": "eleven_multilingual_v2",
+  "cast_notes": {
+   "narrator": "Brian: deep, calm storyteller",
+   "kip": "Liam: young, quick, nervous",
+   "osei": "Chris: warm, dry humour",
+   "juno": "Jessica: bright, clipped, in control",
+   "wren": "Alice: British, commanding"
+  }
  },
  "scenes": [
   {
