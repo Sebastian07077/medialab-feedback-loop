@@ -134,6 +134,8 @@ class Instagram:
             except GraphError as e:
                 if e.rate_limited or e.code == 190:
                     raise
+                import sys
+                print(f"insights {media_id} {m}: {e}", file=sys.stderr)   # visible in the Actions log
                 missing.append(m)
         return values, missing
 
