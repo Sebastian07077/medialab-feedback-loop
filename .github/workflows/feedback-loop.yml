@@ -52,6 +52,12 @@ jobs:
         run: |
           export DATABASE_URL="${EXTERNAL_DB:-postgresql://postgres:postgres@localhost:5432/medialab}"
           python -m medialab tick --out reports
+      - name: Probe the API (manual runs only)
+        if: github.event_name == 'workflow_dispatch' && env.IG_ACCESS_TOKEN != ''
+        continue-on-error: true
+        run: |
+          export DATABASE_URL="${EXTERNAL_DB:-postgresql://postgres:postgres@localhost:5432/medialab}"
+          python -m medialab probe
       - name: Save database + reports to the data branch
         # never overwrite the saved data unless the restore worked
         if: always() && steps.restore.outcome == 'success'

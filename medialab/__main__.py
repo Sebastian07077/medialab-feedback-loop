@@ -15,10 +15,15 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def client(cur, session=None):
+    import hashlib
     tok = get_secret(cur, "ig_token")
-    if not tok:   # first run: adopt the bootstrap token and keep an encrypted, refreshable copy
+    boot = os.environ.get("IG_ACCESS_TOKEN", "")
+    boot_hash = hashlib.sha256(boot.encode()).hexdigest() if boot else None
+    # adopt the GitHub secret on the first run, and again whenever the person replaces it
+    if not tok or (boot_hash and get_secret(cur, "ig_token_source") != boot_hash):
         tok = env("IG_ACCESS_TOKEN")
         put_secret(cur, "ig_token", tok, now() + timedelta(days=60))
+        put_secret(cur, "ig_token_source", boot_hash, None)
         audit(cur, "setup", "token_bootstrapped", {})
     ig = Instagram(tok, session=session)
     audit(cur, "setup", "host_detected", {"log": ig.detect()})
@@ -199,6 +204,7 @@ def main(argv=None):
     p = sp.add_parser("approve"); p.add_argument("queue_id", type=int); p.add_argument("--by", required=True)
     p = sp.add_parser("tick"); p.add_argument("--out", default="reports"); p.add_argument("--publish", action="store_true")
     sp.add_parser("review")
+    sp.add_parser("probe", help="print what the API returns for the newest Reel (diagnostics)")
     p = sp.add_parser("brief"); p.add_argument("--out")
     sp.add_parser("report")
     sp.add_parser("coverage")
@@ -270,6 +276,17 @@ def main(argv=None):
             acct = account(cur)
             print(json.dumps(tick(cur, client(cur), acct, a.out, a.publish or os.environ.get("PUBLISH_ENABLED") == "1"),
                              default=str))
+        elif a.cmd == "probe":
+            ig = client(cur)
+            print("account:", json.dumps(ig.me()))
+            media = ig.list_media(limit=50)
+            print("media visible:", len(media), [m.get("permalink") for m in media])
+            if media:
+                for m_ in ("views", "reach", "likes", "ig_reels_avg_watch_time", "reels_skip_rate"):
+                    try:
+                        print("insight", m_, json.dumps(ig._req("GET", f"{media[0]['id']}/insights", metric=m_))[:300])
+                    except Exception as e:
+                        print("insight", m_, "ERROR", str(e)[:400])
         elif a.cmd == "review":
             for r in review.pending_reviews(cur):
                 print(review.review_post(cur, r["post_id"], r["checkpoint"]))
