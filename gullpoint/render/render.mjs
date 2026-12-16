@@ -7,7 +7,7 @@ const arg = k => { const i = rest.indexOf(k); return i >= 0 ? rest[i + 1] : null
 const here = path.dirname(new URL(import.meta.url).pathname);
 const nm = process.env.NODE_MODULES || path.join(here, 'node_modules');
 const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]);
-  const f = u === '/' ? path.join(here, 'page.html') : u.startsWith('/node_modules/') ? path.join(nm, u.slice(14)) : null;
+  const f = u === '/' ? path.join(here, process.env.PAGE || 'page.html') : u.startsWith('/node_modules/') ? path.join(nm, u.slice(14)) : null;
   if (!f) { r.writeHead(404); return r.end(); }
   fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, {'content-type': f.endsWith('.js') ? 'text/javascript' : 'text/html'}); r.end(d); }); }).listen(0);
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

@@ -187,14 +187,15 @@ function buildWorld() {
 }
 // collapse dressing: smoke columns, fires, a burning car, an abandoned emergency van, wrecks, debris, falling ash
 function atmos(s) {
-  const r = rnd(77), fx = WORLD.fx;
+  const r = rnd(77), fx = WORLD.fx; WORLD.decay = [];
   const smokeM = new THREE.MeshLambertMaterial({color: 0x15171b, transparent: true, opacity: .42, depthWrite: false});
   [[-14, 32], [13, 46], [-7, 62], [22, 22], [-26, 12]].forEach(([x, z], ci) => {
     const puffs = Array.from({length: 18}, (_, k) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), smokeM); s.add(m); return m; });
+    WORLD.decay.push(...puffs);
     fx.push(t => puffs.forEach((m, k) => { const y = (k * 1.7 + t * 1.3 + ci * 3) % 30, sc = 1.2 + y * .22; m.position.set(x + y * .35 + Math.sin(k + t * .3) * .6, y + 2, z + Math.cos(k * 1.3) * .8); m.scale.setScalar(sc); }));
   });
   const fire = (x, y, z, scale = 1) => {
-    const g0 = new THREE.Group(); g0.position.set(x, y, z); s.add(g0);
+    const g0 = new THREE.Group(); g0.position.set(x, y, z); s.add(g0); WORLD.decay.push(g0);
     const fm = new THREE.MeshBasicMaterial({color: 0xff8a2a}), fm2 = new THREE.MeshBasicMaterial({color: 0xffd060});
     const cones = Array.from({length: 5}, (_, k) => { const c = new THREE.Mesh(new THREE.ConeGeometry(.28 * scale, 1.1 * scale, 6), k % 2 ? fm2 : fm); c.position.set((k - 2) * .22 * scale, .5 * scale, (k % 3 - 1) * .15 * scale); g0.add(c); return c; });
     const pl = new THREE.PointLight(0xff7a2a, 18 * scale, 14, 1.6); pl.position.y = 1.2 * scale; g0.add(pl);
@@ -490,6 +491,7 @@ window.renderAt = (t, q = .88) => {
   if (st.sample) sampleStamp();
   if (WORLD.dash > 0) dashboard(WORLD.dash);
   if (st.shot === 'cold_open' && since > 2.3) wordmark(W / 2, 1640, 1, clamp((since - 2.3) * 3) * clamp((sc.end - t) * 5));
+  if (window.overlayHook) window.overlayHook(t, st, sc, since);
   if (PLAN.label) { g.save(); g.textAlign = 'center'; g.font = `900 64px ${FONT}`; g.fillStyle = BURN; g.lineWidth = 10; g.strokeStyle = '#000'; g.strokeText(PLAN.label, W / 2, 220); g.fillText(PLAN.label, W / 2, 220); g.restore(); }
   return out.toDataURL('image/jpeg', q);
 };
