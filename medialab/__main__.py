@@ -277,6 +277,14 @@ def main(argv=None):
             print(json.dumps(tick(cur, client(cur), acct, a.out, a.publish or os.environ.get("PUBLISH_ENABLED") == "1"),
                              default=str))
         elif a.cmd == "probe":
+            ig = Instagram(os.environ["IG_ACCESS_TOKEN"]); ig.base = ig.FB_BASE
+            for path, kw in (("me", {"fields": "id,name"}), ("me/permissions", {}),
+                             ("me/accounts", {"fields": "name,instagram_business_account{id,username}"}),
+                             ("me/businesses", {"fields": "name,instagram_business_accounts{id,username}"})):
+                try:
+                    print("probe", path, json.dumps(ig._req("GET", path, **kw))[:700])
+                except Exception as e:
+                    print("probe", path, "ERROR", str(e)[:300])
             ig = client(cur)
             print("account:", json.dumps(ig.me()))
             media = ig.list_media(limit=50)

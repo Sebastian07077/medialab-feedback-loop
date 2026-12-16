@@ -53,7 +53,7 @@ jobs:
           export DATABASE_URL="${EXTERNAL_DB:-postgresql://postgres:postgres@localhost:5432/medialab}"
           python -m medialab tick --out reports
       - name: Probe the API (manual runs only)
-        if: github.event_name == 'workflow_dispatch' && env.IG_ACCESS_TOKEN != ''
+        if: always() && github.event_name == 'workflow_dispatch' && env.IG_ACCESS_TOKEN != ''
         continue-on-error: true
         run: |
           export DATABASE_URL="${EXTERNAL_DB:-postgresql://postgres:postgres@localhost:5432/medialab}"
