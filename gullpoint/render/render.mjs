@@ -21,10 +21,10 @@ const toBuf = d => Buffer.from(d.split(',')[1], 'base64');
 if (arg('--stills')) {
   for (const t of arg('--stills').split(',').map(Number)) { const t0 = Date.now(); fs.writeFileSync(path.join(work, `still_${t.toFixed(2)}.jpg`), toBuf(await p.evaluate(t => window.renderAt(t, .85), t))); console.log('still', t, Date.now() - t0, 'ms'); }
 } else {
-  const fps = +(arg('--fps') || 30), n = Math.ceil(tl.duration * fps);
-  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', path.join(work, 'video_noaudio.mp4')], { stdio: ['pipe', 'inherit', 'inherit'] });
+  const fps = +(arg('--fps') || 30), n = Math.ceil((+(arg('--to') || tl.duration)) * fps), f0 = Math.floor(+(arg('--from') || 0) * fps);
+  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', path.join(work, arg('--out') || 'video_noaudio.mp4')], { stdio: ['pipe', 'inherit', 'inherit'] });
   const t0 = Date.now();
-  for (let f = 0; f < n; f++) {
+  for (let f = f0; f < n; f++) {
     const buf = toBuf(await p.evaluate(t => window.renderAt(t, .9), f / fps));
     if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r));
     if (f % 150 === 0) console.log(`frame ${f}/${n} ${((Date.now() - t0) / 1000).toFixed(0)}s`);

@@ -413,7 +413,7 @@ function dashboard(a) {
     if (sub) { g.textAlign = 'right'; g.fillStyle = '#7a8890'; g.font = `600 24px ${FONT}`; g.fillText(sub, 420, y + 38); }
     if (f != null) { rr(-420, y + 22, 400, 14, 7); g.fillStyle = '#1e2a32'; g.fill(); rr(-420, y + 22, Math.max(14, 400 * clamp(f)), 14, 7); g.fillStyle = SEA; g.fill(); } };
   row(-140, 'POPULATION', `${d.pop} / ${d.beds}`, 'aboard / beds', d.pop / d.beds);
-  row(-40, 'LISTENERS', fmt(d.listeners), d.verified ? `verified ${d.verified}` : 'not yet verified');
+  row(-40, 'LISTENERS (FOLLOWERS)', fmt(d.listeners), d.listeners_sub || '');
   row(60, 'NEXT BUILD', d.next, d.next_sub, d.next_f);
   row(160, 'CONDITION', d.condition, d.condition_sub);
   g.textAlign = 'center'; g.fillStyle = PALE; g.font = `700 30px ${FONT}`; g.fillText(d.line || '', 0, 275);
