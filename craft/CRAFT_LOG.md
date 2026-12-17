@@ -3,6 +3,17 @@
 One entry per review run. Newest first. Each entry: what was reviewed, what the evidence says,
 what was changed in code, and what to check next time.
 
+## 2026-12-17 00:50 UTC (listening added: earshot + sfxwright)
+
+Sebastian approved earshot (MIT, pinned commit 7a7f7c5) and sfxwright (MIT, vendored in `craft/vendor/sfxwright`). Openverse is allowed by the network but deliberately unused (copyright caution). `review_craft.py` now runs earshot `critique` (scorecard vs 7 professional reference films), earshot `timeline` (every sound event, sections, sync to cuts) and sfxwright `avsync` on every review. Set `CRAFT_LISTEN=0` to skip. These cannot judge speech content, emotion or taste.
+
+First results:
+- Gull Point D01 (ML-0013): "needs work". Music is heard in only 17% of the film (refs 67-100%, critical). It ends 7.5 LU quieter than the body on a 3.3 s fade instead of a sting. The mix is mono. Mids are harsh at 1-3 kHz. Only 36% of motion events get a sound, and 3 cuts have none (20.3, 26.3, 50.4 s). The AST model tagged 26-45 s as "speech synthesizer" (a hint that the narration reads synthetic).
+- Door P3 (ML-0014, posted cut): "close". 4.0 s dead air at the end (already fixed in edit_ai by room tone), mono, thin low end (-38.6 dB sub share vs refs -16 to -4), 3 cuts with no sound.
+- Note: ffmpeg ebur128 says ML-0013 is -15.3 LUFS; earshot reports -12.3. Trust ffmpeg for the -14 target.
+
+Next: Sound v2 moves to the top of the engine roadmap (continuous ducked music bed, stereo panning, end stings, sub layer under reveals, a hit or whoosh on every cut).
+
 ## 2026-12-16 22:45 UTC (engine: look layer fx 1.0)
 
 Sebastian set the six-pillar engine goal. Shipped `fx.part` (shared by Gull Point and Lanternfall): GTAO ambient occlusion at half resolution, bloom on practical lights, auto-focus depth of field, procedural grime, stains, roughness breakup and block-face shading, white surfaces capped at 74% albedo, volumetric shafts on shadow-casting spotlights, and an opt-in ground mist (on for Gull Point). Same 8 frames before and after are in `craft/engine/`. Stills went from 0.9 to 1.6 s. Lanternfall: local detail +20%, but crushed blacks rose from 17% to 22% (needs a fill-light pass). Gull Point: mist lowers global contrast on purpose. Roadmap: https://claude.ai/artifact/9kB2NuZF4YMfVATqxhkKCo. Backups are in `craft/backups/engine-2026-12-16/`.

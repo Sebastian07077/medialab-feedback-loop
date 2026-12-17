@@ -26,6 +26,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -236,6 +237,82 @@ def loudness(y: np.ndarray, sr: int) -> dict:
     return out
 
 
+# ---------------------------------------------------------------- listening (earshot + sfxwright)
+EARSHOT = os.environ.get("EARSHOT", "/opt/earshot/bin/earshot")
+EARSHOT_SRC = "git+https://github.com/Leonxlnx/earshot@{rev}"
+EARSHOT_REV = "7a7f7c5c70d4a763a1eca4b3666af7c77e313f97"
+SFXWRIGHT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vendor", "sfxwright", "sfx.py")
+
+
+def ensure_earshot() -> bool:
+    """Install earshot (MIT, approved by Sebastian 2026-12-16) into its own venv when missing.
+    Models (~1.1 GB, Hugging Face) download on first use."""
+    if os.path.exists(EARSHOT):
+        return True
+    venv = os.path.dirname(os.path.dirname(EARSHOT))
+    try:
+        subprocess.run([sys.executable, "-m", "venv", venv], check=True)
+        subprocess.run([os.path.join(venv, "bin", "pip"), "install", "-q",
+                        f"earshot[listen,measure] @ {EARSHOT_SRC.format(rev=EARSHOT_REV)}"], check=True)
+    except Exception:  # noqa: BLE001
+        return False
+    return os.path.exists(EARSHOT)
+
+
+def listen(video: str, out: str, fps: float = 30) -> dict:
+    """Hear the soundtrack: earshot critique (scorecard vs professional reference films) and timeline
+    (every sound event, sections, sync to cuts), plus sfxwright avsync (do sounds land on motion?).
+    The models judge sound effects, music and sync; they cannot judge speech content, emotion or taste."""
+    res = {}
+    env = dict(os.environ)
+    ca = os.path.expanduser("~/.ccr/ca-bundle.crt")
+    if os.path.exists(ca):
+        env.setdefault("REQUESTS_CA_BUNDLE", ca); env.setdefault("SSL_CERT_FILE", ca)
+    if ensure_earshot():
+        for cmd in ("critique", "timeline"):
+            r = subprocess.run([EARSHOT, cmd, video], capture_output=True, text=True, env=env, timeout=900)
+            open(os.path.join(out, f"earshot_{cmd}.txt"), "w").write(r.stdout + r.stderr)
+            res[cmd] = r.stdout
+    if os.path.exists(SFXWRIGHT):
+        r = subprocess.run([sys.executable, "-I", SFXWRIGHT, "avsync", "--video", video, "--fps", str(fps)],
+                           capture_output=True, text=True, timeout=900, cwd=out)
+        try:
+            res["avsync"] = json.loads(r.stdout.strip().splitlines()[-1])
+        except Exception:  # noqa: BLE001
+            res["avsync_error"] = (r.stderr or r.stdout)[-500:]
+    return res
+
+
+def listen_findings(L: dict) -> list[dict]:
+    F = []
+    crit = L.get("critique", "")
+    sev = {"critical": "high", "major": "medium", "minor": "low"}
+    on = False
+    for line in crit.splitlines():
+        if line.startswith("FIX FIRST"):
+            on = True
+            continue
+        if on and line.startswith("SCORECARD"):
+            break
+        if on and line.strip()[:2].rstrip(".").isdigit() and "[" in line:
+            lvl = line.split("[", 1)[1].split("]", 1)[0]
+            text = line.split("]", 1)[1].strip()
+            parts = re.split(r":\s+(?=[a-z])", text, maxsplit=1)
+            what, fix = (parts + [""])[:2]
+            F.append({"area": "audio", "severity": sev.get(lvl, "low"), "observed": f"(heard) {what.strip()}",
+                      "fix": fix.strip() or what.strip()})
+    a = L.get("avsync")
+    if a and a.get("ok"):
+        if a.get("lag_ms", 0) and abs(a["lag_ms"]) > 120:
+            F.append({"area": "audio", "severity": "medium", "observed": f"(heard) sound lags the picture by {a['lag_ms']} ms",
+                      "fix": "Shift SFX earlier; viewers notice action lag around 340 ms."})
+        if a.get("match_rate_after_lag", 1) < 0.5:
+            F.append({"area": "audio", "severity": "low",
+                      "observed": f"(heard) only {round(a['match_rate_after_lag'] * 100)}% of motion events have a sound",
+                      "fix": "Give the moves that matter a whoosh, hit or foley (cuts and camera moves inflate this count)."})
+    return F
+
+
 # ---------------------------------------------------------------- findings
 def findings(v: dict, voc: dict | None, aud: dict, dur: float, voice_isolated: bool) -> list[dict]:
     F = []
@@ -388,12 +465,21 @@ def review(video: str, voice: str | None, cid: str | None, out: str | None, db: 
             voc = None
             aud["voice_error"] = str(e)
     F = findings(v, voc, aud, dur, bool(voice))
+    heard = {}
+    if meta["has_audio"] and os.environ.get("CRAFT_LISTEN", "1") != "0":
+        try:
+            heard = listen(video, out)
+            F += listen_findings(heard)
+        except Exception as e:  # noqa: BLE001
+            aud["listen_error"] = str(e)
     S = score(F)
     sheets(video, dur, out)
     metrics = {"content_id": cid, "file": os.path.abspath(video), "reviewed_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
                "duration_s": round(dur, 2), "resolution": f"{meta['width']}x{meta['height']}",
                "video": {k: val for k, val in v.items() if not k.startswith("_hook")}, "voice": voc, "audio": aud,
-               "voice_source": "isolated voice track" if voice else "full mix (music masked out, approximate)", "findings": F, "scores": S}
+               "voice_source": "isolated voice track" if voice else "full mix (music masked out, approximate)",
+               "heard": {"avsync": heard.get("avsync"), "earshot_files": [f for f in ("earshot_critique.txt", "earshot_timeline.txt") if os.path.exists(os.path.join(out, f))]},
+               "findings": F, "scores": S}
     with open(os.path.join(out, "metrics.json"), "w") as fh:
         json.dump(metrics, fh, indent=1)
 
@@ -415,6 +501,9 @@ def review(video: str, voice: str | None, cid: str | None, out: str | None, db: 
               f"monotone share {voc['monotone_share']}, cadence repeat {voc['cadence_repeat']}, median pause {voc['pause_median_s']} s"]
     if "lufs" in aud:
         L.append(f"- Loudness {aud['lufs']} LUFS")
+    if heard.get("critique"):
+        L += ["", "## Heard (earshot critique vs 7 professional reference films)", "", "```", *heard["critique"].splitlines()[:12], "```",
+              "Full scorecard: `earshot_critique.txt`; every sound event and its sync to cuts: `earshot_timeline.txt`."]
     L += ["", "Look at `hook_strip.jpg` and `contact_sheet.jpg` before acting on any of this.", ""]
     with open(os.path.join(out, "report.md"), "w") as fh:
         fh.write("\n".join(L))
