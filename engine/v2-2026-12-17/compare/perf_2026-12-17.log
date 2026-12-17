@@ -1,0 +1,10 @@
+load_before 1.36 2.91 3.63 3/172 2719
+threejs bench_baseline.html 60frames_s 93.594181708
+threejs bench_after.html 60frames_s 117.634140203
+RENDER_SECONDS BLENDER_WORKBENCH 1 1.31
+RENDER_SECONDS BLENDER_EEVEE 32 21.54
+RENDER_SECONDS CYCLES 32 27.71
+RENDER_SECONDS CYCLES 128 66.6
+godot_forward_plus_lavapipe frames 1 s 2.387453378
+godot_forward_plus_lavapipe frames 61 s 27.651117046
+ALLDONE 04:54:14
