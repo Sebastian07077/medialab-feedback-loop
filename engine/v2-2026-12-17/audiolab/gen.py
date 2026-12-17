@@ -103,7 +103,7 @@ def make(seed, out, mixer='v3', k=None):
     sf.write(out / 'final.wav', np.asarray(final, dtype=np.float32), SR)
     for kname, s in stems.items(): sf.write(out / f'stem_{kname}.wav', np.asarray(s, dtype=np.float32), SR)
     meta = {'seed': seed, 'setting': setting, 'genre': genre, 'cast': cast, 'mixer': mixer, 'dur': round(dur, 2), 'music': music is not None,
-            'events': [{'kind': e['kind'], 't': round(e['t'], 2)} for e in evs], 'script': script}
+            'events': [{'kind': e['kind'], 't': round(e['t'], 2)} for e in evs], 'script': script, 'bed_len': round(len(bed) / SR, 4)}
     (out / 'scene.json').write_text(json.dumps(meta, indent=1))
     return meta
 

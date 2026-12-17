@@ -21,6 +21,21 @@ import pyloudnorm as pyln
 SR = 48000
 
 
+def natural_bed_hit(d, meta, i0, i1, p):
+    """True when the spike lives only in the bed stem, the bed is a recording (bank loop), and p is not on a loop seam."""
+    if not (d / 'stem_bed.wav').exists() or 'bed_len' not in meta: return False
+    pk = {}
+    for k in ('voice', 'bed', 'sfx', 'music'):
+        f = d / f'stem_{k}.wav'
+        if f.exists():
+            x = sf.read(f, start=max(0, i0 - 4800), stop=i1)[0]; x = x.mean(axis=1) if x.ndim > 1 else x
+            pk[k] = np.abs(sosfilt(butter(4, 9000, 'highpass', fs=SR, output='sos'), x)[-(i1 - i0):]).max()
+    if max(pk, key=pk.get) != 'bed' or any(v > .25 * pk['bed'] for k, v in pk.items() if k != 'bed'): return False
+    L, x = meta['bed_len'], min(.5, meta['bed_len'] / 4)
+    seams = [k * (L - x) for k in range(1, 50) if k * (L - x) < meta['dur'] + 1]
+    return all(not (s_ - .02 <= p <= s_ + x + .02) for s_ in seams)
+
+
 def active_db(a, sr=SR):
     """Active speech level (in the spirit of ITU-T P.56): RMS over 10 ms frames within 20 dB of the loud ones, so pauses don't count."""
     f = int(.01 * sr); fr = a[:len(a) // f * f].reshape(-1, f); p = np.mean(fr ** 2, axis=1) + 1e-12; d = 10 * np.log10(p)
@@ -114,7 +129,9 @@ def judge(d):
     r = np.abs(hp) / loc; spikes = 0; where = []
     for p in pts:
         i0, i1 = max(0, int((p - .006) * SR)), min(len(r), int((p + .006) * SR))
-        if i1 > i0 and r[i0:i1].max() > 9: spikes += 1; where.append(round(p, 3))
+        if i1 > i0 and r[i0:i1].max() > 9:
+            if natural_bed_hit(d, meta, i0, i1, p): continue   # a raindrop in the recorded bed that happens to land on an edit point
+            spikes += 1; where.append(round(p, 3))
     res['clicks'] = {'ok': spikes == 0, 'spikes': spikes, 'at': where[:6]}
     c = loudgate.centroid(y, SR); sp = y.mean(axis=1)[talkmask[:len(y)]]
     sib = 10 * np.log10((np.mean(band(sp, 5000, 9000) ** 2) + 1e-12) / (np.mean(band(sp, 300, 3000) ** 2) + 1e-12)) if len(sp) > SR else -99
