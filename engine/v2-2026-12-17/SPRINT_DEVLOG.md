@@ -1,0 +1,40 @@
+# Overnight engine sprint, dev log (2026-12-17, UTC)
+
+Rollback point: `craft/backups/engine-2026-12-17-presprint/` (+ repo `engine/baseline-2026-12-17/`, commit 31c7db6).
+
+## ~02:55–03:35: baseline, look v2, effects, sound
+- Backup + SHA256SUMS; baseline bench pages built from the frozen copy.
+- fx 2.0: material kinds (metal/wood/concrete/cloth/skin/rubber/water/glass), edge wear, rust streaks, wet, water waves, rim light, light presets, follow-shadow. New uniforms default off, so Day 2 output is unchanged (regression mean pixel diff 0.12–0.24 / 255).
+- Found production bug: sun shadow camera covers only ±12 m around origin; ferry at z −52 had no sun shadows. `FX.followShadow` fixes it in look v2.
+- props.part, particles.part, weather.part (rain, splashes, lightning, gusts).
+- foley.py: footsteps by surface, cloth, impacts, breaths, 4 ambience beds, radio voice, event placement with pan and distance. All synthesized in code; no third-party audio.
+
+## 03:35–04:00: motion v2 foot contact
+- Fixed syntax error in stepFeet (a `//` comment had swallowed a `return`).
+- Run: shorter stance (72% swing), stance centred at mid-contact, CYCLE run 2.0 → 1.6 m, heel-kick swing recovery. Hip drop clamped (`maxDrop`, default .16) after a leg target out of reach pulled a character's hips to the floor (4.6 rad single-frame leg flip).
+- New `flatFeet` ankle: shoe counter-rotates and pivots about its sole. The old rig has no ankle, so tilted shins dug toe and heel corners about 6 cm into the floor and the sole crept about 4 cm per step.
+- stepFeet plan: closing steps at every stop (not just path end), `o.turns` stepping turns in place, cached contact plan.
+- Interact: one stepping path through walk, stop, crouch, turn and carry-away; shallower stoop (shin blocks were 12–18 cm through the deck); camera B moved across the box so face, hands and box read in one frame.
+- New metric `plant_slip` (movement of a foot whose IK target is fixed). The old "lowest foot" metric over-counts in runs, where both feet are airborne.
+
+Measured skate, median m/s of grounded feet (v1 baseline → v2 now):
+
+| Window | v1 | v2 |
+|---|---|---|
+| Ferry Kip walk 0.3–2.9 | 0.861 | 0.046 |
+| Ferry Kip stop/turn 2.9–3.6 | 0.016 (stands still) | 0.008 |
+| Interact walk-in 0.3–2.1 | 1.496 | 0.032 |
+| Interact carry-away 4.9–7.4 | 0.973 | 0.032 |
+| Chase Juno sprint 0.4–5 | 3.688 | 0.104 (plant slip 0.053) |
+| Chase infected lunge 0.2–7.8 | 3.366 | 0.266 (plant slip 0.19) |
+
+- Production regression re-checked after the motion2 changes: identical (0.178 / 0.122 / 0.237).
+
+## 04:00–04:25: night scene, sound fixes, Lanternfall sync
+- New benchmark `night` (Harlow street): Ansel walks with his lantern; a streetlamp buzzes (1.9–2.5 s), sputters and dies (5.42 s); a fire barrel flickers (flame + hot core + smoke particles, flickering point light). In this scene the moon key is 40%, so practical lights carry it and the lamp's death reads as a warm-to-cold change.
+- Interact: camera B moved across the box; chase camera A capped at x 0.6 (it drove through a parked van at x 1.4–4.1).
+- Sound: the listening check (earshot) heard v1 asphalt footsteps as keyboard clicks and drum hits (no match). Footsteps now come from a 36-variant bank rendered with the local earshot synthesizer (procedural, no samples): concrete and metal now match "footsteps" strongly (#1–2 of 322 descriptions). Synth fallback kept.
+- Rain and thunder bank (earshot procedural) + `foley.storm()`; bench_mix takes a storm argument.
+- Mixes: soft-knee limiter plus a 4x oversampled true-peak guard. All benchmark mixes are now about −16.6 LUFS with true peak ≤ −1.5 dBTP (night was +0.5 dBTP).
+- Streetlamp buzz synthesized from the same flicker curve as the picture, with a pop on death.
+- Lanternfall: fx 1.0 → fx 2.0 (identical output: mean diff 0.08–0.16 / 255 on 3 stills of ep01). The fx 1.0 copy is in the presprint backup.

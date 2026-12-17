@@ -1,0 +1,12 @@
+config_version=5
+
+[application]
+config/name="bench"
+run/main_scene="res://main.tscn"
+
+[display]
+window/size/viewport_width=1080
+window/size/viewport_height=1920
+
+[rendering]
+renderer/rendering_method="forward_plus"

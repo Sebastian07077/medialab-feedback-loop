@@ -1,0 +1,234 @@
+// =====================================================================
+// More benchmark scenes. Same rules as the ferry scene: fixed choreography + cameras, motion/look switch.
+//   chase     (8 s)  Juno runs down Harlow's street from a Fresh infected (acceleration, run, look-back, stumble, dust)
+//   interact  (8 s)  Osei walks to a toolbox, crouches, grabs it, lifts it with weight, carries it off (IK, contact)
+//   night     (8 s)  Ansel and his lantern on Harlow's street; a streetlamp buzzes and dies, a fire barrel flickers (dynamic light)
+//   aerial    (8 s)  crane up from the foredeck to reveal the ferry, the sea and burning Harlow (depth, water, haze)
+// Each scene: {dur, setup(), pose(t) -> sets BCAM and BSHOT, focus(t) -> Vector3 for look v2}
+// =====================================================================
+const SCENES = {};
+const EVENTS = {foot: [], impact: []};     // exported for the sound framework (window.benchEvents)
+let DUST = null;
+function dustPool() { if (!DUST) DUST = PFX.pool(WORLD.scene, {n: 500, color: 0x8c857a, opacity: .55}); return DUST; }
+function hideAll() {
+  WORLD.fx.forEach(f => f(0)); if (WORLD.reset) WORLD.reset(0);
+  Object.values(WORLD.cast).forEach(c => { c.visible = false; c.rotation.z = 0; if (c.userData.blobs) M2.hideBlobs(c); });
+  [...WORLD.fresh, ...WORLD.drift].forEach(c => { c.visible = false; if (c.userData.blobs) M2.hideBlobs(c); }); WORLD.extras.forEach(e => e.c.visible = false);
+  WORLD.ash.set(new THREE.Vector3(), -1); WORLD.amb.intensity = 0; WORLD.mega.visible = false;
+}
+function camSet(pos, look, fov, t, shake, prevT0) { const cam = BCAM; if (BENCH.motion >= 2) M2.cam(cam, {pos, look, fov, t, shake}); else { cam.position.copy(pos); cam.lookAt(look); if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); } handheld(cam, t, shake * 2); } }
+
+// ---------------- CHASE ----------------
+const CH = {jz0: 34, jz1: 6.5, t0: .35, t1: 7.6, iz0: 40.5, glance: [3.0, 3.9], stumble: 5.1};
+const junoAt = t => { const u = clamp((t - CH.t0) / (CH.t1 - CH.t0)); const q = BENCH.motion >= 2 ? M2.trap(u, .12) : u; return V(.3 + Math.sin(t * .7) * .25 * (BENCH.motion >= 2 ? 1 : 0), 0, lerp(CH.jz0, CH.jz1, q)); };
+const freshAt = t => { const u = clamp(t / 7.8); const q = BENCH.motion >= 2 ? M2.trap(u, .1) : u; return V(-.6, 0, lerp(CH.iz0, CH.jz1 + 2.6, q)); };
+SCENES.chase = {dur: 8,
+  setup() {},
+  focus: t => junoAt(t).add(V(0, 1, 0)),
+  pose(t) {
+    hideAll(); WORLD.extras.forEach((e, k) => { place(e.c, e.x, e.z, e.yaw); e.f(e.c, t, k * 1.7); });
+    WORLD.fx.forEach(f => f(t)); setTide(-.9); WORLD.ferry.setRamp(RAMP_DOWN); WORLD.ferry.f.updateMatrixWorld();
+    const j = P('juno'), f = WORLD.fresh[0], jp = junoAt(t), fp = freshAt(t);
+    place(j, jp.x, jp.z, Math.PI); place(f, fp.x, fp.z, Math.PI);
+    if (BENCH.motion >= 2) {
+      const jPath = {at: tt => junoAt(tt), t0: CH.t0, t1: CH.t1, kind: 'run'}, fPath = {at: tt => freshAt(tt), t0: 0, t1: 7.8, kind: 'lunge'};
+      M2.begin(j); M2.locomote(j, t, jPath); M2.idle2(j, t, {seed: 4, energy: clamp(1 - (t - CH.t0) * 3)});
+      M2.react(j, t, .05, 'startle', 1.2); M2.posture(j, {afraid: .6}); M2.breathe(j, t, {seed: 4, rate: .7, depth: 2});
+      const back = freshAt(t);
+      M2.gaze(j, t, [[0, jp.x, jp.z + 4, -.05], [.1, back.x, back.z, 0], [.5, jp.x, jp.z - 10, .05], [CH.glance[0], back.x, back.z, 0], [CH.glance[1], jp.x, jp.z - 10, .05]], {headMax: 1.1, chestShare: .5});
+      const st = t - CH.stumble; if (st > 0 && st < 1.2) { const k = M2.spring(st, .16, .45) - M2.spring(st - .3, .6, .7); j.userData.hips.rotation.x += .35 * k; j.userData.hips.position.y -= .12 * k; j.userData.arms.forEach(a => a.rotation.x -= .9 * k); }
+      M2.face(j, t, {seed: 4, emotion: 'afraid'}); if (t < CH.t0) M2.plantFeet(j); else M2.stepFeet(j, t, jPath); M2.blobs(j, 0, .6);
+      M2.begin(f); M2.locomote(f, t, fPath, {phase: 1.1}); f.userData.arms.forEach((a, i) => { a.rotation.x += -1.25 + .2 * Math.sin(t * 6 + i); }); f.userData.head.rotation.z = .15 + .1 * Math.sin(t * 3);
+      M2.stepFeet(f, t, fPath, {phase: 1.1}); M2.blobs(f, 0, .6);
+      const fall = [...M2.footfalls(jPath, t - 1.4, t).map(e => ({...e, at: junoAt(e.t)})), ...M2.footfalls(fPath, t - 1.4, t, {phase: 1.1}).map(e => ({...e, at: freshAt(e.t)}))];
+      dustPool().draw(fall.map(e => ({t: e.t, x: e.at.x + (e.foot ? .16 : -.16), y: 0, z: e.at.z, n: 9, spread: .5, up: .3, life: 1.4, size: .3, drift: [.25, -.4]})), t);
+    } else {
+      run(j, t, 1.1); sprintI(f, t);
+    }
+    // cameras: A low reverse-dolly ahead of Juno; B side tracking on a long lens with street parallax
+    if (t < 4) { BSHOT = 'A'; const src = tt => { const p = junoAt(tt); return {pos: V(Math.min(p.x + 1.0, .6), 1.05, p.z - 4.4), look: V(p.x - .2, 1.3, p.z + 2.2)};   /* x capped: a parked van spans x 1.4-4.1 at z 22-26 */ };
+      const s = BENCH.motion >= 2 ? {pos: M2.lowpass(tt => src(tt).pos, t, .3, 6), look: M2.lowpass(tt => src(tt).look, t, .5, 6)} : src(t);
+      camSet(s.pos, s.look, 46, t, 1.4); }
+    else { BSHOT = 'B'; const src = tt => { const p = junoAt(tt), q = freshAt(tt); return {pos: V(4.3, 1.5, p.z + .8), look: V(lerp(p.x, q.x, .1), 1.2, lerp(p.z, q.z, .1))}; };
+      const s = BENCH.motion >= 2 ? {pos: M2.lowpass(tt => src(tt).pos, t, .3, 6), look: M2.lowpass(tt => src(tt).look, t, .5, 6)} : src(t);
+      camSet(s.pos, s.look, 50, t, 1.0); }
+    if (BENCH.motion >= 2) { EVENTS.impact = [{t: .05, kind: 'startle', who: 'juno'}, {t: CH.stumble, kind: 'hit', who: 'juno'}]; const jPath = {at: tt => junoAt(tt), t0: CH.t0, t1: CH.t1, kind: 'run'}; EVENTS.foot = M2.footfalls(jPath, 0, 8).map(e => ({...e, who: 'juno'})).concat(M2.footfalls({at: tt => freshAt(tt), t0: 0, t1: 7.8, kind: 'lunge'}, 0, 8, {phase: 1.1}).map(e => ({...e, who: 'fresh'}))); }
+  }};
+
+// ---------------- INTERACT ----------------
+const IA = {o0: [-2.6, 13.2], o1: [-.6, 12.2], box: [0.05, 12.0], walk: [.3, 2.1], crouch: [2.2, 2.9], grab: 2.95, lift: [3.15, 4.0], turn: [4.1, 4.9], away: [4.9, 7.4], o2: [-1.2, 9.6]};
+SCENES.interact = {dur: 8,
+  setup() { const tb = typeof PROPS !== 'undefined' ? PROPS.toolbox() : (() => { const g = new THREE.Group(); box(.55, .25, .25, 0xb8302a, 0, .125, 0, g); return g; })(); tb.scale.setScalar(1.25); WORLD.scene.add(tb); WORLD.tbox = tb; },
+  focus: t => P('kip').position.clone().add(V(0, 1, 0)),
+  pose(t) {
+    hideAll(); WORLD.fx.forEach(f => f(t)); setTide(-.9); WORLD.ferry.setRamp(-1.35); WORLD.ferry.f.updateMatrixWorld(); WORLD.deckLamp.intensity = WORLD.deckLamp.userData.k ?? 22;
+    const o = P('kip'), u = o.userData, v2 = BENCH.motion >= 2;
+    const ease2 = v2 ? M2.easeWalk : (x => x);
+    const pAt = tt => { if (tt < IA.away[0]) { const q = ease2(clamp((tt - IA.walk[0]) / (IA.walk[1] - IA.walk[0]))); return fastDeck(lerp(IA.o0[0], IA.o1[0], q), lerp(IA.o0[1], IA.o1[1], q)); }
+      const q = ease2(clamp((tt - IA.away[0]) / (IA.away[1] - IA.away[0]))); return fastDeck(lerp(IA.o1[0], IA.o2[0], q), lerp(IA.o1[1], IA.o2[1], q)); };
+    const pos = pAt(t); placeAt(o, pos, 0);
+    const y0 = face(IA.o1[0] - IA.o0[0], IA.o1[1] - IA.o0[1]), y1 = face(IA.box[0] - IA.o1[0], IA.box[1] - IA.o1[1]) , y2 = face(IA.o2[0] - IA.o1[0], IA.o2[1] - IA.o1[1]);
+    const boxRest = deckPt(IA.box[0], IA.box[1]), tb = WORLD.tbox; let held = false;
+    if (v2) {
+      M2.begin(o);
+      const p1 = {at: pAt, t0: IA.walk[0], t1: IA.walk[1], kind: 'walk'}, p2 = {at: pAt, t0: IA.away[0], t1: IA.away[1], kind: 'walk'};
+      const lo = t < IA.away[0] - .2 ? M2.locomote(o, t, p1, {face: false}) : M2.locomote(o, t, p2, {face: false});
+      o.rotation.y = y0 + M2.wrap(y1 - y0) * M2.spring(t - (IA.walk[1] - .3), .5, .75) + M2.wrap(y2 - y1) * M2.spring(t - IA.turn[0], .7, .75);
+      M2.idle2(o, t, {seed: 3, energy: (1 - lo.on) * .6});
+      // crouch: hips drop, knees bend, chest folds over the box; the lift pushes back up with effort (slower, overshoot-free)
+      const cr = M2.spring(t - IA.crouch[0], .5, .8) * (1 - M2.spring(t - IA.lift[0], .75, .95));
+      u.hips.position.y -= .17 * cr; u.hips.rotation.x += .4 * cr; u.legs.forEach(l => l.rotation.x -= 1.0 * cr); u.knees.forEach(k => k.rotation.x += 1.55 * cr); if (u.chest) u.chest.rotation.x += .75 * cr; u.head.rotation.x += .25 * cr;
+      held = t >= IA.grab;
+      const carry = held ? M2.spring(t - IA.lift[0], .75, .95) : 0;
+      if (u.chest) { u.chest.rotation.z += -.12 * carry; u.chest.rotation.x -= .05 * carry; } u.hips.rotation.z += .05 * carry;       // weight pulls the body sideways; he leans away from it
+      M2.posture(o, {confident: .5}); M2.breathe(o, t, {seed: 3, rate: .3 + .25 * carry, depth: 1 + carry});
+      M2.gaze(o, t, [[0, boxRest.x, boxRest.z, .25], [IA.turn[0] - .15, pAt(8).x, pAt(8).z, 0]], {headMax: 1});
+      M2.face(o, t, {seed: 3, emotion: 'neutral', squint: .3 * cr});
+      // hand IK: reach for the handle during the crouch, then the box hangs from the hand
+      const reachW = M2.spring(t - IA.crouch[0] - .15, .45, .8);
+      M2.stepFeet(o, t, {at: pAt, t0: IA.walk[0], t1: IA.away[1], kind: 'walk'}, {maxDrop: .3, turns: [[IA.walk[1] + .05, IA.walk[1] + .75, y0, y1], [IA.turn[0] + .1, IA.turn[1] + .1, y1, y2]]});   // one path: feet hold their world spots through the stop, crouch and turn
+      if (!held) { M2.reach(o, 1, boxRest.clone().add(V(0, .4, 0)), reachW); }
+      else { o.updateMatrixWorld(true); const hp = new THREE.Vector3(); u.elbows[1].children[1].getWorldPosition(hp); M2.reach(o, 1, hp.clone(), 0); }
+      M2.blobs(o, pos.y);
+    } else {
+      const walking = (t >= IA.walk[0] && t < IA.walk[1]) || (t >= IA.away[0] && t < IA.away[1]);
+      if (walking) gait(o, t, {kind: 'walk'}); else if (t >= IA.crouch[0] && t < IA.lift[0]) kneel(o, t, 3, 1); else idle(o, t, {seed: 3});
+      o.rotation.y = t < IA.walk[1] ? y0 : t < IA.turn[0] ? y1 : y2;
+      held = t >= IA.grab;
+      if (held) { u.arms[1].rotation.x = -.15; }
+    }
+    o.updateMatrixWorld(true);
+    if (held) { const hp = new THREE.Vector3(); u.elbows[1].children[1].getWorldPosition(hp); tb.position.copy(hp).add(V(0, -.36, 0)); tb.rotation.y = o.rotation.y + Math.PI / 2;
+      if (v2) tb.rotation.z = M2.ring(t - IA.lift[0], 1.2, .5) * .12 + M2.ring(t - IA.turn[0], 1.2, .5) * .1; }
+    else { tb.position.copy(boxRest); tb.rotation.set(0, .4, 0); }
+    if (v2) { dustPool().draw([{t: IA.lift[0] - .05, x: boxRest.x, y: boxRest.y, z: boxRest.z, n: 16, spread: .55, up: .25, life: 1.5, size: .22}], t);
+      EVENTS.impact = [{t: IA.grab, kind: 'grab', who: 'kip'}, {t: IA.lift[0] + .05, kind: 'lift', who: 'kip'}]; EVENTS.foot = [...M2.footfalls({at: pAt, t0: IA.walk[0], t1: IA.walk[1], kind: 'walk'}, 0, IA.away[0] - .2), ...M2.footfalls({at: pAt, t0: IA.away[0], t1: IA.away[1], kind: 'walk'}, IA.away[0] - .2, 8)].map(e => ({...e, who: 'kip'})); }
+    // cameras: A wide three-quarter; B low close on the hands and the box; C follow as he carries it away
+    const O = pos;
+    if (t < 2.4) { BSHOT = 'A'; const c = deckPt(1.6, 15.8); camSet(V(c.x, c.y + 1.6, c.z), V(O.x, O.y + 1.0, O.z), 44, t, .6); }
+    else if (t < 4.6) { BSHOT = 'B'; const kp = pAt(2.2), dx = boxRest.x - kp.x, dz = boxRest.z - kp.z, dl = Math.hypot(dx, dz), fx = dx / dl, fz = dz / dl; const c = V(boxRest.x + fx * 3.6 + fz * 1.6, boxRest.y + 1.35, boxRest.z + fz * 3.6 - fx * 1.6); camSet(c, V((boxRest.x + kp.x) / 2, boxRest.y + .85, (boxRest.z + kp.z) / 2), 42, t, .5);   /* across the box: face, hands and box in one frame */ }
+    else { BSHOT = 'C'; const src = tt => { const p = pAt(Math.max(4.6, tt)); return V(p.x, p.y + 1.1, p.z); }; const look = v2 ? M2.lowpass(src, t, .5, 6) : src(t); const c = deckPt(2.6, 11.6); camSet(V(c.x, c.y + 1.7, c.z), look, 44, t, .6); }
+  }};
+
+// ---------------- AERIAL ----------------
+SCENES.aerial = {dur: 8,
+  setup() {},
+  focus: t => deckPt(0, 10).add(V(0, 1, 0)),
+  pose(t) {
+    hideAll(); WORLD.fx.forEach(f => f(t)); setTide(-.9); WORLD.ferry.setRamp(-1.35); WORLD.ferry.f.updateMatrixWorld(); WORLD.deckLamp.intensity = WORLD.deckLamp.userData.k ?? 22;
+    const k = placeAt(P('kip'), deckPt(-.25, 11.75), face(1.2, -1.2)), a = placeAt(P('ansel'), deckPt(.95, 10.55), face(-1.2, 1.2));
+    if (BENCH.motion >= 2) { [[k, 2], [a, 9]].forEach(([c, s]) => { M2.begin(c); M2.idle2(c, t, {seed: s}); M2.breathe(c, t, {seed: s}); M2.face(c, t, {seed: s}); M2.ground(c, c.position.y); M2.blobs(c, c.position.y); }); }
+    else { idle(k, t, {seed: 2}); idle(a, t, {seed: 9, energy: .15}); }
+    a.userData.lantern.pl.intensity = 6;
+    BSHOT = 'A'; const u = clamp(t / 8), q = BENCH.motion >= 2 ? M2.trap(u, .35) : u;
+    const ang = lerp(.95, 1.45, q), rad = lerp(4.2, 32, q), hgt = lerp(1.7, 26, BENCH.motion >= 2 ? q * q * (3 - 2 * q) : q), c0 = deckPt(.3, 11);
+    const pos = V(c0.x + Math.sin(ang) * rad, c0.y + hgt, c0.z + Math.cos(ang) * rad);
+    const look = V(lerp(c0.x, 0, q), lerp(c0.y + 1.2, FERRY.y + 2, q), lerp(c0.z, FERRY.z + 14, q));
+    camSet(pos, look, lerp(46, 40, q), t, .4);
+  }};
+
+// ---------------- NIGHT (dynamic lighting) ----------------
+// Ansel walks down Harlow's street with his lantern. A streetlamp buzzes, sputters and dies at 5.4 s; a fire barrel
+// flickers on the far side. After the lamp dies his own lantern is the key light. Same choreography for both engines.
+const NT = {z0: 20.5, z1: 15.4, x: .35, walk: [.3, 4.7], buzz: [1.9, 2.5], die: [4.85, 5.42], lamp: [1.25, 14.6], barrel: [-1.3, 18.6], lookUp: 5.0, lookCam: 6.7};
+const nHash = x => { const s = Math.sin(x * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+const nNoise = x => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return lerp(nHash(i), nHash(i + 1), u); };
+function lampK(t) {           // 0..1.25 streetlamp output: steady, a buzz-flicker, then a sputter, a last surge and dark
+  if (t >= NT.die[1]) return 0;
+  if (t >= NT.die[0]) { const q = (t - NT.die[0]) / (NT.die[1] - NT.die[0]); return q > .82 ? 1.25 : (nHash(Math.floor(t * 26)) > .45 + .4 * q ? .9 : .05); }
+  if (t >= NT.buzz[0] && t < NT.buzz[1]) return nHash(Math.floor(t * 22) + 7) > .3 ? 1 : .12;
+  return 1 - .04 * nNoise(t * 9);
+}
+const nightAt = t => { const u = clamp((t - NT.walk[0]) / (NT.walk[1] - NT.walk[0])); const q = BENCH.motion >= 2 ? M2.trap(u, .3) : u; return V(NT.x, 0, lerp(NT.z0, NT.z1, q)); };
+SCENES.night = {dur: 8,
+  setup() {
+    const s = WORLD.scene, N = WORLD.night = {};
+    if (typeof PROPS !== 'undefined') { N.lamp = PROPS.lampPost(3.4, 0xffc888, 16); N.drum = PROPS.drum(); }
+    else { N.lamp = new THREE.Group(); const pole = new THREE.Mesh(new THREE.CylinderGeometry(.06, .07, 3.4, 6), new THREE.MeshStandardMaterial({color: 0x2a2a30})); pole.position.y = 1.7; N.lamp.add(pole);
+      const hd = new THREE.Mesh(new THREE.BoxGeometry(.42, .16, .42), new THREE.MeshStandardMaterial({color: 0xfff0d0, emissive: 0xffc888, emissiveIntensity: 2.4})); hd.position.y = 3.4; N.lamp.add(hd);
+      const l = new THREE.PointLight(0xffc888, 16, 11, 1.6); l.position.y = 3.2; N.lamp.add(l); N.lamp.userData.light = l;
+      N.drum = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .9, 12), new THREE.MeshStandardMaterial({color: 0x3a3e44})); N.drum.position.y = .45; const d = new THREE.Group(); d.add(N.drum); N.drum = d; }
+    N.lamp.position.set(NT.lamp[0], 0, NT.lamp[1]); s.add(N.lamp); N.lampL = N.lamp.userData.light;
+    N.lampHead = []; N.lamp.traverse(o => { if (o.isMesh && o.material.emissiveIntensity > 1) { o.material = o.material.clone(); N.lampHead.push(o); } });
+    N.drum.position.set(NT.barrel[0], 0, NT.barrel[1]); s.add(N.drum);
+    N.fire = new THREE.PointLight(0xff7a2a, 5, 9, 1.8); N.fire.position.set(NT.barrel[0], 1.35, NT.barrel[1]); s.add(N.fire);
+    if (typeof PFX !== 'undefined') { N.flame = PFX.pool(s, {n: 900, color: 0xff7424, opacity: .9, additive: true}); N.core = PFX.pool(s, {n: 500, color: 0xffd27a, opacity: .9, additive: true}); N.smoke = PFX.pool(s, {n: 260, color: 0x2c2c30, opacity: .35}); }
+    const key = s.userData.fxKey; if (key) key.intensity *= .4;   // practicals (lamp, fire, lantern) carry this scene; the moon only separates shapes
+  },
+  focus: t => nightAt(t).add(V(0, 1, 0)),
+  pose(t) {
+    hideAll(); WORLD.fx.forEach(f => f(t)); setTide(-.9); WORLD.ferry.setRamp(RAMP_DOWN); WORLD.ferry.f.updateMatrixWorld();
+    const N = WORLD.night, a = P('ansel'), au = a.userData, ap = nightAt(t), v2 = BENCH.motion >= 2;
+    place(a, ap.x, ap.z, Math.PI);
+    // lights: streetlamp (light + emissive head), fire barrel flicker
+    const lk = lampK(t); N.lampL.intensity = 30 * lk; N.lampL.distance = 15; N.lampHead.forEach(m => m.material.emissiveIntensity = 2.4 * lk + .02);
+    N.fire.intensity = 9 * (.78 + .3 * nNoise(t * 7.3) + .12 * nNoise(t * 23.1));
+    au.lantern.pl.intensity = (BENCH.look >= 2 ? 4.2 : 6) * (1 + .07 * Math.sin(t * 13) * Math.sin(t * 7.1));
+    const walking = t >= NT.walk[0] && t < NT.walk[1];
+    if (v2) {
+      const path = {at: nightAt, t0: NT.walk[0], t1: NT.walk[1], kind: 'walk'};
+      M2.begin(a); const lo = M2.locomote(a, t, path, {face: false}); M2.idle2(a, t, {seed: 9, energy: (1 - lo.on) * .5});
+      M2.posture(a, {confident: .7}); M2.breathe(a, t, {seed: 9, rate: .25});
+      const L = V(NT.lamp[0], 3.4, NT.lamp[1]), C = BCAM.position;
+      M2.gaze(a, t, [[0, ap.x, ap.z - 6, 0], [1.95, L.x, L.z, .35], [2.7, ap.x, ap.z - 6, 0], [NT.lookUp, L.x, L.z, .5], [NT.lookCam, C.x, C.z, .02]], {headMax: 1.0, chestShare: .25});
+      M2.face(a, t, {seed: 9, emotion: t > NT.lookCam ? 'sly' : 'neutral'});
+      // the lantern hangs plumb from the hand and swings with the gait, settling after the stop
+      const lan = au.lantern.f.parent; a.updateMatrixWorld(true); const q = new THREE.Quaternion(); lan.parent.getWorldQuaternion(q); const e = new THREE.Euler().setFromQuaternion(q, 'YXZ');
+      lan.rotation.set(-e.x + .14 * lo.on * Math.sin(M2.phaseAt(path, t, M2.KIND.walk)) + M2.ring(t - NT.walk[1], 1.3, .7) * .22, 0, -e.z + .05 * Math.sin(t * 2.3));
+      M2.stepFeet(a, t, path); M2.blobs(a, 0, .6);
+      if (N.flame) { const ev = [], sm = [], co = []; for (let k = Math.floor((t - 1.1) / .04); k * .04 <= t; k++) { const tk = k * .04; ev.push({t: tk, x: NT.barrel[0] + (nHash(k) - .5) * .3, y: .9, z: NT.barrel[1] + (nHash(k + 3) - .5) * .3, n: 14, spread: .2, up: .95, life: .6, size: .42, drift: [.12, 0]}); co.push({t: tk, x: NT.barrel[0], y: .88, z: NT.barrel[1], n: 9, spread: .15, up: .45, life: .35, size: .34}); if (k % 5 === 0) sm.push({t: tk, x: NT.barrel[0], y: 1.4, z: NT.barrel[1], n: 3, spread: .2, up: .6, life: 2.2, size: .6, drift: [.35, -.1]}); }
+        N.flame.draw(ev, t); N.core.draw(co, t); N.smoke.draw(sm, t); }
+    } else {
+      if (walking) strangerWalk(a, t); else idle(a, t, {seed: 9, energy: 0});
+      if (t > NT.lookUp) au.head.rotation.x = -.35;
+    }
+    EVENTS.foot = v2 ? M2.footfalls({at: nightAt, t0: NT.walk[0], t1: NT.walk[1], kind: 'walk'}, 0, 8).map(e => ({...e, who: 'ansel'})) : [];
+    EVENTS.impact = [{t: NT.die[1] - .02, kind: 'lantern', who: 'ansel'}];
+    // cameras: A low wide down the street, the lamp overhead and the barrel across; B his face as the lamp dies
+    if (t < 4.6) { BSHOT = 'A'; const c = V(.05, 1.05, 10.0 - .25 * t); const src = tt => nightAt(tt).add(V(0, 1.35, 0)); camSet(c, v2 ? M2.lowpass(src, t, .6, 6) : src(t), 40, t, .5); }
+    else { BSHOT = 'B'; const q = clamp((t - 4.6) / 3.4); const c = ap.clone().add(V(-.85, 1.45, -3.9 + .6 * q)); camSet(c, ap.clone().add(V(0, 1.45, 0)), 38, t, .35); }
+  }};
+
+window.benchEvents = () => JSON.stringify(EVENTS);
+// events with screen-space pan and camera distance, for the sound framework (foley.place_events)
+window.benchEventsFull = () => {
+  const sc = BENCH.scene, dur = sc === 'ferry' ? 10 : 8, poseAt = t => sc === 'ferry' ? benchPose(t) : SCENES[sc].pose(t);
+  poseAt(dur * .5); const evs = [...EVENTS.foot.map(e => ({...e, kind: 'foot'})), ...EVENTS.impact.map(e => ({...e}))];
+  const who = e => e.who === 'fresh' ? WORLD.fresh[0] : P(e.who || (sc === 'chase' ? 'juno' : 'kip'));
+  const surface = (sc === 'chase' || sc === 'night') ? 'asphalt' : 'steel', cuts = [];
+  let prev = null; for (let t = 0; t < dur; t += 1 / 30) { poseAt(t); if (prev && BSHOT !== prev) cuts.push(+t.toFixed(3)); prev = BSHOT; }
+  const out = evs.map(e => { poseAt(e.t); const c = who(e), p = c.position.clone().add(V(0, .3, 0)), d = p.distanceTo(BCAM.position); p.project(BCAM);
+    return {...e, t: +e.t.toFixed(3), surface, pan: +clamp(p.x, -1, 1).toFixed(2), dist: +clamp((d - 2) / 16).toFixed(2), onscreen: Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1}; });
+  return JSON.stringify({scene: sc, dur, cuts, events: out});
+};
+// objective motion metrics (scorecard): foot skate while planted, joint activity (rigidity), worst per-frame snap
+window.benchMotionMetrics = (who = 'kip', t0 = 0, t1 = 10, fps = 60) => {
+  const sc = BENCH.scene, poseAt = t => sc === 'ferry' ? benchPose(t) : SCENES[sc].pose(t), ch = () => who === 'fresh' ? WORLD.fresh[0] : P(who);
+  const J = c => { const u = c.userData; return [u.hips, u.chest, u.head, ...u.legs, ...u.arms, ...(u.knees || []), ...(u.elbows || [])].filter(Boolean); };
+  const b = new THREE.Box3(), cv = new THREE.Vector3(); const SP = [], SL = []; let prevFt = null, prevShoe = null, prevRot = null, skate = 0, stanceT = 0, act = 0, snap = 0, faceAct = 0, prevFace = null;
+  for (let t = t0; t <= t1; t += 1 / fps) {
+    poseAt(t); const c = ch(); if (!c.visible) { prevShoe = prevRot = null; continue; } c.updateMatrixWorld(true);
+    const shoes = c.userData.knees.map(j => { b.setFromObject(j.children[j.children.length - 1]); b.getCenter(cv); return {x: cv.x, z: cv.z, y: b.min.y}; });
+    const rot = J(c).flatMap(j => [j.rotation.x, j.rotation.y, j.rotation.z]).concat([c.rotation.y]);
+    const fc = [c.userData.mouth.scale.y, ...(c.userData.lids || []).map(l => l.scale.y), ...c.userData.eyes.map(e => e.position.x * 20 + e.scale.y)];
+    if (prevShoe) { const lo = shoes[0].y < shoes[1].y ? 0 : 1, pl = shoes[lo], pp = prevShoe[lo];
+      const g = Math.min(shoes[0].y, shoes[1].y); [0, 1].forEach(f => { if (shoes[f].y - g < .012 && prevShoe[f].y - g < .02) { const sp = Math.hypot(shoes[f].x - prevShoe[f].x, shoes[f].z - prevShoe[f].z) * fps; skate += sp / fps; stanceT += 1 / fps; SP.push(sp); } });
+      const d = rot.map((r, i) => Math.abs(r - prevRot[i])); const s = d.reduce((a, x) => a + x, 0); act += s; snap = Math.max(snap, Math.max(...d.slice(0, -1)));
+      faceAct += fc.reduce((a, x, i) => a + Math.abs(x - prevFace[i]), 0);
+      const ft = c.userData._ft; if (ft && prevFt) [0, 1].forEach(f => { if (ft[f].distanceTo(prevFt[f]) < 1e-4) SL.push(Math.hypot(shoes[f].x - prevShoe[f].x, shoes[f].z - prevShoe[f].z) * fps); }); }
+    prevFt = c.userData._ft ? c.userData._ft.map(v => v.clone()) : null;
+    prevShoe = shoes; prevRot = rot; prevFace = fc;
+  }
+  const T = t1 - t0;
+  SP.sort((a, b) => a - b); const pct = q => SP.length ? +SP[Math.floor(q * (SP.length - 1))].toFixed(3) : 0;
+  return JSON.stringify({who, skate_median_m_s: pct(.5), skate_p75_m_s: pct(.75), skate_m_per_s_planted: +(skate / Math.max(stanceT, 1e-6)).toFixed(3), plant_slip_median_m_s: SL.length ? +SL.sort((a, b) => a - b)[SL.length >> 1].toFixed(3) : null, plant_slip_p90_m_s: SL.length ? +SL[Math.floor(.9 * (SL.length - 1))].toFixed(3) : null, joint_activity_rad_per_s: +(act / T).toFixed(2), worst_frame_snap_rad: +snap.toFixed(3), face_activity_per_s: +(faceAct / T).toFixed(2)});
+};
+window.benchFootTrace = (who, t0, t1, fps = 30) => { const out = []; const b = new THREE.Box3(), cv = new THREE.Vector3();
+  for (let t = t0; t <= t1; t += 1 / fps) { benchPose(t); const c = P(who); c.updateMatrixWorld(true);
+    const s = c.userData.knees.map(j => { b.setFromObject(j.children[j.children.length - 1]); b.getCenter(cv); return [+cv.x.toFixed(3), +b.min.y.toFixed(3), +cv.z.toFixed(3)]; });
+    out.push([+t.toFixed(2), +c.position.z.toFixed(3), s[0], s[1], +c.userData.legs[0].rotation.x.toFixed(2)]); } return JSON.stringify(out); };
+window.benchFootTrace2 = (who, t0, t1, fps = 15) => { const out = []; const b = new THREE.Box3(), cv = new THREE.Vector3();
+  for (let t = t0; t <= t1; t += 1 / fps) { benchPose(t); const c = P(who); c.updateMatrixWorld(true); const u = c.userData;
+    const s = u.knees.map(j => { b.setFromObject(j.children[j.children.length - 1]); b.getCenter(cv); return [+cv.x.toFixed(2), +b.min.y.toFixed(2), +cv.z.toFixed(2)]; });
+    out.push([+t.toFixed(2), s[0], u._ft ? u._ft[0].toArray().map(v => +v.toFixed(2)) : null, s[1], u._ft ? u._ft[1].toArray().map(v => +v.toFixed(2)) : null]); } return JSON.stringify(out); };
+window.benchEval = src => (new Function("E", "return (" + src + ")(E)"))({P, WORLD, SCENES, M2, benchPose, THREE, BCAM});

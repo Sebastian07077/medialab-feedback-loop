@@ -1,0 +1,44 @@
+// =====================================================================
+// WEATHER v1 (2026-12-17): reusable, stateless weather. Every drop is a pure function of (seed, t), so any
+// frame renders identically and the system follows the camera without popping.
+//   const W = WEATHER.rain(scene, {n, area, speed, wind:[x,z], len, color, ground: y => floorY})
+//   W.update(t, cam)          streaks around the camera + splash rings where drops land
+//   WEATHER.lightning(t, times) -> 0..1 flash envelope (double flicker), for a sky light and exposure kick
+//   WEATHER.gust(t, seed)     -> 0..1 slow wind strength (drive cloth, lanterns, rain slant, sound)
+// Pair with FX.render({wet: 0..1}) for darkened, glossy surfaces.
+// =====================================================================
+const WEATHER = (() => {
+  const h = n => { const s = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return s - Math.floor(s); };
+  function rain(scene, o = {}) {
+    const N = o.n || 2600, A = o.area || 14, H = o.height || 9, sp = o.speed || 11, len = o.len || .45, wind = o.wind || [1.2, -.4];
+    const pos = new Float32Array(N * 6), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.LineBasicMaterial({color: o.color ?? 0xa8b8cc, transparent: true, opacity: o.opacity ?? .38, depthWrite: false, fog: true});
+    const lines = new THREE.LineSegments(geo, mat); lines.frustumCulled = false; lines.renderOrder = 7; lines.userData.noFx = true; scene.add(lines);
+    const M = Math.floor(N / 6), sp2 = new Float32Array(M * 3), al = new Float32Array(M), sg = new THREE.BufferGeometry();
+    sg.setAttribute('position', new THREE.BufferAttribute(sp2, 3)); sg.setAttribute('alpha', new THREE.BufferAttribute(al, 1));
+    const smat = new THREE.ShaderMaterial({transparent: true, depthWrite: false, uniforms: {col: {value: new THREE.Color(0xc8d4e4)}},
+      vertexShader: 'attribute float alpha; varying float vA; void main(){ vA = alpha; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = 90.0 / max(.5, -mv.z) * (1.0 + 2.0 * (1.0 - alpha)); gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'uniform vec3 col; varying float vA; void main(){ vec2 q = gl_PointCoord - .5; float r = length(q); float ring = smoothstep(.5, .38, r) * smoothstep(.18, .32, r); if (ring * vA < .01) discard; gl_FragColor = vec4(col, ring * vA * .7); }'});
+    const splash = new THREE.Points(sg, smat); splash.frustumCulled = false; splash.renderOrder = 7; splash.userData.noFx = true; scene.add(splash);
+    const ground = o.ground || (() => 0);
+    return {lines, splash, set visible(v) { lines.visible = splash.visible = v; }, update(t, cam, k = 1) {
+      const cx = Math.floor(cam.position.x / A) * A, cz = Math.floor(cam.position.z / A) * A, n = Math.floor(N * clamp(k)); let s = 0;
+      for (let i = 0; i < N; i++) {
+        // each drop lives in a tiled 3x3 block of cells around the camera, so the curtain moves with the shot
+        const gx = (i % 3) - 1, gz = (Math.floor(i / 3) % 3) - 1, x0 = cx + gx * A + h(i) * A, z0 = cz + gz * A + h(i + .5) * A, gy = ground(x0, z0);
+        const ph = (t * sp / H + h(i + .25)) % 1, y = gy + H * (1 - ph), wx = wind[0] * (1 - ph) * .8, wz = wind[1] * (1 - ph) * .8;
+        const j = i * 6;
+        if (i >= n) { pos.fill(0, j, j + 6); continue; }
+        pos[j] = x0 + wx; pos[j + 1] = y; pos[j + 2] = z0 + wz;
+        pos[j + 3] = x0 + wx - wind[0] * len / sp * 2; pos[j + 4] = y + len; pos[j + 5] = z0 + wz - wind[1] * len / sp * 2;
+        if (i % 6 === 0 && s < M) { sp2[s * 3] = x0 + wind[0] * .8; sp2[s * 3 + 1] = gy + .02; sp2[s * 3 + 2] = z0 + wind[1] * .8;
+          const since = ph * H / sp; al[s] = since < .16 ? (1 - since / .16) : 0; s++; }       // ring right after the drop lands (ph wraps at impact)
+      }
+      geo.attributes.position.needsUpdate = true; sg.attributes.position.needsUpdate = sg.attributes.alpha.needsUpdate = true;
+    }};
+  }
+  function lightning(t, times = []) { let a = 0; for (const s of times) { const x = t - s; if (x < 0 || x > .7) continue;
+    a = Math.max(a, Math.exp(-x / .06) + .6 * Math.exp(-Math.max(0, x - .14) / .08) * (x > .14 ? 1 : 0) + .25 * Math.exp(-Math.max(0, x - .3) / .2) * (x > .3 ? 1 : 0)); } return clamp(a); }
+  const gust = (t, seed = 0) => clamp(.5 + .3 * Math.sin(t * .37 + seed) + .2 * Math.sin(t * 1.13 + seed * 2) * Math.sin(t * .21));
+  return {rain, lightning, gust};
+})();
