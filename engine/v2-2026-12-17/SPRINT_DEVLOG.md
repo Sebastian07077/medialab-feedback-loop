@@ -76,3 +76,4 @@ Measured skate, median m/s of grounded feet (v1 baseline → v2 now):
 ## 4:55 AM: sprint style (run gait)
 - Run only: chest pitches forward an extra .14 rad, the forward-swinging hand pumps up and across the body, and the head cancels the extra pitch and most of the bob nod, so the eyes stay level.
 - Visible mostly from side angles (chase camera B). Metrics unchanged (Juno skate .083, snap .646, jolts 239). Day 2 regression 0.176 / 0.119 / 0.234.
+- 5:15 AM: chase after/side-by-side and showcase re-rendered on v2.3 (v2.2 copies in craft/engine/bench/v2.2/).
