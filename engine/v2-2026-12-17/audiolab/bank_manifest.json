@@ -1,0 +1,300 @@
+[
+ {
+  "name": "diner",
+  "kind": "amb",
+  "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/amb/diner.wav",
+  "p_real": 0.678,
+  "takes": [
+   0.68,
+   0.63,
+   0.6
+  ]
+ },
+ {
+  "name": "car",
+  "kind": "amb",
+  "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/amb/car.wav",
+  "p_real": 0.963,
+  "takes": [
+   0.96,
+   0.96,
+   0.96
+  ]
+ },
+ {
+  "name": "forest_night",
+  "kind": "amb",
+  "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/amb/forest_night.wav",
+  "p_real": 0.939,
+  "takes": [
+   0.92,
+   0.94,
+   0.94
+  ]
+ },
+ {
+  "name": "rain_street",
+  "kind": "amb",
+  "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/amb/rain_street.wav",
+  "p_real": 0.952,
+  "takes": [
+   0.95,
+   0.95,
+   0.93
+  ]
+ },
+ {
+  "name": "office",
+  "kind": "amb",
+  "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/amb/office.wav",
+  "p_real": 0.866,
+  "takes": [
+   0.87,
+   0.86,
+   0.85
+  ]
+ },
+ {
+  "name": "harbor",
+  "kind": "amb",
+  "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/amb/harbor.wav",
+  "p_real": 0.76,
+  "takes": [
+   0.76,
+   0.74,
+   0.75
+  ]
+ },
+ {
+  "name": "apartment",
+  "kind": "amb",
+  "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/amb/apartment.wav",
+  "p_real": 0.628,
+  "takes": [
+   0.62,
+   0.63,
+   0.61
+  ]
+ },
+ {
+  "name": "basement",
+  "kind": "amb",
+  "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/amb/basement.wav",
+  "p_real": 0.533,
+  "takes": [
+   0.46,
+   0.43,
+   0.53
+  ]
+ },
+ {
+  "name": "corridor",
+  "kind": "amb",
+  "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/amb/corridor.wav",
+  "p_real": 0.867,
+  "takes": [
+   0.82,
+   0.84,
+   0.87
+  ]
+ },
+ {
+  "name": "park",
+  "kind": "amb",
+  "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/amb/park.wav",
+  "p_real": 0.66,
+  "takes": [
+   0.63,
+   0.66,
+   0.64
+  ]
+ },
+ {
+  "name": "storm_room",
+  "kind": "amb",
+  "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/amb/storm_room.wav",
+  "p_real": 0.529,
+  "takes": [
+   0.4,
+   0.51,
+   0.53
+  ]
+ },
+ {
+  "name": "wind_field",
+  "kind": "amb",
+  "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/amb/wind_field.wav",
+  "p_real": 0.706,
+  "takes": [
+   0.66,
+   0.68,
+   0.71
+  ]
+ },
+ {
+  "name": "door_close",
+  "kind": "sfx",
+  "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/sfx/door_close.wav",
+  "p_real": 0.936,
+  "takes": [
+   0.89,
+   0.76,
+   0.94
+  ]
+ },
+ {
+  "name": "door_open",
+  "kind": "sfx",
+  "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/sfx/door_open.wav",
+  "p_real": 0.957,
+  "takes": [
+   0.96,
+   0.93,
+   0.95
+  ]
+ },
+ {
+  "name": "knock",
+  "kind": "sfx",
+  "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/sfx/knock.wav",
+  "p_real": 0.989,
+  "takes": [
+   0.98,
+   0.99,
+   0.99
+  ]
+ },
+ {
+  "name": "footsteps_wood",
+  "kind": "sfx",
+  "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/sfx/footsteps_wood.wav",
+  "p_real": 0.968,
+  "takes": [
+   0.96,
+   0.97,
+   0.96
+  ]
+ },
+ {
+  "name": "footsteps_concrete",
+  "kind": "sfx",
+  "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/sfx/footsteps_concrete.wav",
+  "p_real": 0.981,
+  "takes": [
+   0.98,
+   0.97,
+   0.96
+  ]
+ },
+ {
+  "name": "phone_buzz",
+  "kind": "sfx",
+  "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/sfx/phone_buzz.wav",
+  "p_real": 0.907,
+  "takes": [
+   0.68,
+   0.91,
+   0.87
+  ]
+ },
+ {
+  "name": "glass_clink",
+  "kind": "sfx",
+  "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/sfx/glass_clink.wav",
+  "p_real": 0.982,
+  "takes": [
+   0.97,
+   0.98,
+   0.97
+  ]
+ },
+ {
+  "name": "chair_creak",
+  "kind": "sfx",
+  "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/sfx/chair_creak.wav",
+  "p_real": 0.994,
+  "takes": [
+   0.83,
+   0.82,
+   0.99
+  ]
+ },
+ {
+  "name": "car_pass",
+  "kind": "sfx",
+  "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/sfx/car_pass.wav",
+  "p_real": 0.958,
+  "takes": [
+   0.96,
+   0.79,
+   0.95
+  ]
+ },
+ {
+  "name": "thunder",
+  "kind": "sfx",
+  "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/sfx/thunder.wav",
+  "p_real": 0.954,
+  "takes": [
+   0.1,
+   0.11,
+   0.28
+  ],
+  "note": "replaced by foley_bank thunder_crack_2 (earshot render from Dec 16, higher realness)"
+ },
+ {
+  "name": "keys",
+  "kind": "sfx",
+  "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/sfx/keys.wav",
+  "p_real": 0.981,
+  "takes": [
+   0.96,
+   0.98,
+   0.95
+  ]
+ },
+ {
+  "name": "paper",
+  "kind": "sfx",
+  "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/sfx/paper.wav",
+  "p_real": 0.966,
+  "takes": [
+   0.95,
+   0.96,
+   0.97
+  ]
+ },
+ {
+  "name": "thud",
+  "kind": "sfx",
+  "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/sfx/thud.wav",
+  "p_real": 0.968,
+  "takes": [
+   0.97,
+   0.54,
+   0.61
+  ]
+ },
+ {
+  "name": "switch",
+  "kind": "sfx",
+  "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/sfx/switch.wav",
+  "p_real": 0.991,
+  "takes": [
+   0.99,
+   0.97,
+   0.99
+  ]
+ },
+ {
+  "name": "cup",
+  "kind": "sfx",
+  "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/sfx/cup.wav",
+  "p_real": 0.777,
+  "takes": [
+   0.76,
+   0.65,
+   0.78
+  ]
+ }
+]

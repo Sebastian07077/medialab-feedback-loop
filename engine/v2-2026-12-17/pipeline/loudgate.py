@@ -80,9 +80,10 @@ def tame(y, sr, target=TARGET, max_over=MAX_OVER, tp=TP, soft=True):
         # smooth: fast attack, slow release, on a per-sample envelope
         g = np.interp(np.arange(len(y)) / sr, t, g_db)
         a, r = np.exp(-64 / (0.06 * sr)), np.exp(-64 / (0.4 * sr))   # per 64-sample block
-        env = np.empty_like(g); s = 0.0
-        for i in range(0, len(g), 64):                              # block-wise one-pole (fast enough, inaudible stepping)
-            v = g[i]; k = a if v < s else r; s = k * s + (1 - k) * v; env[i:i + 64] = s
+        idx = np.arange(0, len(g), 64); vals = np.empty(len(idx)); s = 0.0
+        for j, i in enumerate(idx):                                  # block-wise one-pole, then interpolated per sample (a stepped gain clicks)
+            v = g[i]; k = a if v < s else r; s = k * s + (1 - k) * v; vals[j] = s
+        env = np.interp(np.arange(len(g)), idx, vals)
         gain = 10 ** (env / 20)
         y = y * (gain[:, None] if y.ndim > 1 else gain)
     ceil = 10 ** (tp / 20) * .96; th = ceil * .6
