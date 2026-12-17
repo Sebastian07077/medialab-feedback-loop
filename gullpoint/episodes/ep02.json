@@ -1,0 +1,236 @@
+{
+ "id": "gullpoint_d02",
+ "series": "Gull Point",
+ "episode": 2,
+ "day": 2,
+ "title": "The Man on the Ramp",
+ "no_hook_title": true,
+ "branch": "HOLD THE RAMP (Sebastian, 2026-12-17; Day 1 had no votes in comments)",
+ "format": "Audience-run survival serial, code-drawn 3D, 60-90 s",
+ "hypothesis": "Opening on visible danger in frame 1 (a Fresh gripping Osei's boot) lowers skip rate vs Day 1's stranger walk; continuous score, stereo mix and a sub-bass ending lift completion.",
+ "voice": {
+  "kokoro": "bm_george",
+  "speed": 1.05,
+  "kokoro_cast": {
+   "kip": "am_puck",
+   "osei": "am_eric",
+   "wren": "bf_isabella",
+   "juno": "af_sarah",
+   "ansel": "am_michael"
+  },
+  "elevenlabs_voice_id": "nPczCjzI2devNBz1zQrb",
+  "cast": {
+   "kip": "TX3LPaxmHKxFdv7VOQHJ",
+   "osei": "iP95p4xoKVk53GoZ742B",
+   "juno": "cgSgspJ2msm6clMCkdW9",
+   "wren": "Xb7hH8MSUJpSbSDYk0k2",
+   "ansel": "onwK4e9ZLuTAKqWW03F9"
+  },
+  "elevenlabs_model": "eleven_multilingual_v2",
+  "cast_notes": {
+   "narrator": "Brian: deep, calm storyteller",
+   "kip": "Liam: young, quick, nervous",
+   "osei": "Chris: warm, dry humour",
+   "juno": "Jessica: bright, clipped, in control",
+   "wren": "Alice: British, commanding",
+   "ansel": "Daniel: deep, steady, older British (Bill unavailable)"
+  },
+  "el_settings": {
+   "stability": 0.22,
+   "style": 0.68,
+   "speaker_boost": true
+  }
+ },
+ "scenes": [
+  {
+   "shot": "ramp_grab",
+   "clock": 9,
+   "sfx": [
+    "grab",
+    "kick",
+    "splash"
+   ],
+   "sfx_at": {
+    "grab": 0.0,
+    "kick": 3.55,
+    "splash": 4.1
+   },
+   "parts": [
+    {
+     "who": "osei",
+     "text": "Get OFF me!"
+    },
+    {
+     "text": "They wouldn't touch the stranger."
+    },
+    {
+     "text": "But Osei? Osei, they wanted."
+    },
+    {
+     "who": "wren",
+     "text": "Ramp up! NOW!"
+    }
+   ]
+  },
+  {
+   "shot": "ramp_up",
+   "sfx": [
+    "ramp",
+    "sub"
+   ],
+   "sfx_at": {
+    "ramp": 0.0,
+    "sub": 0.2
+   },
+   "parts": [
+    {
+     "who": "osei",
+     "text": "My ankle... my ANKLE!"
+    },
+    {
+     "who": "juno",
+     "text": "Don't move it. Kip, hold him."
+    },
+    {
+     "who": "kip",
+     "text": "Holding! I'm holding!"
+    },
+    {
+     "text": "Holding the ramp cost Osei his ankle. Six days, building at half strength."
+    }
+   ]
+  },
+  {
+   "shot": "meet_ansel",
+   "sfx": [
+    "sub"
+   ],
+   "sfx_at": {
+    "sub": 0.0
+   },
+   "parts": [
+    {
+     "who": "kip",
+     "text": "So. Why didn't they touch you?"
+    },
+    {
+     "who": "ansel",
+     "text": "I don't know."
+    },
+    {
+     "who": "kip",
+     "text": "You don't KNOW?"
+    },
+    {
+     "who": "ansel",
+     "text": "I was a water engineer."
+    },
+    {
+     "who": "osei",
+     "text": "I ran Harlow's water for twelve years. I've never seen you."
+    },
+    {
+     "who": "ansel",
+     "text": "Different building."
+    }
+   ],
+   "raised": true
+  },
+  {
+   "shot": "tour",
+   "sfx": [
+    "whoosh"
+   ],
+   "parts": [
+    {
+     "text": "This is the Harlow Belle. Bunks for eight. A car deck nobody has opened since Day Zero."
+    },
+    {
+     "text": "And five empty plots... waiting to be built."
+    },
+    {
+     "who": "wren",
+     "text": "Food for a week. After that, we need more hands."
+    }
+   ],
+   "raised": true
+  },
+  {
+   "shot": "radio",
+   "sfx": [
+    "static",
+    "sub"
+   ],
+   "sfx_at": {
+    "static": 0.0,
+    "sub": 0.1
+   },
+   "parts": [
+    {
+     "who": "wren",
+     "text": "The ship's radio. Dead since the storm..."
+    },
+    {
+     "who": "juno",
+     "text": "Wren. The light's on."
+    },
+    {
+     "text": "Somewhere out there, a speaker just clicked."
+    },
+    {
+     "who": "wren",
+     "text": "This is the Harlow Belle. If you're hearing this... you're a Listener."
+    }
+   ],
+   "raised": true
+  },
+  {
+   "shot": "vote2",
+   "clock": null,
+   "sfx": [
+    "foghorn"
+   ],
+   "pad_after": 0.9,
+   "parts": [
+    {
+     "who": "wren",
+     "text": "Do I tell them where we are?"
+    },
+    {
+     "text": "Say it, and help can find us. So can everything else."
+    }
+   ],
+   "vote": {
+    "q": "THE RADIO IS LIVE|WHO ELSE IS LISTENING?",
+    "a": "SAY WHERE WE ARE",
+    "a_sub": "Help can find us. So can they.",
+    "b": "KEEP IT SECRET",
+    "b_sub": "Safe. Alone. For now.",
+    "ask": "What should Wren say?",
+    "tomorrow": "DAY 3 · THE CAR DECK"
+   },
+   "raised": true
+  }
+ ],
+ "stinger": "last 2.6 s: Ansel wipes condensation off a window; his fingertip leaves a faint amber smear. Sub hit + horn stab on the smear.",
+ "decision": {
+  "tier": "story-altering",
+  "question": "Tell the Listeners where the ship is, or keep it secret?",
+  "tiebreak": "protective option (KEEP IT SECRET): rules.json council.tie",
+  "A": {
+   "label": "Say where we are",
+   "outcome": "Arrivals can start on Day 5; risk of Callers/raiders rises."
+  },
+  "B": {
+   "label": "Keep it secret",
+   "outcome": "Safer; arrivals slower until the broadcast is opened."
+  }
+ },
+ "caption": "Day 2. The infected wouldn't touch him. Osei paid for it.\n\nThe Harlow Belle's radio is live. Every Listener is someone out there who heard it.\n\nRules, formulas and the full ledger: link in bio.\n\n#gullpoint #zombieapocalypse #animation #survival",
+ "disclosure": "AI-assisted animation · AI voices",
+ "cost": {
+  "cash_usd": 0.0,
+  "voice": "ElevenLabs (existing plan)",
+  "render": "three.js in headless Chromium"
+ }
+}

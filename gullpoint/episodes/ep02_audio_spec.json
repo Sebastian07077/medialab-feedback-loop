@@ -1,0 +1,51 @@
+{
+ "music": [
+  {
+   "name": "score_d02",
+   "prompt": "Dark cinematic survival thriller score for a short animated episode, no vocals. Opens instantly at high tension with pounding low drums and staccato strings for 10 seconds, drops to a low pulsing synth bass and uneasy cello drone, slow build with ticking percussion, a swelling string rise around 45 seconds, then sparse suspense, ending on one huge low cinematic boom hit with no fade.",
+   "seconds": 78
+  }
+ ],
+ "sfx": [
+  {
+   "name": "sfx_grab",
+   "prompt": "zombie snarl and a hand slapping onto a wet metal ramp, struggle",
+   "seconds": 1.5
+  },
+  {
+   "name": "sfx_kick",
+   "prompt": "heavy boot kick impact on a body, grunt",
+   "seconds": 0.8
+  },
+  {
+   "name": "sfx_splash",
+   "prompt": "body falling into shallow sea water, big splash",
+   "seconds": 1.5
+  },
+  {
+   "name": "sfx_ramp",
+   "prompt": "huge steel ferry ramp lifting, hydraulic groan, heavy chains clanking, metal slam at the end",
+   "seconds": 4
+  },
+  {
+   "name": "sfx_static",
+   "prompt": "old ship radio switching on, crackling static, tuning squeal, then soft hum",
+   "seconds": 3
+  },
+  {
+   "name": "sfx_waves",
+   "prompt": "night harbor ambience, gentle waves against a ship hull, distant gulls, wind",
+   "seconds": 20
+  },
+  {
+   "name": "sfx_deck",
+   "prompt": "footsteps on a steel ship deck, several people, wind",
+   "seconds": 4
+  },
+  {
+   "name": "sfx_sting",
+   "prompt": "deep sub bass boom with a reversed swell into a sharp metallic hit, horror reveal",
+   "seconds": 2.5
+  }
+ ]
+}

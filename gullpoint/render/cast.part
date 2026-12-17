@@ -1,0 +1,19 @@
+function survivor(id) {
+  const o = {
+    wren: {shirt: 0x24324f, sleeve: 0x24324f, pants: 0x2a2a30, beanie: 0x6a6f78, skin: 0xd9a982},
+    osei: {shirt: 0x3a3f46, apron: 0xd4f03a, pants: 0x3b4a6a, skin: 0x7a4a2e},
+    juno: {shirt: 0x2f8f9a, sleeve: 0x2f8f9a, pants: 0x2f8f9a, hair: 0x15151a, bun: 0x15151a, glasses: true, skin: 0xf0c8a0},
+    kip: {shirt: 0xc8343a, sleeve: 0xc8343a, pants: 0x2a2a3a, hair: 0x3a2a20, skin: 0xc98d5e},
+    ansel: {shirt: 0x5a5e66, sleeve: 0x5a5e66, pants: 0x4a4e56, hair: 0xd8d8d8, skin: 0xe6d2c0},
+  }[id];
+  const c = cubeling(o), u = c.userData;
+  if (id === 'wren') [0.28, 0.0, -0.28].forEach(y => box(.06, .06, .02, 0xc9a24a, .12, 1.15 + y, .24, u.hips));
+  if (id === 'osei') { box(.78, .14, .7, 0xf07a1a, 0, .74, 0, u.head); box(.8, .05, .82, 0xf07a1a, 0, .67, .06, u.head); box(.84, .1, .5, 0x5a4a30, 0, .72, 0, u.hips); }
+  if (id === 'juno') { box(.24, .12, .3, 0xd8343a, 0, -.15, 0, u.arms[0]); box(.08, .2, .02, 0xffffff, 0, -.15, .16, u.arms[0]); }
+  if (id === 'kip') { box(.74, .1, .66, 0x2a2a2a, 0, .6, 0, u.head); const l = box(.16, .1, .04, std(0xffffff, {map: null, emissive: 0xfff2c0, emissiveIntensity: 2}), 0, .6, .34, u.head); u.headlamp = l; box(.82, .3, .5, 0xa82a30, 0, 1.55, -.12, u.hips); }
+  if (id === 'ansel') { box(.82, .9, .5, 0x4a4e56, 0, .62, 0, u.hips); const lan = new THREE.Group(); lan.position.set(0, -.95, .05); u.arms[1].add(lan);
+    box(.22, .04, .22, 0x2a2a30, 0, .18, 0, lan); box(.22, .04, .22, 0x2a2a30, 0, -.18, 0, lan);
+    const f = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), new THREE.MeshBasicMaterial({color: 0x7ab8ff})); lan.add(f);
+    const pl = new THREE.PointLight(0x5a9aff, 3, 6); lan.add(pl); u.lantern = {f, pl}; }
+  c.userData.id = id; return c;
+}
