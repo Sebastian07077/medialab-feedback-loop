@@ -24,9 +24,23 @@ def client(cur, session=None):
         tok = env("IG_ACCESS_TOKEN")
         put_secret(cur, "ig_token", tok, now() + timedelta(days=60))
         put_secret(cur, "ig_token_source", boot_hash, None)
+        put_secret(cur, "ig_token_kind", "user", None)
         audit(cur, "setup", "token_bootstrapped", {})
     ig = Instagram(tok, session=session)
     audit(cur, "setup", "host_detected", {"log": ig.detect()})
+    if ig.base == ig.FB_BASE and get_secret(cur, "ig_token_kind") != "page":
+        # A Page token made from a long-lived user token never expires, so swap to it once.
+        try:
+            pages = ig._req("GET", "me/accounts", fields="access_token,instagram_business_account{id}")
+            for pg in pages.get("data", []):
+                if (pg.get("instagram_business_account") or {}).get("id") == ig.ig_user_id and pg.get("access_token"):
+                    ig.token = pg["access_token"]
+                    put_secret(cur, "ig_token", ig.token, None)
+                    put_secret(cur, "ig_token_kind", "page", None)
+                    audit(cur, "setup", "page_token_adopted", {"page_id": pg.get("id")})
+                    break
+        except Exception as e:
+            audit(cur, "setup", "page_token_failed", {"error": str(e)[:300]})
     return ig
 
 
@@ -335,6 +349,14 @@ def _main_with_diagnostics():
             msg = msg.replace(tok, "[REDACTED]")
         Path("reports").mkdir(exist_ok=True)
         (Path("reports") / "last_error.md").write_text(f"# Run failed {now():%Y-%m-%d %H:%M} UTC\n\n```\n{msg[-4000:]}\n```\n")
+        from .graph import GraphError
+        if isinstance(e, GraphError) and e.code == 190:
+            # Expired or revoked Instagram code: a person has to replace it, and hourly failure
+            # emails do not help. Record it, warn in the log, and end the run without failing.
+            print("::warning::Instagram access code expired or revoked: replace IG_ACCESS_TOKEN.")
+            (Path("reports") / "last_error.md").write_text(
+                f"# NEEDS NEW INSTAGRAM CODE ({now():%Y-%m-%d %H:%M} UTC)\n\n```\n{msg[-2000:]}\n```\n")
+            return
         raise
 
 
