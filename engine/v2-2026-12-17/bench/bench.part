@@ -59,7 +59,7 @@ const ansW = t => { const q = benchAnsStep(t); return fastDeck(ANS[0] - .3 * q, 
 const shotOf = t => t < 3.4 ? 'A' : t < 6.6 ? 'B' : t < 8.15 ? 'C' : 'D';
 const SHOT_T0 = {A: 0, B: 3.4, C: 6.6, D: 8.15};
 // framing v2: keep each shot's camera angle, but let M2.frame set distance, height and aim for a named shot size (no cropped heads)
-const SUBJ = (id, p) => ({id, pos: p.clone ? p.clone() : V(p.x, p.y, p.z), h: typeof M2 !== 'undefined' && M2.standH ? M2.standH(P(id)) : 2.4});
+const SUBJ = (id, p) => typeof id === 'object' ? {obj: id, pos: p.clone(), h: typeof M2 !== 'undefined' && M2.standH ? M2.standH(id) : 2.4} : ({id, pos: p.clone ? p.clone() : V(p.x, p.y, p.z), h: typeof M2 !== 'undefined' && M2.standH ? M2.standH(P(id)) : 2.4});
 // best angles: before the first frame, each refit shot is posed at its middle and M2.bestAngle turns the camera to the nearest
 // heading with a clear view of its subjects (no crate, rail or other character in the way). Stored per shot, so it never jumps.
 const SHOT_PLAN = {}, SHOT_MID = {ferry: {B: 5, C: 7.4, D: 9.1}, interact: {A: 1.2, C: 6.2}, night: {B: 6.3}}; let PLANNING = null;
@@ -67,7 +67,7 @@ function planShots() { if (BENCH._planned || !(BENCH.motion >= 2 && typeof M2 !=
   for (const [shot, tm] of Object.entries(SHOT_MID[BENCH.scene] || {})) { PLANNING = BENCH.scene + shot; if (BENCH.scene === 'ferry') benchPose(tm); else SCENES[BENCH.scene].pose(tm); }
   PLANNING = null; window.SHOT_PLAN = SHOT_PLAN; }
 const refit = (s, subs, o = {}) => { if (!(BENCH.motion >= 2 && typeof M2 !== 'undefined' && M2.frame && BENCH.framing !== false)) return s; let dir = s.look.clone().sub(s.pos); const key = BENCH.scene + BSHOT;
-  if (PLANNING === key && !SHOT_PLAN[key]) { const objs = subs.map(x => x.id && P(x.id)).filter(Boolean); if (objs.length) { const b = M2.bestAngle(WORLD.scene, objs, {...o, dir, fov: o.fov ?? s.fov}); SHOT_PLAN[key] = {yaw: +b.yawOff.toFixed(2), pitch: b.pitchOff, fovK: b.fovK, see: b.see, blocked: +b.blocked.toFixed(2), near: b.near, why: b.why}; } }
+  if (PLANNING === key && !SHOT_PLAN[key]) { const objs = subs.map(x => x.obj || (x.id && P(x.id))).filter(Boolean); if (objs.length) { const b = M2.bestAngle(WORLD.scene, objs, {...o, dir, fov: o.fov ?? s.fov}); SHOT_PLAN[key] = {yaw: +b.yawOff.toFixed(2), pitch: b.pitchOff, fovK: b.fovK, see: b.see, blocked: +b.blocked.toFixed(2), near: b.near, why: b.why}; } }
   const pl = SHOT_PLAN[key]; if (pl) { const L = dir.length(), y = Math.atan2(dir.x, dir.z) + pl.yaw, pt = Math.asin(THREE.MathUtils.clamp(dir.y / L, -1, 1)) - pl.pitch; dir = V(Math.sin(y) * Math.cos(pt), Math.sin(pt), Math.cos(y) * Math.cos(pt)); }
   const f = M2.frame(subs, {...o, dir, fov: (o.fov ?? s.fov) * (pl ? pl.fovK || 1 : 1)}); return {pos: f.pos, look: f.look, fov: f.fov}; };
 function shotAt(t, shot) {

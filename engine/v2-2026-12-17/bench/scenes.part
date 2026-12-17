@@ -49,9 +49,10 @@ SCENES.chase = {dur: 8,
     if (t < 4) { BSHOT = 'A'; const src = tt => { const p = junoAt(tt); return {pos: V(Math.min(p.x + 1.0, .6), 1.05, p.z - 4.4), look: V(p.x - .2, 1.3, p.z + 2.2)};   /* x capped: a parked van spans x 1.4-4.1 at z 22-26 */ };
       const s = BENCH.motion >= 2 ? {pos: M2.lowpass(tt => src(tt).pos, t, .3, 6), look: M2.lowpass(tt => src(tt).look, t, .5, 6)} : src(t);
       camSet(s.pos, s.look, 46, t, 1.4); }
-    else { BSHOT = 'B'; const src = tt => { const p = junoAt(tt), q = freshAt(tt); return {pos: V(4.3, 1.5, p.z + .8), look: V(lerp(p.x, q.x, .1), 1.2, lerp(p.z, q.z, .1))}; };
+    else { BSHOT = 'B'; const src0 = tt => { const p = junoAt(tt), q = freshAt(tt); return {pos: V(4.3, 1.5, p.z + .8), look: V(lerp(p.x, q.x, .1), 1.2, lerp(p.z, q.z, .1)), fov: 50}; };
+      const src = tt => refit(src0(tt), [SUBJ('juno', V(junoAt(tt).x, 0, junoAt(tt).z))], {size: 'full', x: .42});   /* framing v2: whole body, headroom, room to run into (a two-shot with the infected went too wide) */   /* framing v2: whole body, headroom, room to run into */
       const s = BENCH.motion >= 2 ? {pos: M2.lowpass(tt => src(tt).pos, t, .3, 6), look: M2.lowpass(tt => src(tt).look, t, .5, 6)} : src(t);
-      camSet(s.pos, s.look, 50, t, 1.0); }
+      camSet(s.pos, s.look, src(t).fov || 50, t, 1.0); }
     if (BENCH.motion >= 2) { EVENTS.impact = [{t: .05, kind: 'startle', who: 'juno'}, {t: CH.stumble, kind: 'hit', who: 'juno'}]; const jPath = {at: tt => junoAt(tt), t0: CH.t0, t1: CH.t1, kind: 'run'}; EVENTS.foot = M2.footfalls(jPath, 0, 8).map(e => ({...e, who: 'juno'})).concat(M2.footfalls({at: tt => freshAt(tt), t0: 0, t1: 7.8, kind: 'lunge'}, 0, 8, {phase: 1.1}).map(e => ({...e, who: 'fresh'}))); }
   }};
 

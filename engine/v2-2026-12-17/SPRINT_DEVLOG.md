@@ -85,3 +85,4 @@ Measured skate, median m/s of grounded feet (v1 baseline → v2 now):
 - After: no cropped heads in any shot; subjects 0.58-0.97 of frame height with 7-12% headroom.
 - Gotcha fixed: standH measured mid-crouch made stills tighter than video; now measured in the rest pose.
 - Day 2 regression: 0.178 / 0.121 / 0.237 (production cameras untouched; Part 2 not touched).
+- Chase B (side tracking) also refit: full shot on Juno at x .42 so she has room to run into; her head had clipped at the stumble. A hunter-and-hunted two-shot was tried and dropped (both figures shrank to 0.25 of frame at opposite edges).
