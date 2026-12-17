@@ -60,3 +60,8 @@ The production thread re-edited door_p3 with the new edit_ai.py (passed in 203 s
 - Review: no new renders since the 6:14 AM batch (door_p4, happy_man_p4, rank_f_p5, gullpoint_d02 all already in craft_db).
 - Engine: the slots went to Sebastian's audio request (random-scene audio lab). 118/118 random scenes pass 8 checks; showcase gets earshot launch-grade 23/23, realness .74 -> .87 (bank ambiences, recorded-piano score). Details in craft/engine/SPRINT_DEVLOG.md. Repo commits 3b760d1, f78cd3c, bd19b5a.
 - Not rolled out to series mixers: waiting on the loudness decision card.
+
+## 2026-12-17 4:42 PM ET: craft/engine run
+- Review: door_p4, rank_f_p5, happy_man_p4 were re-encoded at 11:14 UTC after their 11:07-11:13 reviews; re-reviewed. Same pattern on all 3: vote end card audio is ffmpeg brown noise (edit_ai._vote_tail), 25-27 LU under the body, 3.4-3.8 s fade, realness .02-.04 in that window. earshot flags it as a major ending issue on every daily.
+- Engine (Sound v2 row, "end on a sting"): musicbed.endcard_sting (recorded-piano chord, rolled, stereo, room; realness .99). edit_ai uses it when SOUND_V2=1 or vote.sting; default off (rollout waits on the loudness card). door_p4 test: final moment -26.9 -> -3.3 LU (in range), fade 3.36 -> 2.52 s (in range), overall realness .69 -> .74, critique 17 -> 18 of 22. Evidence: craft/engine/samples_2026-12-17_evening/door_p4_ending_*.mp4. Backup: craft/backups/edit_ai.py.pre_sting_2026-12-17.
+- Engine work earlier this afternoon: see SPRINT_DEVLOG (skin highlight rolloff, gaze pitch fix, whole-shot angle planning, audio stress tests, bank rebuilds).

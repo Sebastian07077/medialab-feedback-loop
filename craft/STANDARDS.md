@@ -31,6 +31,7 @@ Production threads read this before writing or rendering. The scheduled craft ru
 ## Audio
 - -14 LUFS, true peak -1.5. **[review]** all within range.
 - No digital silence anywhere. The AI path's vote/end card now carries room tone instead of `anullsrc`. **[review]** 7 videos had 2-3.5 s of dead air at the end, which also makes the loop seam obvious.
+- The end card should land, not fade: a struck sting on the cut, about 3 LU under the body, short ring-out. **[review]** the brown-noise room tone sits 25-27 LU under the body and reads as code-made (realness .02-.04) on all 3 Dec 17 dailies; a recorded-piano sting brought door_p4's ending into range (-3.3 LU). Whether it changes completion or replays is untested (**hypothesis**).
 
 ## Pacing
 - 1.5-3 visual changes per 10 s on story shorts. **[hypothesis]** the two best-retaining posts (Rank F E01 3.5/10 s, Unauthorized P1 3.8/10 s) cut the most; the 42% skip post cut 1.8/10 s.

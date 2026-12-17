@@ -147,3 +147,24 @@ def piano_score(dur, sr, mood="tense", seed=1, tension=None, root=45):
     out = out + .18 * wet
     e = min(int(.02 * sr), n // 4); out[:e] *= np.linspace(0, 1, e); out[n - e:] *= np.linspace(1, 0, e)
     return out * .3
+
+
+def endcard_sting(hold, sr=48000, mood="tense", seed=7, root=45):
+    """End-card audio (stereo): a recorded-piano chord struck on the cut to the card (low grand root + felt-piano chord,
+    slightly rolled), ringing under the vote text, then a short tail. Replaces the brown-noise hiss bed (realness .02-.04,
+    26 LU under the body, which read as the video dying out)."""
+    n = int(hold * sr); rng = np.random.default_rng(seed); L = np.zeros(n); R = np.zeros(n)
+    chord = {"tense": [0, 3, 7, 10], "hopeful": [0, 4, 7, 11], "eerie": [0, 3, 6, 10]}.get(mood, [0, 3, 7, 10])
+    hits = [('grand', root - 12, 0.0, .9, 0.0), ('grand', root, .01, .55, -.1)]
+    hits += [('felt', root + 12 + iv, .03 + .035 * k, .42, (-.35 + .23 * k)) for k, iv in enumerate(chord)]   # rolled, spread across the stereo field
+    for inst, midi, t, g, pan in hits:
+        a = _note(inst, midi, sr) * g; i = int(t * sr)
+        if i >= n: continue
+        a = a[: n - i]; gl, gr = np.sqrt(.5 * (1 - pan)), np.sqrt(.5 * (1 + pan))
+        L[i:i + len(a)] += a * gl; R[i:i + len(a)] += a * gr
+    from soundstage import room_ir
+    from scipy.signal import fftconvolve
+    L = L + .22 * fftconvolve(L, room_ir(sr, 1.8, seed=4))[:n]; R = R + .22 * fftconvolve(R, room_ir(sr, 1.8, seed=5))[:n]
+    out = np.stack([L, R], axis=1)
+    f = min(int(.35 * sr), n // 3); out[n - f:] *= np.linspace(1, 0, f)[:, None]   # short tail only at the very end
+    return out / (np.abs(out).max() + 1e-9) * .5
