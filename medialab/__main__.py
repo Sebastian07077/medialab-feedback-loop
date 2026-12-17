@@ -280,7 +280,9 @@ def main(argv=None):
             ig = Instagram(os.environ["IG_ACCESS_TOKEN"]); ig.base = ig.FB_BASE
             for path, kw in (("me", {"fields": "id,name"}), ("me/permissions", {}),
                              ("me/accounts", {"fields": "name,instagram_business_account{id,username}"}),
-                             ("me/businesses", {"fields": "name,instagram_business_accounts{id,username}"})):
+                             ("me/businesses", {"fields": "name,instagram_business_accounts{id,username}"}),
+                             ("debug_token", {"input_token": os.environ["IG_ACCESS_TOKEN"]}),
+                             ("17841410713596990", {"fields": "id,username"})):
                 try:
                     print("probe", path, json.dumps(ig._req("GET", path, **kw))[:700])
                 except Exception as e:
