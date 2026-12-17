@@ -20,17 +20,18 @@ jobs:
         options: --health-cmd pg_isready --health-interval 5s --health-retries 10
     env:
       IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+      IG_USER_ID: "17841410713596990"   # @murkwell.studio business account id (not secret)
       EXTERNAL_DB: ${{ secrets.DATABASE_URL }}
       CREDENTIAL_KEY: ${{ secrets.CREDENTIAL_KEY }}         # optional
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}   # optional
       PUBLISH_ENABLED: ${{ vars.PUBLISH_ENABLED }}          # leave unset until publishing is approved
-      PG: ${{ job.services.postgres.id }}
     steps:
       - name: Mode
         id: ready
         run: |
           if [ -z "$IG_ACCESS_TOKEN" ]; then echo "::notice::No IG_ACCESS_TOKEN yet: manual mode (imports manual/*.csv)."; fi
           echo "ok=true" >> "$GITHUB_OUTPUT"
+          echo "PG=${{ job.services.postgres.id }}" >> "$GITHUB_ENV"   # job context only works inside steps
       - if: steps.ready.outputs.ok == 'true'
         uses: actions/checkout@v4
       - if: steps.ready.outputs.ok == 'true'
@@ -51,6 +52,12 @@ jobs:
         run: |
           export DATABASE_URL="${EXTERNAL_DB:-postgresql://postgres:postgres@localhost:5432/medialab}"
           python -m medialab tick --out reports
+      - name: Probe the API (manual runs only)
+        if: always() && github.event_name == 'workflow_dispatch' && env.IG_ACCESS_TOKEN != ''
+        continue-on-error: true
+        run: |
+          export DATABASE_URL="${EXTERNAL_DB:-postgresql://postgres:postgres@localhost:5432/medialab}"
+          python -m medialab probe
       - name: Save database + reports to the data branch
         # never overwrite the saved data unless the restore worked
         if: always() && steps.restore.outcome == 'success'
