@@ -107,6 +107,16 @@ def collect_due(cur, ig, limit=200) -> dict:
 
 def snapshot(cur, ig, post_id, media_id, published_at, checkpoint=None):
     vals, missing = ig.insights(media_id)
+    # Meta currently answers some Reel metrics with 0 even when the Reel has views (seen Dec 2026:
+    # reach, watch time and skip rate all 0 on a Reel with 2,431 views). Those zeros are impossible,
+    # so they are stored as unavailable instead of as real zeros.
+    if (vals.get("views") or 0) > 0:
+        for k in ("reach", "ig_reels_avg_watch_time", "ig_reels_video_view_total_time", "reels_skip_rate",
+                  "total_interactions"):
+            if vals.get(k) == 0 and not (k == "total_interactions" and not any(
+                    vals.get(x) for x in ("likes", "comments", "shares", "saved"))):
+                vals.pop(k)
+                missing = list(missing) + [k]
     t = now()
     row = {col: vals.get(k) for k, col in COLS.items()}
     unavailable = [k for k in COLS if k not in vals] + [m for m in missing if m not in COLS]

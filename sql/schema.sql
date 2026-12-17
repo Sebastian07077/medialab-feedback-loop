@@ -241,3 +241,10 @@ end $$;
 alter table content add column if not exists pipeline_video_id text;
 alter table content add column if not exists file_sha256 text;
 alter table content add column if not exists production jsonb;
+
+-- Data fix (idempotent): Meta returned impossible zeros for reach/watch/skip on Reels with views.
+update metric_snapshots set reach = null, avg_watch_time_ms = null, total_watch_time_ms = null,
+       skip_rate = null,
+       unavailable = (select array(select distinct unnest(coalesce(unavailable,'{}') ||
+                      array['reach','ig_reels_avg_watch_time','ig_reels_video_view_total_time','reels_skip_rate'])))
+ where views > 0 and reach = 0;
