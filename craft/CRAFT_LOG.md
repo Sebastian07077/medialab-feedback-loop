@@ -3,6 +3,12 @@
 One entry per review run. Newest first. Each entry: what was reviewed, what the evidence says,
 what was changed in code, and what to check next time.
 
+## 2026-12-17 00:55 UTC (craft run 7:42 PM ET: Sound v2 shipped for block-3D)
+
+No new renders to review. Engine item: Sound v2. New shared module `video-pipeline/pipeline/soundstage.py`: an original continuous score synthesized in code, stereo stage with equal-power panning and a synthesized room, whooshes into cuts, sub hits under reveals (`"reveal": true` on a scene), an end sting, voice ducking of 5 dB with a 1-3 kHz pocket, and a 2 dB mid cut on the voice. Wired into `gull-point/engine/render/mix.py` and `lanternfall/render/mix.py` (old mono mix via `SOUND_V1=1`; backups in `craft/backups/sound-2026-12-17/`). The series' identity beds and SFX are kept.
+
+Earshot critique on Gull Point D01 (same picture, voice and SFX, -14 LUFS): "needs work" 18/23 → "launch-grade" 23/23. Music presence 25% → 100%, stereo width -40 → -13 dB, final moment -7.5 → -0.4 LU. Listenable A/B: `craft/engine/gullpoint_d01_sound_v1.mp4` vs `_v2.mp4`. Lanternfall: compiles, not yet heard (no voice track on disk). Not yet done: the AI-path `audio.py` (production thread to be told first).
+
 ## 2026-12-17 00:50 UTC (listening added: earshot + sfxwright)
 
 Sebastian approved earshot (MIT, pinned commit 7a7f7c5) and sfxwright (MIT, vendored in `craft/vendor/sfxwright`). Openverse is allowed by the network but deliberately unused (copyright caution). `review_craft.py` now runs earshot `critique` (scorecard vs 7 professional reference films), earshot `timeline` (every sound event, sections, sync to cuts) and sfxwright `avsync` on every review. Set `CRAFT_LISTEN=0` to skip. These cannot judge speech content, emotion or taste.
