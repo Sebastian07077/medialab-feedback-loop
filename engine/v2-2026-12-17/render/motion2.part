@@ -382,9 +382,75 @@ const M2 = (() => {
     c.rotation.x += (Math.sin(t * .9 + 1) * .0035 + n1(t * 1.7, 2) * .0012) * a; c.rotation.y += (Math.sin(t * .7 + 2) * .005 + n1(t * 1.5, 5) * .0015) * a; c.rotation.z += Math.sin(t * .5 + 3) * .002 * a;
     if (o.fov && c.fov !== o.fov) { c.fov = o.fov; c.updateProjectionMatrix(); }
   }
+  // ---------- framing ----------
+  // Shot sizes for a PORTRAIT frame (9:16). part = share of the body shown from the top of the head down; fill = share of the
+  // frame height that part covers; head = headroom above the head (share of frame height). Tuned so a head is never cropped.
+  const SHOTS = {wide: {part: 1, fill: .34, head: .2}, full: {part: 1, fill: .6, head: .13}, mediumFull: {part: .78, fill: .62, head: .12},
+                 medium: {part: .62, fill: .6, head: .12}, mcu: {part: .45, fill: .52, head: .12}, cu: {part: .3, fill: .45, head: .1}};
+  const _fb = new THREE.Box3(), _fv = new THREE.Vector3(), _fc = new THREE.Vector3();
+  function standH(c) { const u = c.userData;   // standing height, measured once in the rest pose (a crouch or a stumble must not change the shot size)
+    if (!u._standH) { const saved = []; c.traverse(o => saved.push([o, o.position.clone(), o.rotation.clone(), o.scale.clone()]));
+      const st = {_lift: u._lift, _footYaw: u._footYaw, _saccBlink: u._saccBlink}; begin(c); Object.assign(u, st); c.rotation.set(0, 0, 0); c.updateMatrixWorld(true); _fb.setFromObject(c); u._standH = (_fb.max.y - c.getWorldPosition(_fv).y) / Math.max(1e-3, c.getWorldScale(_fc).y);
+      saved.forEach(([o, p, r, k]) => { o.position.copy(p); o.rotation.copy(r); o.scale.copy(k); }); c.updateMatrixWorld(true); }
+    return u._standH * c.getWorldScale(_fc).y; }
+  // frame(subjects, o) -> {pos, look, fov}: places the camera along a chosen direction so the subjects sit at a named shot size.
+  //   subjects: characters (Object3D, root at the feet) or {pos: Vector3, h: height}; the first is the one the headroom is set on
+  //   o.size: key of SHOTS (default 'full'); o.dir: Vector3 camera -> subject (only its heading and pitch are used), or o.yaw / o.pitch (rad)
+  //   o.fov (deg, default 40), o.aspect (default 9/16), o.x: horizontal placement of the group centre, 0..1 (default .5)
+  //   o.fitW: max share of the frame width the group may span (default .84); o.dist: minimum distance
+  function frame(subjects, o = {}) {
+    const S = SHOTS[o.size || 'full'] || SHOTS.full, fov = o.fov ?? 40, asp = o.aspect ?? 9 / 16, tn = Math.tan(fov * Math.PI / 360);
+    const items = subjects.map(x => x.isObject3D ? {pos: x.getWorldPosition(new THREE.Vector3()), h: standH(x)} : x);
+    let dir; if (o.dir) dir = o.dir.clone().normalize(); else { const y = o.yaw ?? 0, p = o.pitch ?? -.08; dir = new THREE.Vector3(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)); }
+    const flat = new THREE.Vector3(dir.x, 0, dir.z).normalize(), right = new THREE.Vector3(-flat.z, 0, flat.x);
+    const top = Math.max(...items.map(i => i.pos.y + i.h)), h0 = items[0].h, span = S.part * h0;
+    let xs = items.map(i => i.pos.dot(right)); const xMin = Math.min(...xs) - .35, xMax = Math.max(...xs) + .35;   // shoulders
+    const fh = span / S.fill;                                                                                            // frame height at the subject
+    let D = fh / (2 * tn); D = Math.max(D, (xMax - xMin) / (o.fitW ?? .84) / (2 * tn * asp), o.dist ?? 0);
+    const FH = 2 * D * tn, cy = top + S.head * FH - FH / 2;                                                            // frame centre height at the subject plane
+    const ctr = items.reduce((a, i) => a.add(i.pos), new THREE.Vector3()).multiplyScalar(1 / items.length);
+    const xc = (xMin + xMax) / 2, shift = ((o.x ?? .5) - .5) * FH * asp;
+    const look = ctr.clone().addScaledVector(right, xc - ctr.dot(right) - shift); look.y = cy;
+    const pos = look.clone().addScaledVector(dir, -D);
+    return {pos, look, fov, dist: D};
+  }
+  // bestAngle(scene, subjects, o) -> {dir, blocked, yawOff}: searches camera headings around the requested one (o.dir) and returns the
+  // nearest whose line of sight to every subject (head, chest, hips) is clear of scenery and other characters.
+  // o: as frame() plus o.span (max heading change, rad, default 1.4), o.ignore (objects that may block, e.g. an OTS shoulder)
+  const _rc = new THREE.Raycaster();
+  function bestAngle(scene, subjects, o = {}) {
+    const ign = new Set(); [...subjects, ...(o.ignore || [])].forEach(c => c.isObject3D && c.traverse(x => ign.add(x)));
+    const solids = []; scene.traverse(x => { if (!x.isMesh || ign.has(x) || !x.visible || x.userData.noOcclude) return; const m = Array.isArray(x.material) ? x.material[0] : x.material;
+      if (m && (m.transparent && !m.depthWrite || m.opacity < .5)) return; let v = true; for (let p = x.parent; p; p = p.parent) if (!p.visible) { v = false; break; } if (v) solids.push(x); });
+    const base = o.dir.clone().normalize(), yaw0 = Math.atan2(base.x, base.z), pit0 = Math.asin(clamp(base.y, -1, 1)), span = o.span ?? 1.4;
+    const offs = [0]; for (let a = .2; a <= span + 1e-6; a += .2) offs.push(a, -a);
+    const pts = []; subjects.forEach(c => { c.updateMatrixWorld(true); const u = c.userData; [u.head, u.chest || u.hips, u.hips].forEach(j => j && pts.push(j.getWorldPosition(new THREE.Vector3()))); });   // the pose as it is now (a crouch hides lower)
+    const faces = (o.face ?? true) ? subjects.map(c => { const q = new THREE.Quaternion(); c.userData.head.getWorldQuaternion(q); return new THREE.Vector3(0, 0, 1).applyQuaternion(q); }) : [];   // where each face points now
+    const boxes = solids.map(x => new THREE.Box3().setFromObject(x)).filter(b => { const z = b.getSize(new THREE.Vector3()); return Math.max(z.x, z.z) < 4 && z.y > .05; });   // props and poles, not the hull or the ground
+    let best = null;
+    const fov0 = o.fov ?? 40;
+    for (const fz of [1, 1.25, 1.5]) for (const dp of [0, .12, -.06]) for (const off of offs) {   // a wider lens lets the camera stay inside walls and rails
+      const y = yaw0 + off, pt = pit0 - dp, dir = new THREE.Vector3(Math.sin(y) * Math.cos(pt), Math.sin(pt), Math.cos(y) * Math.cos(pt));
+      const f = frame(subjects, {...o, dir, fov: fov0 * fz}); let hit = 0, n = 0;
+      pts.forEach(tgt => { const d = tgt.clone().sub(f.pos), L = d.length(); _rc.set(f.pos, d.multiplyScalar(1 / L)); _rc.far = L - .15; n++; const I = _rc.intersectObjects(solids, false); if (I.length) { hit++; (o._dbg = o._dbg || []).push(I[0].object.name || I[0].object.parent?.name || I[0].object.geometry?.type); } });
+      const near = boxes.some(b => b.distanceToPoint(f.pos) < .9);   // scenery right at the lens fills a corner of the frame
+      const see = faces.reduce((m, fv) => Math.min(m, -fv.dot(dir)), 1);   // 1 = face square to the lens, < 0 = back of the head
+      const score = hit / n * 10 + (near ? 3 : 0) + Math.abs(off) + Math.abs(dp) * 2 + (fz - 1) * 2 + Math.max(0, .35 - see) * 2.5;
+      if (!best || score < best.score) best = {score, see: +see.toFixed(2), dir, fov: fov0 * fz, fovK: fz, blocked: hit / n, yawOff: off, pitchOff: dp, near, why: (o._dbg || []).slice(-3)};
+      if (hit === 0 && !near && off === 0 && dp === 0 && fz === 1) return best;
+    }
+    return best;
+  }
+  // framing check: share of frames where any listed subject has its head cropped, sits at the very edge, or is tiny
+  function frameCheck(cam, subjects) {
+    cam.updateMatrixWorld(true); const out = [];
+    subjects.forEach(c => { const h = standH(c), p = c.getWorldPosition(new THREE.Vector3()), t = p.clone(); t.y += h * 1.02; t.project(cam); const b = p.clone().project(cam);
+      out.push({headCropped: t.y > 1, edge: Math.abs(t.x) > .9, tiny: (t.y - b.y) / 2 < .12, h: +((t.y - b.y) / 2).toFixed(2)}); });
+    return out;
+  }
   // call first every frame: rest pose + clears the per-frame state that the layers above accumulate into
   function begin(ch) { const u = ch.userData; rest(ch); u.arms.forEach(a => a.position.y = u.chest ? .55 : 1.5); u._saccBlink = 0; u._lift = [0, 0]; u._footYaw = null;
     if (u.rest) u.eyes.forEach((e, i) => e.position.x = u.rest.eyeX[i]); u.mouth.scale.set(1, 1, 1); u.mouth.position.set(0, .2, u.mouth.position.z); u.mouth.rotation.z = 0;
     if (u.knees) u.knees.forEach(kn => { const sh = kn.children[kn.children.length - 1]; if (sh && sh !== kn.children[0]) sh.rotation.set(0, 0, 0); if (sh.userData.p0) sh.position.copy(sh.userData.p0); }); }
-  return {legIK, flatFeet, stepFeet, plantFeet, turn, footfalls, phaseAt, speedAt, begin, spring, ring, trap, easeWalk: u => trap(u, .28), keys, lowpass, wrap, locomote, ground, blobs, hideBlobs, gaze, face, blinkAt, posture, breathe, idle2, gesture, react, reach, cam, KIND, POST};
+  return {legIK, flatFeet, stepFeet, plantFeet, turn, footfalls, phaseAt, speedAt, begin, spring, ring, trap, easeWalk: u => trap(u, .28), keys, lowpass, wrap, locomote, ground, blobs, hideBlobs, gaze, face, blinkAt, posture, breathe, idle2, gesture, react, reach, cam, frame, frameCheck, standH, bestAngle, SHOTS, KIND, POST};
 })();

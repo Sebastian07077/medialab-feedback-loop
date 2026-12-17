@@ -84,6 +84,8 @@ Use this for any episode in the blocky "Forgotten by Midnight" cinematic style: 
 
 ## Engine v2 modules (2026-12-17 sprint, opt-in)
 
+- **Framing** (`M2.frame`, `M2.bestAngle`, `M2.frameCheck`, `M2.SHOTS`): name a shot size instead of guessing a distance. `M2.frame(subjects, {size: 'wide'|'full'|'mediumFull'|'medium'|'mcu'|'cu', dir, fov, x})` returns `{pos, look, fov}` for a 9:16 frame with headroom, so heads are never cropped; two or more subjects become a two-shot that fits the width. `M2.bestAngle(scene, subjects, {dir, ...})` tries nearby headings, a higher and lower camera and a wider lens, and returns the nearest one whose view of every head, chest and hips is clear of scenery and other characters and that sees faces (`ignore: [...]` for carried props or an intended over-the-shoulder). Plan it once per shot (pose the shot's middle, store the offsets) so the camera never jumps. `M2.frameCheck(cam, chars)` flags cropped heads, edge placement and tiny subjects. `M2.standH(ch)` is the standing height, measured once in the rest pose.
+
 - **Fast depth of field** (`FX.cfg.fastDof = true`, default off): DoF reads the AO pass's depth instead of re-rendering the scene, and skips the 41-tap blur where the blur is under half a pixel. 11–15% faster per frame on the bench scenes. Only differs from normal DoF on in-focus 1-px edges (slightly crisper). Needs `ao` on; otherwise it falls back to normal DoF.
 Every v2 feature is off until a shot calls it, so episodes written for v1 render unchanged (regression-checked). The test bed for all of them is `../bench/` (six scenes, before/after, metrics); `bench/scenes.part` shows each one in use.
 - **Feet that stay planted: `motion2.part` (`M2`).**

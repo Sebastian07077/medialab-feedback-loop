@@ -77,3 +77,11 @@ Measured skate, median m/s of grounded feet (v1 baseline → v2 now):
 - Run only: chest pitches forward an extra .14 rad, the forward-swinging hand pumps up and across the body, and the head cancels the extra pitch and most of the bob nod, so the eyes stay level.
 - Visible mostly from side angles (chase camera B). Metrics unchanged (Juno skate .083, snap .646, jolts 239). Day 2 regression 0.176 / 0.119 / 0.234.
 - 5:15 AM: chase after/side-by-side and showcase re-rendered on v2.3 (v2.2 copies in craft/engine/bench/v2.2/).
+
+## Dec 17, 7:35 AM: camera framing (Sebastian: "some scenes are too zoomed in")
+- Audit (head-top projection per shot, 0.5 s steps): heads cropped in ferry B (3.4-6.6 s), ferry D (Kip), interact C (4.6-6.1 s); ferry two-shot had both characters at the frame edges (x .10 / .93); interact B head touching the top; night B a tight close-up.
+- New in motion2: `frame()` (named shot sizes for a 9:16 frame, headroom, two-shot width fit), `bestAngle()` (occlusion-aware search over heading, height and lens, prefers seeing faces, penalises props and poles at the lens), `frameCheck()`, `standH()` (rest-pose height so a crouch does not change the shot size).
+- Bench: each shot keeps its intended angle; `refit()` sets distance, height and aim; shots are planned once at their middle (`SHOT_PLAN`) so cameras never jump. Ferry B medium on Kip, ferry C full two-shot (turned 1 rad and widened 1.25x to clear crates), ferry D medium-full on Ansel, interact A/C full (C turned .6 rad to see his face, wider lens to stay inside the rails), night B medium-full. Interact B stays hand-placed (the search picked the top of his crouched head).
+- After: no cropped heads in any shot; subjects 0.58-0.97 of frame height with 7-12% headroom.
+- Gotcha fixed: standH measured mid-crouch made stills tighter than video; now measured in the rest pose.
+- Day 2 regression: 0.178 / 0.121 / 0.237 (production cameras untouched; Part 2 not touched).

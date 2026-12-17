@@ -58,12 +58,27 @@ const kipW = t => { const p = benchPath(t); return fastDeck(p[0], p[1]); };
 const ansW = t => { const q = benchAnsStep(t); return fastDeck(ANS[0] - .3 * q, ANS[1] + .3 * q); };
 const shotOf = t => t < 3.4 ? 'A' : t < 6.6 ? 'B' : t < 8.15 ? 'C' : 'D';
 const SHOT_T0 = {A: 0, B: 3.4, C: 6.6, D: 8.15};
+// framing v2: keep each shot's camera angle, but let M2.frame set distance, height and aim for a named shot size (no cropped heads)
+const SUBJ = (id, p) => ({id, pos: p.clone ? p.clone() : V(p.x, p.y, p.z), h: typeof M2 !== 'undefined' && M2.standH ? M2.standH(P(id)) : 2.4});
+// best angles: before the first frame, each refit shot is posed at its middle and M2.bestAngle turns the camera to the nearest
+// heading with a clear view of its subjects (no crate, rail or other character in the way). Stored per shot, so it never jumps.
+const SHOT_PLAN = {}, SHOT_MID = {ferry: {B: 5, C: 7.4, D: 9.1}, interact: {A: 1.2, C: 6.2}, night: {B: 6.3}}; let PLANNING = null;
+function planShots() { if (BENCH._planned || !(BENCH.motion >= 2 && typeof M2 !== 'undefined' && M2.bestAngle && BENCH.framing !== false)) return; BENCH._planned = true;
+  for (const [shot, tm] of Object.entries(SHOT_MID[BENCH.scene] || {})) { PLANNING = BENCH.scene + shot; if (BENCH.scene === 'ferry') benchPose(tm); else SCENES[BENCH.scene].pose(tm); }
+  PLANNING = null; window.SHOT_PLAN = SHOT_PLAN; }
+const refit = (s, subs, o = {}) => { if (!(BENCH.motion >= 2 && typeof M2 !== 'undefined' && M2.frame && BENCH.framing !== false)) return s; let dir = s.look.clone().sub(s.pos); const key = BENCH.scene + BSHOT;
+  if (PLANNING === key && !SHOT_PLAN[key]) { const objs = subs.map(x => x.id && P(x.id)).filter(Boolean); if (objs.length) { const b = M2.bestAngle(WORLD.scene, objs, {...o, dir, fov: o.fov ?? s.fov}); SHOT_PLAN[key] = {yaw: +b.yawOff.toFixed(2), pitch: b.pitchOff, fovK: b.fovK, see: b.see, blocked: +b.blocked.toFixed(2), near: b.near, why: b.why}; } }
+  const pl = SHOT_PLAN[key]; if (pl) { const L = dir.length(), y = Math.atan2(dir.x, dir.z) + pl.yaw, pt = Math.asin(THREE.MathUtils.clamp(dir.y / L, -1, 1)) - pl.pitch; dir = V(Math.sin(y) * Math.cos(pt), Math.sin(pt), Math.cos(y) * Math.cos(pt)); }
+  const f = M2.frame(subs, {...o, dir, fov: (o.fov ?? s.fov) * (pl ? pl.fovK || 1 : 1)}); return {pos: f.pos, look: f.look, fov: f.fov}; };
 function shotAt(t, shot) {
   const K = kipW(t), A = ansW(t), d = new THREE.Vector3(K.x - A.x, 0, K.z - A.z).normalize(), pr = new THREE.Vector3(d.z, 0, -d.x);
   if (shot === 'A') { const q = ease(clamp(t / 3.4)), c = deckPt(lerp(-3.7, -3.4, q), lerp(7.6, 8.3, q));
     return {pos: V(c.x, c.y + lerp(2.1, 1.8, q), c.z), look: V(lerp(K.x, A.x, .2), A.y + 1.15, lerp(K.z, A.z, .2)), fov: 44}; }
   if (shot === 'B') { const q = (t - 3.4) / 3.2;
     return {pos: V(A.x - d.x * 2.0 + pr.x * 1.2, A.y + 1.85, A.z - d.z * 2.0 + pr.z * 1.2), look: V(K.x + pr.x * .38, K.y + 1.5, K.z + pr.z * .38), fov: 31 - q * 2}; }
+  if (shot === 'B2') return refit(shotAt(t, 'B'), [SUBJ('kip', K)], {size: 'medium', fov: 34 - (t - 3.4) / 3.2 * 2, x: .6});
+  if (shot === 'D2') return refit(shotAt(t, 'D'), [SUBJ('ansel', A)], {size: 'mediumFull', fov: 38 - (t - 8.15) / 1.85 * 3, x: .42});
+  if (shot === 'C2') return refit(shotAt(t, 'C'), [SUBJ('kip', K), SUBJ('ansel', A)], {size: 'full', fov: 44});
   if (shot === 'D') { const q = (t - 8.15) / 1.85;                         // reverse over Kip's shoulder: Ansel's line, lantern between them
     return {pos: V(K.x + d.x * 2.5 - pr.x * 1.15, K.y + 2.0, K.z + d.z * 2.5 - pr.z * 1.15), look: V(A.x - pr.x * .15, A.y + 1.55, A.z - pr.z * .15), fov: 36 - q * 3}; }
   const q = ease(clamp((t - 6.6) / 3.4));
@@ -73,9 +88,9 @@ function shotAt(t, shot) {
 function benchCamera(t) {
   BSHOT = shotOf(t); const cam = BCAM;
   if (BENCH.motion >= 2) {
-    const t0 = SHOT_T0[BSHOT], f = k => tt => shotAt(Math.max(t0, tt), BSHOT)[k];
+    const t0 = SHOT_T0[BSHOT], fs = (BSHOT !== 'A' && M2.frame && BENCH.framing !== false) ? BSHOT + '2' : BSHOT, f = k => tt => shotAt(Math.max(t0, tt), fs)[k];
     const pos = M2.lowpass(f('pos'), t, .35, 6), look = M2.lowpass(f('look'), t, .6, 8);
-    M2.cam(cam, {pos, look, fov: shotAt(t, BSHOT).fov, t, shake: {A: .7, B: .8, C: 1, D: .8}[BSHOT]});
+    M2.cam(cam, {pos, look, fov: shotAt(t, fs).fov, t, shake: {A: .7, B: .8, C: 1, D: .8}[BSHOT]});
     return;
   }
   const s = shotAt(t, BSHOT); cam.position.copy(s.pos); cam.lookAt(s.look);
@@ -154,6 +169,7 @@ window.setPlan = p => { PLAN = p; HUD = p.hud || {}; if (p.motion) BENCH.motion 
     BENCH.flash = new THREE.DirectionalLight(0xdfe8ff, 0); BENCH.flash.position.set(-20, 40, -70); WORLD.scene.add(BENCH.flash); BENCH.storm = p.storm; }
   return ['bench']; };
 window.renderAt = (t, q = .9) => {
+  planShots();
   if (BENCH.scene === 'ferry') benchPose(t); else SCENES[BENCH.scene].pose(t);
   if (BENCH.storm) { const L = WEATHER.lightning(t, BENCH.storm.flashes || [2.2, 7.3]); BENCH.flash.intensity = 9 * L; BENCH.rain.update(t, BCAM, 1); BENCH.flashK = L; }
   if (PLAN.keyOnly) { WORLD.scene.traverse(o => { if (o.isLight && !o.userData.fxKey) o.visible = false; }); WORLD.scene.environmentIntensity = 0; }

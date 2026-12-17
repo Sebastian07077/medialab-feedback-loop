@@ -105,9 +105,12 @@ SCENES.interact = {dur: 8,
       EVENTS.impact = [{t: IA.grab, kind: 'grab', who: 'kip'}, {t: IA.lift[0] + .05, kind: 'lift', who: 'kip'}]; EVENTS.foot = [...M2.footfalls({at: pAt, t0: IA.walk[0], t1: IA.walk[1], kind: 'walk'}, 0, IA.away[0] - .2), ...M2.footfalls({at: pAt, t0: IA.away[0], t1: IA.away[1], kind: 'walk'}, IA.away[0] - .2, 8)].map(e => ({...e, who: 'kip'})); }
     // cameras: A wide three-quarter; B low close on the hands and the box; C follow as he carries it away
     const O = pos;
-    if (t < 2.4) { BSHOT = 'A'; const c = deckPt(1.6, 15.8); camSet(V(c.x, c.y + 1.6, c.z), V(O.x, O.y + 1.0, O.z), 44, t, .6); }
-    else if (t < 4.6) { BSHOT = 'B'; const kp = pAt(2.2), dx = boxRest.x - kp.x, dz = boxRest.z - kp.z, dl = Math.hypot(dx, dz), fx = dx / dl, fz = dz / dl; const c = V(boxRest.x + fx * 3.6 + fz * 1.6, boxRest.y + 1.35, boxRest.z + fz * 3.6 - fx * 1.6); camSet(c, V((boxRest.x + kp.x) / 2, boxRest.y + .85, (boxRest.z + kp.z) / 2), 42, t, .5);   /* across the box: face, hands and box in one frame */ }
-    else { BSHOT = 'C'; const src = tt => { const p = pAt(Math.max(4.6, tt)); return V(p.x, p.y + 1.1, p.z); }; const look = v2 ? M2.lowpass(src, t, .5, 6) : src(t); const c = deckPt(2.6, 11.6); camSet(V(c.x, c.y + 1.7, c.z), look, 44, t, .6); }
+    const KS = tt => SUBJ('kip', pAt(tt));
+    if (t < 2.4) { BSHOT = 'A'; const c = deckPt(1.6, 15.8); const s = refit({pos: V(c.x, c.y + 1.6, c.z), look: V(O.x, O.y + 1.0, O.z), fov: 44}, [KS(t)], {size: 'full', ignore: [WORLD.tbox]}); camSet(s.pos, s.look, s.fov, t, .6); }
+    else if (t < 4.6) { BSHOT = 'B'; const kp = pAt(2.2), dx = boxRest.x - kp.x, dz = boxRest.z - kp.z, dl = Math.hypot(dx, dz), fx = dx / dl, fz = dz / dl; const c = V(boxRest.x + fx * 3.6 + fz * 1.6, boxRest.y + 1.35, boxRest.z + fz * 3.6 - fx * 1.6); camSet(c, V((boxRest.x + kp.x) / 2, boxRest.y + .85, (boxRest.z + kp.z) / 2), 42, t, .5);   /* hand-placed: a crouch reads best low and across the box (best-angle search picked the top of his head) */   /* across the box: face, hands and box in one frame */ }
+    else { BSHOT = 'C'; const src = tt => { const p = pAt(Math.max(4.6, tt)); return V(p.x, p.y + 1.1, p.z); }; const look = v2 ? M2.lowpass(src, t, .5, 6) : src(t); const c = deckPt(2.6, 11.6);
+      const fit = tt => refit({pos: V(c.x, c.y + 1.7, c.z), look: src(tt), fov: 44}, [KS(Math.max(4.6, tt))], {size: 'full', ignore: [WORLD.tbox]}), s = v2 && typeof M2 !== 'undefined' && M2.frame ? {pos: M2.lowpass(tt => fit(tt).pos, t, .5, 6), look: M2.lowpass(tt => fit(tt).look, t, .5, 6), fov: fit(t).fov} : {pos: V(c.x, c.y + 1.7, c.z), look, fov: 44};
+      camSet(s.pos, s.look, s.fov, t, .6); }
   }};
 
 // ---------------- AERIAL ----------------
@@ -186,7 +189,7 @@ SCENES.night = {dur: 8,
     EVENTS.impact = [{t: NT.die[1] - .02, kind: 'lantern', who: 'ansel'}];
     // cameras: A low wide down the street, the lamp overhead and the barrel across; B his face as the lamp dies
     if (t < 4.6) { BSHOT = 'A'; const c = V(.05, 1.05, 10.0 - .25 * t); const src = tt => nightAt(tt).add(V(0, 1.35, 0)); camSet(c, v2 ? M2.lowpass(src, t, .6, 6) : src(t), 40, t, .5); }
-    else { BSHOT = 'B'; const q = clamp((t - 4.6) / 3.4); const c = ap.clone().add(V(-.85, 1.45, -3.9 + .6 * q)); camSet(c, ap.clone().add(V(0, 1.45, 0)), 38, t, .35); }
+    else { BSHOT = 'B'; const q = clamp((t - 4.6) / 3.4); const c = ap.clone().add(V(-.85, 1.45, -3.9 + .6 * q)); const s = refit({pos: c, look: ap.clone().add(V(0, 1.45, 0)), fov: 38}, [SUBJ('ansel', V(ap.x, 0, ap.z))], {size: 'mediumFull'}); camSet(s.pos, s.look, s.fov, t, .35); }
   }};
 
 window.benchEvents = () => JSON.stringify(EVENTS);
