@@ -20,6 +20,13 @@ AMB = {
     'storm_room': 'loop heavy rain on a window from inside a room',
     'wind_field': 'loop open field, strong gusting wind',
 }
+BENCH = {   # Gull Point bench / showcase scenes (replacing code-synthesized wind, water, hull and fire that scored 0.01-0.29 realness)
+    'ferry_deck': 'loop ferry deck at night, diesel engine rumble below, water rushing along the hull',
+    'open_sea': 'loop open sea from above, waves and strong wind',
+    'town_fire': 'loop a building burning at night, fire crackling and roaring, distant',
+    'night_street': 'loop empty small town street at night, light wind, distant dog',
+    'rain_sea': 'loop heavy rain falling on open sea water, waves',
+}
 SFX = {
     'door_close': 'a wooden door closing', 'door_open': 'a creaky door opening', 'knock': 'three knocks on a wooden door',
     'footsteps_wood': 'footsteps on a wooden floor', 'footsteps_concrete': 'footsteps on concrete', 'phone_buzz': 'a phone vibrating on a table',
@@ -52,6 +59,13 @@ def build(kind, name, want, dur):
 
 
 if __name__ == '__main__':
+    if len(sys.argv) > 2:   # build only the named entries and merge them into the manifest: make_bank.py OUTDIR name ...
+        man = json.loads((OUT / 'manifest.json').read_text()); want = sys.argv[2:]
+        for n in want:
+            kind, w = ('amb', {**AMB, **BENCH}[n]) if n in {**AMB, **BENCH} else ('sfx', SFX[n])
+            r = build(kind, n, w, 20 if kind == 'amb' else None); print(r, flush=True)
+            man = [m for m in man if m.get('name') != n] + [r]
+        (OUT / 'manifest.json').write_text(json.dumps(man, indent=1)); sys.exit()
     man = []
     done = {m['name'] for m in json.loads((OUT / 'manifest.json').read_text())} if (OUT / 'manifest.json').exists() else set()
     for n, w in AMB.items(): man.append(build('amb', n, w, 20)); print(man[-1], flush=True)

@@ -2,9 +2,9 @@
   before = today's production chain (Sound v2: score bed, cut whooshes, voice) -- no foley, no ambience
   after  = Sound v2 + foley v1 (engine footstep/impact events, panned by screen position) + layered ambience
 usage: python3 bench_mix.py SCENE before|after OUT.wav"""
-import json, sys, numpy as np, soundfile as sf
+import json, os, sys, numpy as np, soundfile as sf
 sys.path.insert(0, '/mnt/project-files/video-pipeline/pipeline')
-import soundstage as SS, foley as FO
+import soundstage as SS, foley as FO, musicbed
 
 def _h(x): s = np.sin(x * 127.1 + 311.7) * 43758.5453; return s - np.floor(s)
 def lamp_k(t):                       # mirrors lampK() in scenes.part so the buzz follows the picture
@@ -34,24 +34,44 @@ if scene == 'ferry':
 st = SS.Stage(voice, SR, room='outdoor')
 mood = {'ferry': 'tense', 'chase': 'tense', 'interact': 'eerie', 'aerial': 'eerie', 'night': 'eerie'}[scene]
 tension = {'chase': lambda u: .6 + .4 * u}.get(scene)
-try:
+if mode == 'after':   # recorded-piano score (realness ~.9-.96) instead of the synth pads (.03)
+    bed = musicbed.piano_score(dur, SR, mood=mood, seed=3, tension=tension)
+else:
     bed = SS.score_bed(dur, SR, mood=mood, seed=3, tension=tension)
-except TypeError:
-    bed = SS.score_bed(dur, SR, mood=mood, seed=3)
-st.bed(bed, gain=.55 if mode == 'before' else .4)
+st.bed(bed, gain={'chase': .9}.get(scene, .55))   # the score stays continuous under the real ambience (critique: music presence)
 st.cut_hits(ev['cuts'])
 if mode == 'after':
     preset = {'ferry': 'harbor_night', 'interact': 'harbor_night', 'aerial': 'harbor_night', 'chase': 'town_burning', 'night': 'town_burning'}[scene]
-    L = FO.ambience(SR, preset, dur, seed=7)
-    gains = {'wind': .35, 'water': .5, 'hull': .6, 'engine_room': .5, 'buoy_bell': .7, 'fire': .45, 'distant': .5, 'room': .6}
+    # ambience from the earshot-made bank (realness .71-.96) instead of foley.ambience's synthesized layers (.01-.29)
+    BANK = {'ferry': 'ferry_deck', 'interact': 'harbor', 'aerial': 'open_sea', 'chase': 'town_fire', 'night': 'night_street'}
+    bp = f'/mnt/project-files/video-pipeline/assets/audiolab_bank/amb/{BANK[scene]}.wav'
+    import pyloudnorm as pyln
+    if os.path.exists(bp):
+        a, asr = sf.read(bp); a = a.mean(axis=1) if a.ndim > 1 else a
+        if asr != SR: a = np.interp(np.arange(int(len(a) * SR / asr)) / SR, np.arange(len(a)) / asr, a)
+        x = int(.5 * SR); out_ = a.copy()
+        while len(out_) < n:                                  # loop with a 0.5 s crossfade
+            f_ = np.linspace(0, 1, x); out_ = np.concatenate([out_[:-x], out_[-x:] * (1 - f_) + a[:x] * f_, a[x:]])
+        a = out_[:n]; a = a * 10 ** ((-30 - pyln.Meter(SR).integrated_loudness(a)) / 20)
+        from scipy.signal import butter as _b, sosfilt as _sf   # leave the low end to the score's pulse and pad
+        a = _sf(_b(2, 140, 'highpass', fs=SR, output='sos'), a)
+        L = {'bank': a * 10 ** ({'chase': -3, 'night': -1}.get(scene, 3) / 20)}   # busy scenes: the fire and street sit back so the score still reads
+    else:
+        L = FO.ambience(SR, preset, dur, seed=7)
+    gains = {'wind': .35, 'water': .5, 'hull': .6, 'engine_room': .5, 'buoy_bell': .7, 'fire': .45, 'distant': .5, 'room': .6, 'bank': 1.0}
     if scene == 'aerial':            # the reveal: wind opens up as the camera rises, water gets bigger
-        u = np.clip(np.arange(n) / n, 0, 1); L['wind'] = L['wind'] * (.4 + 1.4 * u); L['water'] = L['water'] * (.6 + .6 * u)
+        u = np.clip(np.arange(n) / n, 0, 1)
+        for k_ in L: L[k_] = L[k_] * (.5 + 1.0 * u)
     for k, x in L.items(): st.bed(x, gain=gains.get(k, .4), width=.9)
     FO.place_events(st, [e for e in ev['events']], surface='asphalt' if scene in ('chase', 'night') else 'steel', seed=11)
     if scene == 'ferry': st.place(FO.static(SR, 1.4, 3), 0.2, .12, .6, .5)
     if scene == 'night': st.bed(lamp_buzz(dur), gain=.5, width=.3)
     if STORM is not None:
         SL = FO.storm(SR, dur, STORM.get('flashes', []), surface={'ferry': 'steel', 'interact': 'steel', 'aerial': 'sea'}.get(scene, 'asphalt'), seed=5)
+        if scene == 'aerial' and os.path.exists('/mnt/project-files/video-pipeline/assets/audiolab_bank/amb/rain_sea.wav'):   # foley's rain-on-water read synthetic (.44)
+            r_, rsr = sf.read('/mnt/project-files/video-pipeline/assets/audiolab_bank/amb/rain_sea.wav'); r_ = r_.mean(axis=1) if r_.ndim > 1 else r_
+            r_ = np.interp(np.arange(int(len(r_) * SR / rsr)) / SR, np.arange(len(r_)) / rsr, r_) if rsr != SR else r_
+            r_ = np.resize(r_, n); SL['rain'] = r_ / (np.abs(r_).max() + 1e-9)
         st.bed(SL['rain'], gain=.4, width=1.0); st.bed(SL['thunder'], gain=.55, width=.8)   # quieter storm: thunder read as a jolt at .9        # the ship's radio hissing somewhere off-screen
 out = st.render(duck_db=5)
 # loudness to about -16 LUFS integrated (short clips: simple RMS-based target, peak-safe)
@@ -62,6 +82,7 @@ from scipy.signal import resample_poly           # true-peak guard: 4x oversampl
 tp = max(np.abs(resample_poly(out[:, c] if out.ndim > 1 else out, 4, 1)).max() for c in range(out.shape[1] if out.ndim > 1 else 1))
 if tp > 10 ** (-1.5 / 20): out = out * (10 ** (-1.5 / 20) / tp)
 import sys as _s; _s.path.insert(0, '/mnt/project-files/video-pipeline/pipeline'); import loudgate   # shared stage: -16 LUFS, no moment > +4 LU, -2 dBTP
+if mode == 'after': out = loudgate._peaking(out, SR, 2000, -2.5, .7)   # real rain/fire/steps are mid-heavy: a 2.5 dB dip at 2 kHz (critique: honky mids)
 out = loudgate.tame(out, SR)
 sf.write(outp, out.astype(np.float32), SR)
 print(scene, mode, outp, 'events', len(ev['events']), 'rms_db', round(20 * np.log10(np.sqrt(np.mean(out ** 2))), 1))

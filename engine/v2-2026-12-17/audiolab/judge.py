@@ -19,6 +19,12 @@ import loudgate
 import pyloudnorm as pyln
 
 SR = 48000
+
+
+def active_db(a, sr=SR):
+    """Active speech level (in the spirit of ITU-T P.56): RMS over 10 ms frames within 20 dB of the loud ones, so pauses don't count."""
+    f = int(.01 * sr); fr = a[:len(a) // f * f].reshape(-1, f); p = np.mean(fr ** 2, axis=1) + 1e-12; d = 10 * np.log10(p)
+    return float(10 * np.log10(np.mean(p[d > np.percentile(d, 95) - 20])))
 _W = None
 
 
@@ -88,10 +94,12 @@ def judge(d):
             med = np.median([e for _, e in marg]); marg = [m for m, e in marg if e > med - 12]
         p20 = float(np.percentile(marg, 20)) if marg else 99
         res['dbr'] = {'ok': p20 >= 12, 'p20_db': round(p20, 1), 'median_db': round(float(np.median(marg)), 1) if marg else None}
-        lv = []
-        for l in meta['script']:
-            a = v[int(l['t'] * SR): int((l['t'] + l['dur']) * SR)].mean(axis=1)
-            if len(a) > .3 * SR: lv.append(20 * np.log10(np.sqrt(np.mean(a ** 2)) + 1e-12))
+        lv = []; cover = np.zeros(len(v))
+        for l in meta['script']: cover[int(l['t'] * SR): int((l['t'] + l['dur']) * SR)] += 1
+        for l in meta['script']:   # each line on its own (overlapped stretches are crosstalk, not a level choice), active speech only
+            i0, i1 = int(l['t'] * SR), int((l['t'] + l['dur']) * SR)
+            a = v[i0:i1].mean(axis=1)[cover[i0:i1] == 1]
+            if len(a) > .3 * SR: lv.append(active_db(a))
         spread = float(np.max(lv) - np.min(lv)) if lv else 0
         res['consistency'] = {'ok': spread <= 4.0 and float(np.std(lv)) <= 2.0, 'spread_db': round(spread, 1), 'std_db': round(float(np.std(lv)), 2)}
     t, M = short_term(y)

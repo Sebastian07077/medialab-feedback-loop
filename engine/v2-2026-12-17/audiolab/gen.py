@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np, soundfile as sf
 
 sys.path.insert(0, '/mnt/project-files/video-pipeline/pipeline')
-import dialogue, scenemix, soundstage as SS
+import dialogue, scenemix, musicbed, soundstage as SS
 
 BANK = Path('/mnt/project-files/video-pipeline/assets/audiolab_bank')
 SR = 48000
@@ -86,7 +86,7 @@ def make(seed, out, mixer='v3', k=None):
         kind = R.choice(EVENTS_FOR[setting]); a = bank('sfx', kind)
         if a is None: continue
         evs.append({'a': a, 't': R.uniform(0, max(.1, dur - 1.0)), 'kind': kind, 'pan': R.uniform(-.7, .7), 'dist': R.choice([0, .2, .5])})
-    music = SS.score_bed(dur, SR, mood=R.choice(['tense', 'eerie']), seed=seed) if (R.random() < .35 and genre in ('mystery', 'tension', 'eerie')) else None
+    music = musicbed.piano_score(dur, SR, mood=R.choice(['tense', 'eerie']), seed=seed) if (R.random() < .35 and genre in ('mystery', 'tension', 'eerie')) else None
     if mixer == 'v3':
         final, stems, info = scenemix.mix(n, lines, setting, bed, evs, music)
     else:   # the current production approach: soundstage Stage with a mono centre voice, beds by fixed gain, peak-normalised

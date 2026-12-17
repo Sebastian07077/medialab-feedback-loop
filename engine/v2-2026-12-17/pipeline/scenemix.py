@@ -67,8 +67,14 @@ def mix(n, lines, setting, bed, events=(), music=None, sr=SR, dialog_lufs=-20.0,
     events: [{a: mono, t, kind, pan, dist}]; music: mono or None."""
     rt, wet = ROOMS.get(setting, (.7, .12))
     voice = np.zeros((n, 2)); send = np.zeros(n); talk = np.zeros(n)
-    for L in lines:
-        i = int(L['t'] * sr); a = L['a'][: max(0, n - i)]
+    lines = sorted(lines, key=lambda L: L['t'])
+    for j, L in enumerate(lines):
+        i = int(L['t'] * sr); a = L['a'][: max(0, n - i)].copy()
+        if j + 1 < len(lines):                                          # talked over: the interrupted speaker trails off 5 dB
+            k = int(lines[j + 1]['t'] * sr) - i
+            if 0 < k < len(a):
+                r = min(int(.06 * sr), len(a) - k); g = np.ones(len(a) - k) * 10 ** (-5 / 20)
+                g[:r] = np.linspace(1, 10 ** (-5 / 20), r); a[k:] *= g
         if i >= n or not len(a): continue
         g = 10 ** (-3 * L.get('dist', 0) / 20)                       # farther = a little quieter and wetter
         voice[i:i + len(a)] += _st(a * g, L.get('pan', 0) * .6)       # dialogue stays near centre: pans are gentle
@@ -82,9 +88,10 @@ def mix(n, lines, setting, bed, events=(), music=None, sr=SR, dialog_lufs=-20.0,
     # ambience
     b = np.asarray(bed, dtype=np.float64)
     if b.ndim == 1: b = np.stack([b, np.roll(b, int(.013 * sr))], axis=1)
-    reps = int(np.ceil(n / len(b))) + 1
+    x = min(int(.5 * sr), len(b) // 4)
+    reps = int(np.ceil(max(0, n - len(b)) / max(1, len(b) - x))) + 1   # each loop adds len - x (the crossfade overlaps)
     if reps > 1:                                                    # loop with a 0.5 s crossfade (no seam click)
-        x = int(.5 * sr); seg = b.copy(); out = seg
+        seg = b.copy(); out = seg
         for _ in range(reps - 1):
             fade = np.linspace(0, 1, x)[:, None]
             out = np.concatenate([out[:-x], out[-x:] * (1 - fade) + seg[:x] * fade, seg[x:]])
