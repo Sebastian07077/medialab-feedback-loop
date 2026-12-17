@@ -35,8 +35,10 @@ const M2 = (() => {
     if (u > 1 - a) { const r = 1 - u; return 1 - .5 * vmax * r * r / a; }
     return .5 * vmax * a + vmax * (u - a);
   }
+  // eased onset (50 ms) for big moves: a bare spring starts at full acceleration, which reads as a one-frame jolt
+  const onset = (x, d = .05) => x <= 0 ? 0 : x < d ? x * x / (2 * d) : x - d / 2;
   function keys(t, list, settle = .35, zeta = .6) {
-    let v = list[0][1]; for (let i = 1; i < list.length; i++) v += (list[i][1] - list[i - 1][1]) * spring(t - list[i][0], list[i][2] ?? settle, zeta); return v;
+    let v = list[0][1]; for (let i = 1; i < list.length; i++) v += (list[i][1] - list[i - 1][1]) * spring(onset(t - list[i][0]), list[i][2] ?? settle, zeta); return v;
   }
   function lowpass(fn, t, win = .4, n = 6) {    // centred, triangular-weighted average of fn over [t - win/2, t + win/2]: smooth, and no lag
     let acc = null, wsum = 0;                     // (offline renders can look ahead, so the camera never trails its subject)
@@ -163,7 +165,10 @@ const M2 = (() => {
     }
     // hips drop so both targets are reachable (a long stride needs a lower pelvis), then IK both legs
     ch.updateMatrixWorld(true); const hp = new THREE.Vector3();
-    let need = 0; u.legs.forEach((leg, i) => { leg.getWorldPosition(hp); const d = Math.hypot(u._ft[i].x - hp.x, u._ft[i].z - hp.z), hmax = Math.sqrt(Math.max(0, .745 * .745 - d * d)); need = Math.max(need, (hp.y - u._ft[i].y) - hmax); });
+    const nd = u.legs.map((leg, i) => { leg.getWorldPosition(hp); const d = Math.hypot(u._ft[i].x - hp.x, u._ft[i].z - hp.z), hmax = Math.sqrt(Math.max(0, .745 * .745 - d * d)); return (hp.y - u._ft[i].y) - hmax; });
+    // smooth max of both legs and a smooth ramp from zero: a hard max() kinks the pelvis (and so every knee) at each hand-over
+    const sm = .02, m = (nd[0] + nd[1] + Math.sqrt((nd[0] - nd[1]) ** 2 + sm * sm)) / 2;   /* >= the true max, so both feet stay in reach */
+    let need = m <= -sm ? 0 : m >= sm ? m : (m + sm) ** 2 / (4 * sm);
     need = Math.min(need, o.maxDrop ?? .16); if (need > 0) { u.hips.position.y -= need; ch.updateMatrixWorld(true); }   // never squat to the floor; past this the leg simply reaches
     legIK(ch, 0, u._ft[0], 1); legIK(ch, 1, u._ft[1], 1); flatFeet(ch, o.ankle ?? 1);
   }
@@ -226,8 +231,10 @@ const M2 = (() => {
     const chest = keys(t, tgt.map(k => [k[0] + .16, k[1], .6]), .6, .7);
     const pitch = keys(t, tgt.map(k => [k[0] + .07, k[2], .3]), .3, .6);
     const hm = o.headMax ?? 1.0, cs = o.chestShare ?? .35;
-    if (u.chest) u.chest.rotation.y += clamp(chest * cs, -.6, .6);
-    u.head.rotation.y += clamp(head - (u.chest ? clamp(chest * cs, -.6, .6) : 0), -hm, hm) * (o.w ?? 1);
+    const sc = (x, m) => { const a = Math.abs(x), k = .8 * m; return a <= k ? x : Math.sign(x) * (k + (m - k) * Math.tanh((a - k) / (m - k))); };   // soft limit: the neck eases into its stop
+    const cy = sc(chest * cs, .6);
+    if (u.chest) u.chest.rotation.y += cy;
+    u.head.rotation.y += sc(head - (u.chest ? cy : 0), hm) * (o.w ?? 1);
     u.head.rotation.x += pitch;
     const eyeOff = clamp((eyes - head) * .09, -.05, .05);           // eyes sit ahead of the head while it catches up
     if (u.rest) u.eyes.forEach((e, i) => e.position.x = u.rest.eyeX[i] + eyeOff);
@@ -324,7 +331,7 @@ const M2 = (() => {
   function gesture(ch, t, o = {}) {
     const u = ch.userData, seed = o.seed || 0; let best = 0;
     for (const [s, e] of (o.talk || [])) {
-      const g = GEST[Math.floor(hash(s * 3.3 + seed) * GEST.length)], up = spring(t - s + .05, .4, .6) * (1 - spring(t - e - .15, .55, .8));
+      const g = GEST[Math.floor(hash(s * 3.3 + seed) * GEST.length)], up = spring(onset(t - s + .05, .12), .4, .6) * (1 - spring(t - e - .15, .55, .8));
       if (up <= .001) continue; best = Math.max(best, up);
       const k = Math.floor((t - s) * 2.3), f = (t - s) * 2.3 - k, hit = hash(k + s * 7 + seed) > .35 ? 1 : .3;
       const b = (f < .25 ? -.35 * Math.sin(Math.PI * f / .25) : Math.sin(Math.PI * clamp((f - .25) / .45))) * hit * clamp(e - t);    // anticipate, hit, hold

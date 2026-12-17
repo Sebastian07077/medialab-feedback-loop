@@ -60,3 +60,14 @@ Measured skate, median m/s of grounded feet (v1 baseline → v2 now):
 - Visual: mean pixel diff 0.15–0.45 / 255; only 0.05–0.18% of pixels differ > 16, all on 1-px in-focus edges (fast is slightly crisper, no softening halo).
 - Production default unchanged: Day 2 regression 0.176 / 0.119 / 0.235.
 - Recommendation: turn on for drafts now; for finals after Sebastian has seen a side-by-side.
+
+## 3:00 AM: motion v2.2 polish (smoother joints)
+- Counted true snaps (per-joint acceleration > .12 rad/frame², 60 fps) instead of only the worst frame.
+- Cause 1: the pelvis drop used a hard max() over both legs and zero, which kinked every knee at each hand-over. Now a smooth upper-bound max plus a C1 ramp (never less drop than needed, so feet stay planted).
+- Cause 2: head/chest yaw hit hard clamps. Now soft limits (linear to 80%, then tanh into the stop).
+- Cause 3: every keyed spring started at full acceleration. Now a 50 ms eased onset (`onset()`), shared with talk-gesture onsets (120 ms).
+- Tried and reverted: quintic swing easing (raised mid-swing peak speed, more jolts).
+- Snap counts (after v2.1 → v2.2): fresh infected 300 → 273, Juno 260 → 239, Kip ferry 57 → 47, Ansel 9 → 4, Kip interact 13 → 6.
+- Worst-frame snap: ferry walk .337 → .307, infected .641 → .615, Ansel .25 → .238, interact .299 → .282. Skate unchanged or better (Kip .024 → .023, Juno .086 → .083).
+- Remaining big frame steps are intended: the ferry flinch at 7.37 s and sprint leg swings.
+- Day 2 regression: 0.175 / 0.119 / 0.234.
