@@ -12,12 +12,13 @@ import numpy as np
 import pyloudnorm as pyln
 from scipy.signal import fftconvolve, sosfilt, butter
 import soundstage as SS
-import loudgate
+import loudgate, dialogue
 
 SR = 48000
 ROOMS = {'diner': (.6, .16), 'car': (.25, .06), 'forest_night': (1.2, .1), 'rain_street': (1.1, .1), 'office': (.55, .14),
          'harbor': (1.4, .1), 'apartment': (.45, .12), 'basement': (.9, .22), 'corridor': (1.3, .24), 'park': (.9, .06),
          'storm_room': (.45, .12), 'wind_field': (.6, .04)}
+TEXTURE = {'footsteps_wood', 'footsteps_concrete', 'keys', 'paper'}
 MAJOR = {'thunder', 'door_close', 'door_open', 'knock', 'thud', 'car_pass'}
 SFX_LEVEL = {'door_close': -3, 'door_open': -5, 'knock': -3, 'footsteps_wood': -6, 'footsteps_concrete': -6, 'phone_buzz': -6,
              'glass_clink': -7, 'chair_creak': -8, 'car_pass': -4, 'thunder': -2, 'keys': -8, 'paper': -9, 'thud': -2, 'switch': -9, 'cup': -8}
@@ -104,7 +105,7 @@ def mix(n, lines, setting, bed, events=(), music=None, sr=SR, dialog_lufs=-20.0,
     stems['bed'] = b
     if music is not None:
         m = np.resize(np.asarray(music, dtype=np.float64), n)
-        m = _to(m, dialog_lufs - music_under) * 10 ** (-5 * talk / 20)
+        m = _to(m, dialog_lufs - music_under) * 10 ** (-8 * talk / 20)   # piano notes are transient: duck deeper than a pad
         m = m - .6 * band_carve(m[:, None], sr)[:, 0] * talk
         m = m * speech_fit(voice, np.stack([m, m], axis=1), talk, margin_db=18, sr=sr)
         stems['music'] = np.stack([m, m], axis=1)
@@ -117,6 +118,8 @@ def mix(n, lines, setting, bed, events=(), music=None, sr=SR, dialog_lufs=-20.0,
         if i >= n or not len(a): continue
         lvl = dialog_lufs + SFX_LEVEL.get(e['kind'], -6) - 3 * e.get('dist', 0)
         pk = _loud(a); a = a * 10 ** ((lvl - pk) / 20) if np.isfinite(pk) else a
+        if e['kind'] in TEXTURE:                                      # a run of steps/jingles is a texture, not a row of hits:
+            a = dialogue.peak_tame(a, sr, 10 ** ((lvl + 6) / 20), ratio=4.0) * 10 ** (-2 / 20)   # round off each transient
         f = int(.004 * sr); a[:f] *= np.linspace(0, 1, f); a[-f:] *= np.linspace(1, 0, f)
         if e['kind'] not in MAJOR and len(events) / max(1.0, n / sr) > .2:   # busy scene: small foley steps back so the big moments still read
             a = a * 10 ** (-4 / 20)
@@ -133,6 +136,12 @@ def mix(n, lines, setting, bed, events=(), music=None, sr=SR, dialog_lufs=-20.0,
         fx[i:i + len(a)] += _st(a, e.get('pan', 0))
         send[i:i + len(a)] += a * e.get('dist', .3)
     stems['sfx'] = fx
+    rest = sum(v for k, v in stems.items() if k != 'voice')           # all layers together: each was fitted alone, the sum can still crowd a line
+    g = speech_fit(voice, rest, talk, margin_db=17, sr=sr)
+    if g < 1:
+        curve = (1 - (1 - g) * talk)[:, None]
+        for k in stems:
+            if k != 'voice': stems[k] = stems[k] * curve
     final = sum(stems.values())
     final = sosfilt(butter(2, 30, 'highpass', fs=sr, output='sos'), final, axis=0)   # nothing below 30 Hz (wasted headroom)
     if master:
