@@ -71,3 +71,4 @@ Measured skate, median m/s of grounded feet (v1 baseline → v2 now):
 - Worst-frame snap: ferry walk .337 → .307, infected .641 → .615, Ansel .25 → .238, interact .299 → .282. Skate unchanged or better (Kip .024 → .023, Juno .086 → .083).
 - Remaining big frame steps are intended: the ferry flinch at 7.37 s and sprint leg swings.
 - Day 2 regression: 0.175 / 0.119 / 0.234.
+- 3:40 AM: showcase, chase and interact before/after/side-by-side re-rendered on v2.2 and swapped into craft/engine/bench/ (v2.1 copies in craft/engine/bench/v2.1/). Ferry, night and aerial videos stay on v2.1; their motion change is too small to see.
