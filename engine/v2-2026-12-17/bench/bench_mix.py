@@ -50,7 +50,7 @@ if mode == 'after':
     if scene == 'night': st.bed(lamp_buzz(dur), gain=.5, width=.3)
     if STORM is not None:
         SL = FO.storm(SR, dur, STORM.get('flashes', []), surface={'ferry': 'steel', 'interact': 'steel', 'aerial': 'sea'}.get(scene, 'asphalt'), seed=5)
-        st.bed(SL['rain'], gain=.55, width=1.0); st.bed(SL['thunder'], gain=.9, width=.8)        # the ship's radio hissing somewhere off-screen
+        st.bed(SL['rain'], gain=.4, width=1.0); st.bed(SL['thunder'], gain=.55, width=.8)   # quieter storm: thunder read as a jolt at .9        # the ship's radio hissing somewhere off-screen
 out = st.render(duck_db=5)
 # loudness to about -16 LUFS integrated (short clips: simple RMS-based target, peak-safe)
 for _ in range(3):                   # gain to target, then a soft knee limiter above -3 dBFS so single hits (a pop, a footfall) don't set the level
@@ -59,5 +59,7 @@ for _ in range(3):                   # gain to target, then a soft knee limiter 
 from scipy.signal import resample_poly           # true-peak guard: 4x oversampled peak at or below -1.5 dBTP
 tp = max(np.abs(resample_poly(out[:, c] if out.ndim > 1 else out, 4, 1)).max() for c in range(out.shape[1] if out.ndim > 1 else 1))
 if tp > 10 ** (-1.5 / 20): out = out * (10 ** (-1.5 / 20) / tp)
+import sys as _s; _s.path.insert(0, '/mnt/project-files/video-pipeline/pipeline'); import loudgate   # shared stage: -16 LUFS, no moment > +4 LU, -2 dBTP
+out = loudgate.tame(out, SR)
 sf.write(outp, out.astype(np.float32), SR)
 print(scene, mode, outp, 'events', len(ev['events']), 'rms_db', round(20 * np.log10(np.sqrt(np.mean(out ** 2))), 1))

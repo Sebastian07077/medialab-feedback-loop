@@ -86,3 +86,10 @@ Measured skate, median m/s of grounded feet (v1 baseline → v2 now):
 - Gotcha fixed: standH measured mid-crouch made stills tighter than video; now measured in the rest pose.
 - Day 2 regression: 0.178 / 0.121 / 0.237 (production cameras untouched; Part 2 not touched).
 - Chase B (side tracking) also refit: full shot on Juno at x .42 so she has room to run into; her head had clipped at the stumble. A hunter-and-hunted two-shot was tried and dropped (both figures shrank to 0.25 of frame at opposite edges).
+
+## Dec 17, 9:15 AM: loudness (Sebastian: "sound is insanely loud")
+- Measured every delivered video: integrated -15.3 to -17.8 LUFS, but momentary loudness spiked up to 7.4 LU above the body (thunder, impacts) and the showcase peaked at -0.4 dBTP. The rain bed was also harsh (spectral centroid 3.5-4.5 kHz, earshot flagged 1-4 kHz high).
+- New shared stage `video-pipeline/pipeline/loudgate.py`: de-harsh EQ when the mix is bright, momentary-loudness rider (no moment > +4 LU over the body; 60 ms attack, 400 ms release), integrated -16 LUFS, true peak <= -2 dBTP. Wired into bench_mix.py and showcase.sh; storm rain .55 -> .4, thunder .9 -> .55.
+- Bug caught in testing: the envelope used per-sample coefficients on 64-sample blocks (3.8 s attack), so nothing was turned down. Fixed and re-measured.
+- After: all bench videos -16.0 to -17.9 LUFS, peaks -1.7 to -3.4 dBFS, loudest moment +3.7 LU (was +7.4). earshot: mid 1-4 kHz back in range.
+- Production renders measured too (not changed): door_p4 +4.7 LU spikes, happy_man_p4 +5.3, rank_f_p5 +6.7, Gull Point d02 +6.2, Lanternfall d01 +3.7. Rolling loudgate into the series mixers needs Sebastian's OK (changes the daily pipeline).

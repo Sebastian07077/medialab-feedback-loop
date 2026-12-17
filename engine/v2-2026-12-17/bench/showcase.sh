@@ -25,9 +25,8 @@ for line in open(f'{out}/audio.txt'):
     fade = int(.012 * sr); r = np.linspace(0, 1, fade)[:, None] if x.ndim > 1 else np.linspace(0, 1, fade)
     x[:fade] *= r; x[-fade:] *= r[::-1]; parts.append(x)
 y = np.concatenate(parts)
-rms = np.sqrt(np.mean(y ** 2)); y *= 10 ** (-18 / 20) / rms
-tp = max(np.abs(resample_poly(y[:, c], 4, 1)).max() for c in range(y.shape[1])) if y.ndim > 1 else np.abs(resample_poly(y, 4, 1)).max()
-if tp > 10 ** (-1.5 / 20): y *= 10 ** (-1.5 / 20) / tp
+sys.path.insert(0, '/mnt/project-files/video-pipeline/pipeline'); import loudgate   # -16 LUFS, no moment > +4 LU, -2 dBTP
+y = loudgate.tame(y, sr); print('loudness', loudgate.report(y, sr))
 sf.write(f'{out}/showcase.wav', y.astype(np.float32), sr); print('audio', round(len(y) / sr, 2), 's')
 EOF
 ffmpeg -y -loglevel error -f concat -safe 0 -i "$OUT/list.txt" -c copy "$OUT/showcase_video.mp4"
