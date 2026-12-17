@@ -232,7 +232,7 @@ const M2 = (() => {
     const u = ch.userData, yaw0 = ch.rotation.y, rel = k => { const w = wrap(Math.atan2(k[1] - ch.position.x, k[2] - ch.position.z) - yaw0); return Math.abs(w) > 2.6 ? 1.5 * (o.side ?? 1) : clamp(w, -1.5, 1.5); };   // straight behind: keep one shoulder (no +-pi flip)
     const tgt = list.map(k => [k[0], rel(k), k[3] || 0]);
     const eyes = keys(t, tgt.map(k => [k[0], k[1], .06]), .06, .9);
-    const head = keys(t, tgt.map(k => [k[0] + .07, k[1], .32]), .32, .55);
+    const hs = .32 * (o.slow ?? 1), head = keys(t, tgt.map(k => [k[0] + .07, k[1], hs]), hs, .55);   // o.slow > 1: a heavier, less whippy head
     const chest = keys(t, tgt.map(k => [k[0] + .16, k[1], .6]), .6, .7);
     const pitch = keys(t, tgt.map(k => [k[0] + .07, k[2], .3]), .3, .6);
     const hm = o.headMax ?? 1.0, cs = o.chestShare ?? .35;
