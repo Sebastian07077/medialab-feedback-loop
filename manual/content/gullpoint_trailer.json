@@ -1,0 +1,22 @@
+{
+ "video_id": "gullpoint_trailer",
+ "created_at": "2026-12-16T20:00:00+00:00",
+ "series": "Gull Point",
+ "title": "Gull Point, acquisition trailer",
+ "format": "series trailer (code-drawn block 3D)",
+ "duration_s": 43,
+ "cost_usd": {
+  "total": 0.0
+ },
+ "file": "/mnt/project-files/gull-point/renders/gullpoint_trailer_v2.mp4",
+ "sha256": "f50ac8520720f6c335d0cd30350c863dd9da08563e7bfa45898f22f3efca4c1b",
+ "register": {
+  "content_id": "ML-0015",
+  "visual_style": "codedrawn_3d",
+  "allocation": "experiment",
+  "hook_style": "unknown",
+  "mechanism": "series_trailer",
+  "hypothesis": "A trailer converts non-followers into Gull Point followers better than an episode.",
+  "note": "Registered by analytics thread; render file assumed v2, caption written by coordinator"
+ }
+}
