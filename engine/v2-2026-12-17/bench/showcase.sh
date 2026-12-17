@@ -30,5 +30,6 @@ y = loudgate.tame(y, sr); print('loudness', loudgate.report(y, sr))
 sf.write(f'{out}/showcase.wav', y.astype(np.float32), sr); print('audio', round(len(y) / sr, 2), 's')
 EOF
 ffmpeg -y -loglevel error -f concat -safe 0 -i "$OUT/list.txt" -c copy "$OUT/showcase_video.mp4"
-ffmpeg -y -loglevel error -i "$OUT/showcase_video.mp4" -i "$OUT/showcase.wav" -c:v copy -c:a aac -b:a 192k -shortest "$OUT/gullpoint_engine_v2_showcase.mp4"
+ffmpeg -y -loglevel error -i "$OUT/showcase_video.mp4" -i "$OUT/showcase.wav" -c:v copy -c:a aac -b:a 256k -shortest "$OUT/gullpoint_engine_v2_showcase.mp4"
+python3 "$here/qc_audio.py" "$OUT/gullpoint_engine_v2_showcase.mp4" || echo "QC FAILED: check the mix before sending"
 echo "done $OUT/gullpoint_engine_v2_showcase.mp4"

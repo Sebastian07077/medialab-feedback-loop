@@ -58,8 +58,11 @@ def soften(y, sr, limit=2600.0):
     c = centroid(y, sr)
     if c <= limit:
         return y
-    db = -min(4.0, (c - limit) / 250)
-    return _peaking(_peaking(y, sr, 2500, db, .7), sr, 7000, db / 2, .7)
+    db = -min(6.0, (c - limit) / 250)
+    y = _peaking(_peaking(y, sr, 2500, db * .7, .7), sr, 7000, db, .7)
+    if centroid(y, sr) > limit + 800:   # still bright (arc buzz, crackle): a second, gentler pass on the top end
+        y = _peaking(y, sr, 9000, -4, .6)
+    return y
 
 
 def tame(y, sr, target=TARGET, max_over=MAX_OVER, tp=TP, soft=True):

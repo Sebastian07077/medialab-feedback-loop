@@ -18,8 +18,10 @@ def lamp_buzz(dur):                  # sodium-lamp hum: 120 Hz + harmonics, a gr
     k = np.convolve(k, np.ones(96) / 96, mode='same')
     hum = sum(a * np.sin(2 * np.pi * f * t) for f, a in [(120, .5), (240, .3), (360, .18), (480, .1), (600, .05)])
     rng = np.random.default_rng(5); arc = rng.standard_normal(len(t)) * (np.abs(np.diff(k, prepend=k[0])) * 400).clip(0, 1)
+    from scipy.signal import butter, sosfilt   # the arc as a crackle in the 300 Hz-3.5 kHz band, not white hiss (white read as a harsh 11 kHz fizz)
+    arc = sosfilt(butter(2, [300, 3500], 'bandpass', fs=SR, output='sos'), arc) * 2.2
     out = .06 * hum * k + .25 * arc
-    i = int(5.40 * SR); pop = rng.standard_normal(int(.09 * SR)) * np.exp(-np.arange(int(.09 * SR)) / (.012 * SR)); out[i:i + len(pop)] += .5 * pop
+    i = int(5.40 * SR); pop = rng.standard_normal(int(.09 * SR)) * np.exp(-np.arange(int(.09 * SR)) / (.012 * SR)); pop = sosfilt(butter(2, 2500, 'lowpass', fs=SR, output='sos'), pop) * 1.6; out[i:i + len(pop)] += .5 * pop
     return out
 scene, mode, outp = sys.argv[1:4]
 STORM = json.loads(sys.argv[4]) if len(sys.argv) > 4 else None   # e.g. '{"flashes": [2.2, 7.3]}' (showcase)
