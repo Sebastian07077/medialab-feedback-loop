@@ -35,9 +35,9 @@ SCENES.chase = {dur: 8,
       M2.begin(j); M2.locomote(j, t, jPath); M2.idle2(j, t, {seed: 4, energy: clamp(1 - (t - CH.t0) * 3)});
       M2.react(j, t, .05, 'startle', 1.2); M2.posture(j, {afraid: .6}); M2.breathe(j, t, {seed: 4, rate: .7, depth: 2});
       const back = freshAt(t);
-      M2.gaze(j, t, [[0, jp.x, jp.z + 4, -.05], [.1, back.x, back.z, 0], [.5, jp.x, jp.z - 10, .05], [CH.glance[0], back.x, back.z, 0], [CH.glance[1], jp.x, jp.z - 10, .05]], {headMax: 1.1, chestShare: .5});
+      M2.gaze(j, t, [[0, jp.x, jp.z + 4, -.05], [.1, back.x, back.z, 0], [.5, jp.x, jp.z - 10, .05], [CH.glance[0], back.x, back.z, 0], [CH.glance[1], jp.x, jp.z - 10, .05]], {headMax: 1.1, chestShare: .5, side: -1});
       const st = t - CH.stumble; if (st > 0 && st < 1.2) { const k = M2.spring(st, .16, .45) - M2.spring(st - .3, .6, .7); j.userData.hips.rotation.x += .35 * k; j.userData.hips.position.y -= .12 * k; j.userData.arms.forEach(a => a.rotation.x -= .9 * k); }
-      M2.face(j, t, {seed: 4, emotion: 'afraid'}); if (t < CH.t0) M2.plantFeet(j); else M2.stepFeet(j, t, jPath); M2.blobs(j, 0, .6);
+      M2.face(j, t, {seed: 4, emotion: 'afraid'}); M2.stepFeet(j, t, jPath); M2.blobs(j, 0, .6);
       M2.begin(f); M2.locomote(f, t, fPath, {phase: 1.1}); f.userData.arms.forEach((a, i) => { a.rotation.x += -1.25 + .2 * Math.sin(t * 6 + i); }); f.userData.head.rotation.z = .15 + .1 * Math.sin(t * 3);
       M2.stepFeet(f, t, fPath, {phase: 1.1}); M2.blobs(f, 0, .6);
       const fall = [...M2.footfalls(jPath, t - 1.4, t).map(e => ({...e, at: junoAt(e.t)})), ...M2.footfalls(fPath, t - 1.4, t, {phase: 1.1}).map(e => ({...e, at: freshAt(e.t)}))];
@@ -82,13 +82,13 @@ SCENES.interact = {dur: 8,
       const carry = held ? M2.spring(t - IA.lift[0], .75, .95) : 0;
       if (u.chest) { u.chest.rotation.z += -.12 * carry; u.chest.rotation.x -= .05 * carry; } u.hips.rotation.z += .05 * carry;       // weight pulls the body sideways; he leans away from it
       M2.posture(o, {confident: .5}); M2.breathe(o, t, {seed: 3, rate: .3 + .25 * carry, depth: 1 + carry});
-      M2.gaze(o, t, [[0, boxRest.x, boxRest.z, .25], [IA.turn[0] - .15, pAt(8).x, pAt(8).z, 0]], {headMax: 1});
+      M2.gaze(o, t, [[0, boxRest.x, boxRest.z, .25], [IA.turn[0] - .15, pAt(8).x * 3 - pAt(IA.away[0]).x * 2, pAt(8).z * 3 - pAt(IA.away[0]).z * 2, 0]], {headMax: 1});
       M2.face(o, t, {seed: 3, emotion: 'neutral', squint: .3 * cr});
       // hand IK: reach for the handle during the crouch, then the box hangs from the hand
       const reachW = M2.spring(t - IA.crouch[0] - .15, .45, .8);
       M2.stepFeet(o, t, {at: pAt, t0: IA.walk[0], t1: IA.away[1], kind: 'walk'}, {maxDrop: .3, turns: [[IA.walk[1] + .05, IA.walk[1] + .75, y0, y1], [IA.turn[0] + .1, IA.turn[1] + .1, y1, y2]]});   // one path: feet hold their world spots through the stop, crouch and turn
       if (!held) { M2.reach(o, 1, boxRest.clone().add(V(0, .4, 0)), reachW); }
-      else { o.updateMatrixWorld(true); const hp = new THREE.Vector3(); u.elbows[1].children[1].getWorldPosition(hp); M2.reach(o, 1, hp.clone(), 0); }
+      else { const rel = 1 - M2.spring(t - IA.grab - .1, .55, .95); if (rel > .002) M2.reach(o, 1, boxRest.clone().add(V(0, .4 + .45 * carry, 0)), reachW * rel); }   // the hand keeps hold and the arm eases down to carry
       M2.blobs(o, pos.y);
     } else {
       const walking = (t >= IA.walk[0] && t < IA.walk[1]) || (t >= IA.away[0] && t < IA.away[1]);

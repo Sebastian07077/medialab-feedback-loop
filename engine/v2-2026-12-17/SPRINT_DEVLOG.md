@@ -38,3 +38,17 @@ Measured skate, median m/s of grounded feet (v1 baseline → v2 now):
 - Mixes: soft-knee limiter plus a 4x oversampled true-peak guard. All benchmark mixes are now about −16.6 LUFS with true peak ≤ −1.5 dBTP (night was +0.5 dBTP).
 - Streetlamp buzz synthesized from the same flicker curve as the picture, with a pop on death.
 - Lanternfall: fx 1.0 → fx 2.0 (identical output: mean diff 0.08–0.16 / 255 on 3 stills of ep01). The fx 1.0 copy is in the presprint backup.
+
+## 04:25–05:00: final renders, timing, report
+- Rim light: full on bevel edges, 35% on flat faces (edge-on block faces had washed shirts to pink and white). All after renders and the showcase were redone on this build.
+- Final before/after renders, side-by-sides and the 24.6 s storm showcase are in craft/engine/bench/.
+- Timing on the idle machine: three.js 1.46 → 1.86 s/frame; Blender Workbench 1.31, EEVEE-32 21.5, Cycles-32 27.7, Cycles-128 66.6 s (proxy); Godot 4.5.1 Forward+ on lavapipe 0.42 s (simple proxy).
+- Production regression after the final change: 0.177 / 0.118 / 0.235.
+- Report: Claude Doc "Engine sprint report: Dec 17 overnight".
+
+## 05:00–05:15: motion v2.1 polish
+- Eye micro-saccades in `M2.face` (stateless, about every 0.9 s, 60 ms move, on top of gaze). v2 eyes had been dead between gaze targets.
+- `M2.gaze`: a target more than about 150° behind keeps one shoulder (`o.side`). Juno's look-back had flipped her chest 1.2 rad in one frame.
+- Leg IK: soft reach limit near full extension (tanh). This removes knee pops at the singularity.
+- Interact: the arm eases from the grab into the carry, and the gaze looks past the path end (it was 0.98 rad and undefined at arrival).
+- Result (v2 → v2.1): ferry walk slide 0.046 → 0.035; interact 0.032 → 0.030; Juno 0.104 → 0.087; infected 0.128 → 0.093; Ansel 0.032 → 0.024. Worst snaps: Juno 1.22 → 0.43, interact 0.98 → under 0.35, Ansel 0.38 → 0.25.

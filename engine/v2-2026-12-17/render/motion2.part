@@ -108,7 +108,7 @@ const M2 = (() => {
   const _q = new THREE.Vector3();
   function legIK(ch, i, world, k = 1) {             // exact two-bone solve for this rig (Euler XYZ: roll about z, then pitch about x; knee bends back)
     const u = ch.userData, leg = u.legs[i], L1 = .36, L2 = .39; _q.copy(world); u.hips.worldToLocal(_q); _q.sub(leg.position);
-    const D = clamp(_q.length(), .12, L1 + L2 - .001);
+    const Dm = L1 + L2 - .001, Dr = _q.length(), Dk = .9 * Dm, D = clamp(Dr > Dk ? Dk + (Dm - Dk) * Math.tanh((Dr - Dk) / (Dm - Dk)) : Dr, .12, Dm);   // soft limit near full extension: the knee eases straight instead of popping
     const bend = Math.acos(clamp((D * D - L1 * L1 - L2 * L2) / (2 * L1 * L2), -1, 1));
     const A = L1 + L2 * Math.cos(bend), B = L2 * Math.sin(bend), gam = Math.asin(clamp(_q.x / Math.max(A, 1e-4), -1, 1));
     const alpha = wrap(Math.atan2(_q.z, _q.y) - Math.atan2(-B, -A * Math.cos(gam)));
@@ -219,7 +219,7 @@ const M2 = (() => {
   // ---------- gaze: eyes lead, head follows, chest last ----------
   // keys: [[t, worldX, worldZ, (pitch)]] ; o: {headMax, chestShare, lag}
   function gaze(ch, t, list, o = {}) {
-    const u = ch.userData, yaw0 = ch.rotation.y, rel = k => clamp(wrap(Math.atan2(k[1] - ch.position.x, k[2] - ch.position.z) - yaw0), -1.5, 1.5);
+    const u = ch.userData, yaw0 = ch.rotation.y, rel = k => { const w = wrap(Math.atan2(k[1] - ch.position.x, k[2] - ch.position.z) - yaw0); return Math.abs(w) > 2.6 ? 1.5 * (o.side ?? 1) : clamp(w, -1.5, 1.5); };   // straight behind: keep one shoulder (no +-pi flip)
     const tgt = list.map(k => [k[0], rel(k), k[3] || 0]);
     const eyes = keys(t, tgt.map(k => [k[0], k[1], .06]), .06, .9);
     const head = keys(t, tgt.map(k => [k[0] + .07, k[1], .32]), .32, .55);
@@ -270,6 +270,11 @@ const M2 = (() => {
       L.forEach((l, i) => { l.scale.y = Math.max(.001, cover); l.position.y = .485 - .085 * cover; l.rotation.z = (em === 'angry' ? (i ? .25 : -.25) : em === 'worried' || em === 'hurt' ? (i ? -.2 : .2) : em === 'sly' ? (i ? .12 : -.12) : 0) * (1 - bl); });
       const ps = PUPIL[em] ?? 1; u.eyes.forEach(e => { e.scale.set(ps, ps * (u.kind ? .7 : 1), 1); e.position.y = .39 + (o.pitch || 0) * .03; });
     } else u.eyes.forEach(e => e.scale.y = Math.max(.12, 1 - bl * .88) * (u.kind ? .7 : 1));
+    if (o.darts !== false && u.rest) {   // idle micro-saccades: a small eye jump about every 0.9 s (60 ms move), on top of gaze
+      const ph = t + seed * .37, k = Math.floor(ph / .9), f = clamp((ph - k * .9) / .06), hsh = n => { const v = Math.sin(n * 78.233 + seed * 12.9898) * 43758.5453; return v - Math.floor(v); };
+      const dx = lerp((hsh(k - 1) - .5) * .036, (hsh(k) - .5) * .036, f), dy = lerp((hsh(k + 50) - .5) * .014, (hsh(k + 51) - .5) * .014, f) * (L ? 1 : 0);
+      u.eyes.forEach(e => { e.position.x += dx; e.position.y += dy; });
+    }
     const [mr, mx, mo] = MOUTH[em] || [0, 0, 0];
     u.mouth.scale.y = 1 + (sy.open + mo * (1 - sy.open)) * 3.4; u.mouth.scale.x = 1 + (sy.wide ? .25 : -.1) * sy.open + (em === 'afraid' ? .2 : 0);
     u.mouth.position.y = .2 - sy.open * .02; u.mouth.position.x = mx; u.mouth.rotation.z = mr * (1 - .6 * sy.open);
