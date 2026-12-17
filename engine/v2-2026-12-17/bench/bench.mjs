@@ -19,6 +19,8 @@ await p.evaluate(pl => window.setPlan(pl), { scene: arg('--scene') || 'ferry', m
 const toBuf = d => Buffer.from(d.split(',')[1], 'base64');
 if (arg('--stills')) {
   for (const t of arg('--stills').split(',').map(Number)) { const t0 = Date.now(); fs.writeFileSync(path.join(outDir, `still_${t.toFixed(2)}.jpg`), toBuf(await p.evaluate(t => window.renderAt(t, .9), t))); console.log('still', t, Date.now() - t0, 'ms'); }
+  if (arg('--eval')) console.log('EVAL', await p.evaluate(arg('--eval')));
+  if (arg('--dump-plan')) console.log('SHOT_PLAN', JSON.stringify(await p.evaluate(() => window.SHOT_PLAN)));
 } else {
   const fps = +(arg('--fps') || 30), n = Math.round(+(arg('--to') || 10) * fps), f0 = Math.floor(+(arg('--from') || 0) * fps);
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', path.join(outDir, arg('--out') || 'bench.mp4')], { stdio: ['pipe', 'inherit', 'inherit'] });

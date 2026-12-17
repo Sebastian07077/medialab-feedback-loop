@@ -31,7 +31,7 @@ const FX = (() => {
   //   cloth (weave, faded edges), skin, rubber, water (animated wave normals); bevel edge wear from the rounded-box
   //   bevels; character rim light (fresnel kicker); grime measured from a ground height (uGroundY) instead of y = 0.
   const KIND = {base: 0, metal: 1, wood: 2, concrete: 3, cloth: 4, skin: 5, rubber: 6, water: 7, glass: 8};
-  Object.assign(uni, {uEdge: {value: 0}, uRust: {value: 0}, uDetail: {value: 0}, uGroundY: {value: 0}, uRimCol: {value: new THREE.Color(0x9fc0ff)}, uRimK: {value: 0}, uTime: {value: 0}, uWave: {value: 1}, uWet: {value: 0}});
+  Object.assign(uni, {uEdge: {value: 0}, uRust: {value: 0}, uDetail: {value: 0}, uGroundY: {value: 0}, uRimCol: {value: new THREE.Color(0x9fc0ff)}, uRimK: {value: 0}, uTime: {value: 0}, uWave: {value: 1}, uWet: {value: 0}, uSkinKnee: {value: 0}});
   function weather(m) {
     if (!m || !m.isMeshStandardMaterial || m.userData.fx) return;
     m.userData.fx = true;
@@ -50,7 +50,7 @@ const FX = (() => {
           #endif
           vFxP = (modelMatrix * fxW).xyz; vFxN = normalize(mat3(modelMatrix) * objectNormal);`);
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vFxP; varying vec3 vFxN; uniform float uWear, uGrime, uAlbedoMax, uK, uKind, uEdge, uRust, uDetail, uGroundY, uRim, uRimK, uTime, uWave, uWet; uniform vec3 uRimCol;' + NOISE)
+        .replace('#include <common>', '#include <common>\nvarying vec3 vFxP; varying vec3 vFxN; uniform float uWear, uGrime, uAlbedoMax, uK, uKind, uEdge, uRust, uDetail, uGroundY, uRim, uRimK, uTime, uWave, uWet, uSkinKnee; uniform vec3 uRimCol;' + NOISE)
         .replace('#include <color_fragment>', `#include <color_fragment>
           float fxEdge = 0.0;
           {
@@ -112,6 +112,12 @@ const FX = (() => {
             vec3 wn = normalize(vec3(-g.x * 0.22 * uWave, 1.0, -g.y * 0.22 * uWave));
             normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);
           }`)
+        .replace('#include <opaque_fragment>', `
+          if (uSkinKnee > 0.0 && (abs(uKind - 5.0) < .5 || abs(uKind - 4.0) < .5)) {   // faces and clothes roll off near a hot light
+            float fxL = dot(outgoingLight, vec3(.2126, .7152, .0722)), fxK = uSkinKnee;   // instead of clipping white (camera-like highlight rolloff)
+            if (fxL > fxK) outgoingLight *= (fxK + (fxL - fxK) / (1.0 + (fxL - fxK) / fxK)) / fxL;
+          }
+          #include <opaque_fragment>`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           if (uRim > 0.0 && uRimK > 0.0) {                                                      // rim / kicker light on characters
             float fr = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
@@ -225,7 +231,7 @@ const FX = (() => {
     const c = {...cfg, ...o};
     uni.uWear.value = c.wear; uni.uGrime.value = c.grime; uni.uAlbedoMax.value = c.albedoMax;
     uni.uEdge.value = c.edge ?? 0; uni.uRust.value = c.rust ?? 0; uni.uDetail.value = c.detail ?? 0; uni.uGroundY.value = c.groundY ?? 0;
-    uni.uRimK.value = c.rim ?? 0; if (c.rimColor != null) uni.uRimCol.value.set(c.rimColor); uni.uTime.value = c.time ?? 0; uni.uWave.value = c.wave ?? 1; uni.uWet.value = c.wet ?? 0;
+    uni.uRimK.value = c.rim ?? 0; if (c.rimColor != null) uni.uRimCol.value.set(c.rimColor); uni.uTime.value = c.time ?? 0; uni.uWave.value = c.wave ?? 1; uni.uWet.value = c.wet ?? 0; uni.uSkinKnee.value = c.skinKnee ?? 0;
     if (c.followShadow) followShadow(scene, c.followShadow, c.shadowSize);
     atmosphere(scene); tUni.value = c.time ?? 0;
     prepare(scene);   // cheap: weathers any mesh added since the last frame
@@ -290,6 +296,6 @@ const FX = (() => {
     const c = key.shadow.camera; if (c.right !== size) { Object.assign(c, {left: -size, right: size, top: size, bottom: -size, near: 1, far: 90}); c.updateProjectionMatrix(); }
     key.target.updateMatrixWorld();
   }
-  return {version: 'fx 2.0 (2026-12-17)', cfg, prepare, render, weather, kind, character, preset, followShadow, envMap, KIND, PRESETS};
+  return {version: 'fx 2.5 (2026-12-17, skinKnee)', cfg, prepare, render, weather, kind, character, preset, followShadow, envMap, KIND, PRESETS};
 })();
 window.FX = FX;

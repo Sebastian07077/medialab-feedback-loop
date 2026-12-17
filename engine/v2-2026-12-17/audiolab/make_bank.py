@@ -13,11 +13,11 @@ AMB = {
     'rain_street': 'loop rainy city street at night',
     'office': 'loop office room tone with air conditioning',
     'harbor': 'loop harbor at night, lapping water against a dock',
-    'apartment': 'loop quiet apartment at night, distant city traffic through a window',
+    'apartment': 'loop apartment interior room tone at night, refrigerator hum, faint city traffic outside',
     'basement': 'loop damp basement, water dripping, low furnace hum',
     'corridor': 'loop empty hospital corridor, fluorescent hum, distant ventilation',
-    'park': 'loop city park in the afternoon, birds, distant traffic',
-    'storm_room': 'loop heavy rain on a window from inside a room',
+    'park': 'loop park in the afternoon, birdsong in trees, light breeze, distant traffic',
+    'storm_room': 'loop rain on a roof heard from inside a house, steady, with distant thunder',
     'wind_field': 'loop open field, strong gusting wind',
 }
 BENCH = {   # Gull Point bench / showcase scenes (replacing code-synthesized wind, water, hull and fire that scored 0.01-0.29 realness)

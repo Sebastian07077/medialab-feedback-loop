@@ -174,7 +174,7 @@ SCENES.night = {dur: 8,
       M2.begin(a); const lo = M2.locomote(a, t, path, {face: false}); M2.idle2(a, t, {seed: 9, energy: (1 - lo.on) * .5});
       M2.posture(a, {confident: .7}); M2.breathe(a, t, {seed: 9, rate: .25});
       const L = V(NT.lamp[0], 3.4, NT.lamp[1]), C = BCAM.position;
-      M2.gaze(a, t, [[0, ap.x, ap.z - 6, 0], [1.95, L.x, L.z, .35], [2.7, ap.x, ap.z - 6, 0], [NT.lookUp, L.x, L.z, .5], [NT.lookCam, C.x, C.z, .02]], {headMax: 1.0, chestShare: .25});
+      M2.gaze(a, t, [[0, ap.x, ap.z - 6, 0], [1.95, L.x, L.z, -.3], [2.7, ap.x, ap.z - 6, 0], [NT.lookUp, L.x, L.z, -.42], [NT.lookCam, C.x, C.z, .02]], {headMax: 1.0, chestShare: .25});
       M2.face(a, t, {seed: 9, emotion: t > NT.lookCam ? 'sly' : 'neutral'});
       // the lantern hangs plumb from the hand and swings with the gait, settling after the stop
       const lan = au.lantern.f.parent; a.updateMatrixWorld(true); const q = new THREE.Quaternion(); lan.parent.getWorldQuaternion(q); const e = new THREE.Euler().setFromQuaternion(q, 'YXZ');
@@ -189,7 +189,7 @@ SCENES.night = {dur: 8,
     EVENTS.foot = v2 ? M2.footfalls({at: nightAt, t0: NT.walk[0], t1: NT.walk[1], kind: 'walk'}, 0, 8).map(e => ({...e, who: 'ansel'})) : [];
     EVENTS.impact = [{t: NT.die[1] - .02, kind: 'lantern', who: 'ansel'}];
     // cameras: A low wide down the street, the lamp overhead and the barrel across; B his face as the lamp dies
-    if (t < 4.6) { BSHOT = 'A'; const c = V(.05, 1.05, 10.0 - .25 * t); const src = tt => nightAt(tt).add(V(0, 1.35, 0)); camSet(c, v2 ? M2.lowpass(src, t, .6, 6) : src(t), 40, t, .5); }
+    if (t < 4.6) { BSHOT = 'A'; const c = V(.75, 1.05, 10.0 - .25 * t); /* off the lamp-pole line: the pole stood dead centre between lens and Ansel */ const src = tt => nightAt(tt).add(V(0, 1.35, 0)); camSet(c, v2 ? M2.lowpass(src, t, .6, 6) : src(t), 40, t, .5); }
     else { BSHOT = 'B'; const q = clamp((t - 4.6) / 3.4); const c = ap.clone().add(V(-.85, 1.45, -3.9 + .6 * q)); const s = refit({pos: c, look: ap.clone().add(V(0, 1.45, 0)), fov: 38}, [SUBJ('ansel', V(ap.x, 0, ap.z))], {size: 'mediumFull'}); camSet(s.pos, s.look, s.fov, t, .35); }
   }};
 

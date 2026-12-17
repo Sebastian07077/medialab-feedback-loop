@@ -69,7 +69,7 @@
   "name": "apartment",
   "kind": "amb",
   "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/amb/apartment.wav",
-  "p_real": 0.628,
+  "p_real": 0.866,
   "takes": [
    0.62,
    0.63,
@@ -102,7 +102,7 @@
   "name": "park",
   "kind": "amb",
   "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/amb/park.wav",
-  "p_real": 0.66,
+  "p_real": 0.863,
   "takes": [
    0.63,
    0.66,
@@ -113,12 +113,13 @@
   "name": "storm_room",
   "kind": "amb",
   "file": "/mnt/project-files/video-pipeline/assets/audiolab_bank/amb/storm_room.wav",
-  "p_real": 0.529,
+  "p_real": 0.835,
   "takes": [
    0.4,
    0.51,
    0.53
-  ]
+  ],
+  "want": "loop rain on a roof heard from inside a house, steady, with distant thunder"
  },
  {
   "name": "wind_field",

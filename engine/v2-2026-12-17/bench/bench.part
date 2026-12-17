@@ -62,12 +62,17 @@ const SHOT_T0 = {A: 0, B: 3.4, C: 6.6, D: 8.15};
 const SUBJ = (id, p) => typeof id === 'object' ? {obj: id, pos: p.clone(), h: typeof M2 !== 'undefined' && M2.standH ? M2.standH(id) : 2.4} : ({id, pos: p.clone ? p.clone() : V(p.x, p.y, p.z), h: typeof M2 !== 'undefined' && M2.standH ? M2.standH(P(id)) : 2.4});
 // best angles: before the first frame, each refit shot is posed at its middle and M2.bestAngle turns the camera to the nearest
 // heading with a clear view of its subjects (no crate, rail or other character in the way). Stored per shot, so it never jumps.
-const SHOT_PLAN = {}, SHOT_MID = {ferry: {B: 5, C: 7.4, D: 9.1}, interact: {A: 1.2, C: 6.2}, night: {B: 6.3}}; let PLANNING = null;
+const SHOT_PLAN = {}, SHOT_MID = {ferry: {A: 1.7, B: 5, C: 7.4, D: 9.1}, interact: {A: 1.2, C: 6.2}, night: {B: 6.3}}; let PLANNING = null, PLAN_INNER = false; const SHOT_SPAN = {ferry: {A: [.2, 3.3], B: [3.5, 6.5], C: [6.7, 8.1], D: [8.2, 9.9]}, interact: {A: [.1, 2.3], C: [4.7, 7.9]}, night: {B: [4.7, 7.9]}};
 function planShots() { if (BENCH._planned || !(BENCH.motion >= 2 && typeof M2 !== 'undefined' && M2.bestAngle && BENCH.framing !== false)) return; BENCH._planned = true;
   for (const [shot, tm] of Object.entries(SHOT_MID[BENCH.scene] || {})) { PLANNING = BENCH.scene + shot; if (BENCH.scene === 'ferry') benchPose(tm); else SCENES[BENCH.scene].pose(tm); }
   PLANNING = null; window.SHOT_PLAN = SHOT_PLAN; }
 const refit = (s, subs, o = {}) => { if (!(BENCH.motion >= 2 && typeof M2 !== 'undefined' && M2.frame && BENCH.framing !== false)) return s; let dir = s.look.clone().sub(s.pos); const key = BENCH.scene + BSHOT;
-  if (PLANNING === key && !SHOT_PLAN[key]) { const objs = subs.map(x => x.obj || (x.id && P(x.id))).filter(Boolean); if (objs.length) { const b = M2.bestAngle(WORLD.scene, objs, {...o, dir, fov: o.fov ?? s.fov}); SHOT_PLAN[key] = {yaw: +b.yawOff.toFixed(2), pitch: b.pitchOff, fovK: b.fovK, see: b.see, blocked: +b.blocked.toFixed(2), near: b.near, why: b.why}; } }
+  if (PLAN_INNER) return s;
+  if (PLANNING === key && !SHOT_PLAN[key]) { const objs = subs.map(x => x.obj || (x.id && P(x.id))).filter(Boolean); if (objs.length) {
+    const sp = (SHOT_SPAN[BENCH.scene] || {})[BSHOT], poseAt = tt => () => { PLAN_INNER = true; if (BENCH.scene === 'ferry') benchPose(tt); else SCENES[BENCH.scene].pose(tt); PLAN_INNER = false;
+      if (BENCH.scene === 'ferry') { const r = shotAt(tt, BSHOT); return {dir: r.look.clone().sub(r.pos)}; } };
+    const poses = sp ? [0, .25, .5, .75, 1].map(u => poseAt(sp[0] + (sp[1] - sp[0]) * u)) : null;   // score the angle across the whole shot
+    const b = M2.bestAngle(WORLD.scene, objs, {...o, dir, fov: o.fov ?? s.fov, poses}); SHOT_PLAN[key] = {yaw: +b.yawOff.toFixed(2), pitch: b.pitchOff, fovK: b.fovK, see: b.see, blocked: +b.blocked.toFixed(2), near: b.near, why: b.why}; } }
   const pl = SHOT_PLAN[key]; if (pl) { const L = dir.length(), y = Math.atan2(dir.x, dir.z) + pl.yaw, pt = Math.asin(THREE.MathUtils.clamp(dir.y / L, -1, 1)) - pl.pitch; dir = V(Math.sin(y) * Math.cos(pt), Math.sin(pt), Math.cos(y) * Math.cos(pt)); }
   const f = M2.frame(subs, {...o, dir, fov: (o.fov ?? s.fov) * (pl ? pl.fovK || 1 : 1)}); return {pos: f.pos, look: f.look, fov: f.fov}; };
 function shotAt(t, shot) {
@@ -76,6 +81,7 @@ function shotAt(t, shot) {
     return {pos: V(c.x, c.y + lerp(2.1, 1.8, q), c.z), look: V(lerp(K.x, A.x, .2), A.y + 1.15, lerp(K.z, A.z, .2)), fov: 44}; }
   if (shot === 'B') { const q = (t - 3.4) / 3.2;
     return {pos: V(A.x - d.x * 2.0 + pr.x * 1.2, A.y + 1.85, A.z - d.z * 2.0 + pr.z * 1.2), look: V(K.x + pr.x * .38, K.y + 1.5, K.z + pr.z * .38), fov: 31 - q * 2}; }
+  if (shot === 'A2') return refit(shotAt(t, 'A'), [SUBJ('kip', K)], {size: 'full', fov: 44, x: .5});   // the opening glide, kept clear of the deck poles
   if (shot === 'B2') return refit(shotAt(t, 'B'), [SUBJ('kip', K)], {size: 'medium', fov: 34 - (t - 3.4) / 3.2 * 2, x: .6});
   if (shot === 'D2') return refit(shotAt(t, 'D'), [SUBJ('ansel', A)], {size: 'mediumFull', fov: 38 - (t - 8.15) / 1.85 * 3, x: .42});
   if (shot === 'C2') return refit(shotAt(t, 'C'), [SUBJ('kip', K), SUBJ('ansel', A)], {size: 'full', fov: 44});
@@ -88,7 +94,7 @@ function shotAt(t, shot) {
 function benchCamera(t) {
   BSHOT = shotOf(t); const cam = BCAM;
   if (BENCH.motion >= 2) {
-    const t0 = SHOT_T0[BSHOT], fs = (BSHOT !== 'A' && M2.frame && BENCH.framing !== false) ? BSHOT + '2' : BSHOT, f = k => tt => shotAt(Math.max(t0, tt), fs)[k];
+    const t0 = SHOT_T0[BSHOT], fs = (M2.frame && BENCH.framing !== false) ? BSHOT + '2' : BSHOT, f = k => tt => shotAt(Math.max(t0, tt), fs)[k];
     const pos = M2.lowpass(f('pos'), t, .35, 6), look = M2.lowpass(f('look'), t, .6, 8);
     M2.cam(cam, {pos, look, fov: shotAt(t, fs).fov, t, shake: {A: .7, B: .8, C: 1, D: .8}[BSHOT]});
     return;
@@ -174,7 +180,7 @@ window.renderAt = (t, q = .9) => {
   if (BENCH.storm) { const L = WEATHER.lightning(t, BENCH.storm.flashes || [2.2, 7.3]); BENCH.flash.intensity = 9 * L; BENCH.rain.update(t, BCAM, 1); BENCH.flashK = L; }
   if (PLAN.keyOnly) { WORLD.scene.traverse(o => { if (o.isLight && !o.userData.fxKey) o.visible = false; }); WORLD.scene.environmentIntensity = 0; }
   if (BENCH.look >= 2) { const m = BENCH.scene === 'ferry' ? new THREE.Vector3().addVectors(P('kip').position, P('ansel').position).multiplyScalar(.5) : SCENES[BENCH.scene].focus(t);
-    FX.render(WORLD.scene, BCAM, {time: t, edge: 1, rust: .8, detail: 1, groundY: m.y, wet: BENCH.storm ? .9 : 0, wave: BENCH.storm ? 1.8 : 1, followShadow: m, shadowSize: BENCH.scene === 'aerial' ? 18 : 7}); }
+    FX.render(WORLD.scene, BCAM, {time: t, edge: 1, rust: .8, detail: 1, groundY: m.y, wet: BENCH.storm ? .9 : 0, wave: BENCH.storm ? 1.8 : 1, skinKnee: PLAN.skinKnee ?? .9, followShadow: m, shadowSize: BENCH.scene === 'aerial' ? 18 : 7}); }
   else FX.render(WORLD.scene, BCAM, {time: t});
   g.clearRect(0, 0, W, H); g.filter = 'saturate(0.72) contrast(1.16) brightness(0.97)'; g.drawImage(gl.domElement, 0, 0); g.filter = 'none';
   g.save(); g.globalCompositeOperation = 'soft-light'; g.fillStyle = 'rgba(20,60,80,0.45)'; g.fillRect(0, 0, W, H); g.restore();
@@ -187,3 +193,7 @@ window.benchDebug = t => { benchPose(t); const r = c => { const u = c.userData, 
   const C = BCAM; return JSON.stringify({cam: [C.position.x, C.position.y, C.position.z, C.rotation.x, C.rotation.y, C.rotation.z, C.fov].map(x => +x.toFixed(3)), kip: r(P("kip")), ansel: r(P('ansel')), faceYaw: +Math.atan2(P('ansel').position.x - P('kip').position.x, P('ansel').position.z - P('kip').position.z).toFixed(2)}); };
 window.benchLights = () => { const out = []; WORLD.scene.traverse(o => { if (o.isLight) out.push([o.type, o.intensity.toFixed(2), o.castShadow, o.visible, o.position.toArray().map(v => v.toFixed(1)).join(',')]); }); return JSON.stringify(out); };
 window.benchShadow = () => { const k = WORLD.scene.userData.fxKey; return JSON.stringify({map: !!k.shadow.map, size: k.shadow.mapSize.x, cam: [k.shadow.camera.left, k.shadow.camera.far], pos: k.position.toArray().map(v => +v.toFixed(1)), tgt: k.target.position.toArray().map(v => +v.toFixed(1)), tgtInScene: !!k.target.parent, auto: gl.shadowMap.autoUpdate, en: gl.shadowMap.enabled}); };
+window.probeObj = (x, y) => { const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(x, y), BCAM); const I = rc.intersectObjects(WORLD.scene.children, true); if (!I.length) return 'none'; const o = I[0].object, ch = [];
+  for (let p = o; p; p = p.parent) ch.push((p.name || p.type) + (p === P('kip') ? '[KIP]' : p === P('ansel') ? '[ANSEL]' : '')); const z = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()); return ch.join(' < ') + ' size ' + z.toArray().map(v => v.toFixed(2)) + ' ' + o.geometry.type + ' d' + I[0].distance.toFixed(2); };
+window.probeRays = (pts = [[-.3, -.2], [-.15, -.2], [0, -.2], [.15, -.2], [.3, -.2], [0, .3]]) => { const rc = new THREE.Raycaster(); return pts.map(([x, y]) => { rc.setFromCamera(new THREE.Vector2(x, y), BCAM);   // debug: what is under these screen points
+  const I = rc.intersectObjects(WORLD.scene.children, true).slice(0, 2); return `${x},${y}: ` + I.map(i => `${i.object.type}/${i.object.name || '?'}/${i.object.parent && i.object.parent.name || '?'}/d${i.distance.toFixed(2)}/noOcc${!!i.object.userData.noOcclude}/tr${!!(i.object.material && i.object.material.transparent)}`).join(' | '); }).join('\n'); };

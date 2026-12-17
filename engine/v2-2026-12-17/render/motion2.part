@@ -10,7 +10,7 @@
 //   Locomotion  M2.locomote(ch, t, path)    distance-driven gait (feet don't skate), speed-scaled stride,
 //                                           start/stop blend, stop settle, path-facing with turn lag
 //   Grounding   M2.ground(ch, y)            lowers/raises hips so the lowest shoe sits exactly on the floor
-//   Gaze        M2.gaze(ch, t, keys, o)     eyes saccade first, head follows, chest last; blinks on big saccades
+//   Gaze        M2.gaze(ch, t, keys, o)     keys [t, x, z, pitch]: pitch + looks DOWN, - looks UP (radians); eyes first, head follows, chest last; blinks on big saccades
 //   Face        M2.face(ch, t, o)           irregular blinks, syllable lip shapes, brows from emotion
 //   Body        M2.posture(ch, w)           emotion presets: tense, afraid, confident, sly, hurt, relaxed
 //               M2.breathe(ch, t, o)        breathing with in-breaths before phrases
@@ -418,28 +418,44 @@ const M2 = (() => {
   // nearest whose line of sight to every subject (head, chest, hips) is clear of scenery and other characters.
   // o: as frame() plus o.span (max heading change, rad, default 1.4), o.ignore (objects that may block, e.g. an OTS shoulder)
   const _rc = new THREE.Raycaster();
+  const _pc = new THREE.PerspectiveCamera(40, 9 / 16, .05, 200), _pv = new THREE.Vector3();
   function bestAngle(scene, subjects, o = {}) {
+    // o.poses: optional [fn, ...]; each poses the scene at another moment of the shot. Every candidate angle is then
+    // scored at all of them (summed), so a subject walking behind a pole later in the shot counts, not only the middle.
     const ign = new Set(); [...subjects, ...(o.ignore || [])].forEach(c => c.isObject3D && c.traverse(x => ign.add(x)));
     const solids = []; scene.traverse(x => { if (!x.isMesh || ign.has(x) || !x.visible || x.userData.noOcclude) return; const m = Array.isArray(x.material) ? x.material[0] : x.material;
       if (m && (m.transparent && !m.depthWrite || m.opacity < .5)) return; let v = true; for (let p = x.parent; p; p = p.parent) if (!p.visible) { v = false; break; } if (v) solids.push(x); });
     const base = o.dir.clone().normalize(), yaw0 = Math.atan2(base.x, base.z), pit0 = Math.asin(clamp(base.y, -1, 1)), span = o.span ?? 1.4;
     const offs = [0]; for (let a = .2; a <= span + 1e-6; a += .2) offs.push(a, -a);
-    const pts = []; subjects.forEach(c => { c.updateMatrixWorld(true); const u = c.userData; [u.head, u.chest || u.hips, u.hips].forEach(j => j && pts.push(j.getWorldPosition(new THREE.Vector3()))); });   // the pose as it is now (a crouch hides lower)
-    const faces = (o.face ?? true) ? subjects.map(c => { const q = new THREE.Quaternion(); c.userData.head.getWorldQuaternion(q); return new THREE.Vector3(0, 0, 1).applyQuaternion(q); }) : [];   // where each face points now
     const boxes = solids.map(x => new THREE.Box3().setFromObject(x)).filter(b => { const z = b.getSize(new THREE.Vector3()); return Math.max(z.x, z.z) < 4 && z.y > .05; });   // props and poles, not the hull or the ground
-    let best = null;
-    const fov0 = o.fov ?? 40;
-    for (const fz of [1, 1.25, 1.5]) for (const dp of [0, .12, -.06]) for (const off of offs) {   // a wider lens lets the camera stay inside walls and rails
-      const y = yaw0 + off, pt = pit0 - dp, dir = new THREE.Vector3(Math.sin(y) * Math.cos(pt), Math.sin(pt), Math.cos(y) * Math.cos(pt));
-      const f = frame(subjects, {...o, dir, fov: fov0 * fz}); let hit = 0, n = 0;
-      pts.forEach(tgt => { const d = tgt.clone().sub(f.pos), L = d.length(); _rc.set(f.pos, d.multiplyScalar(1 / L)); _rc.far = L - .15; n++; const I = _rc.intersectObjects(solids, false); if (I.length) { hit++; (o._dbg = o._dbg || []).push(I[0].object.name || I[0].object.parent?.name || I[0].object.geometry?.type); } });
-      const near = boxes.some(b => b.distanceToPoint(f.pos) < .9);   // scenery right at the lens fills a corner of the frame
-      const see = faces.reduce((m, fv) => Math.min(m, -fv.dot(dir)), 1);   // 1 = face square to the lens, < 0 = back of the head
-      const score = hit / n * 10 + (near ? 3 : 0) + Math.abs(off) + Math.abs(dp) * 2 + (fz - 1) * 2 + Math.max(0, .35 - see) * 2.5;
-      if (!best || score < best.score) best = {score, see: +see.toFixed(2), dir, fov: fov0 * fz, fovK: fz, blocked: hit / n, yawOff: off, pitchOff: dp, near, why: (o._dbg || []).slice(-3)};
-      if (hit === 0 && !near && off === 0 && dp === 0 && fz === 1) return best;
-    }
-    return best;
+    const fov0 = o.fov ?? 40, cands = [];
+    for (const fz of [1, 1.25, 1.5]) for (const dp of [0, .12, -.06]) for (const off of offs) cands.push({fz, dp, off, score: Math.abs(off) + Math.abs(dp) * 2 + (fz - 1) * 2, hit: 0, n: 0, near: false, see: 1});
+    const poses = o.poses && o.poses.length ? o.poses : [null];
+    poses.forEach((pose, pi) => {
+      const pr = pose ? pose() : null;   // a pose may return {dir}: where the shot's own camera points at that moment
+      const b0 = pr && pr.dir ? pr.dir.clone().normalize() : base, yawP = Math.atan2(b0.x, b0.z), pitP = Math.asin(clamp(b0.y, -1, 1));
+      const pts = []; subjects.forEach(c => { c.updateMatrixWorld(true); const u = c.userData; [u.head, u.chest || u.hips, u.hips].forEach(j => j && pts.push(j.getWorldPosition(new THREE.Vector3()))); });   // the pose as it is now (a crouch hides lower)
+      const faces = (o.face ?? true) ? subjects.map(c => { const q = new THREE.Quaternion(); c.userData.head.getWorldQuaternion(q); return new THREE.Vector3(0, 0, 1).applyQuaternion(q); }) : [];
+      for (const cd of cands) {
+        const y = yawP + cd.off, pt = pitP - cd.dp, dir = new THREE.Vector3(Math.sin(y) * Math.cos(pt), Math.sin(pt), Math.cos(y) * Math.cos(pt));
+        const f = frame(subjects, {...o, dir, fov: fov0 * cd.fz}); let hit = 0;
+        pts.forEach(tgt => { const d = tgt.clone().sub(f.pos), L = d.length(); _rc.set(f.pos, d.multiplyScalar(1 / L)); _rc.far = L - .15; if (_rc.intersectObjects(solids, false).length) hit++; });
+        const near = boxes.some(b => b.distanceToPoint(f.pos) < .9);   // scenery right at the lens fills a corner of the frame
+        // clutter: a prop or pole between the lens and the subjects that covers the middle of the frame (it need not touch them)
+        _pc.fov = fov0 * cd.fz; _pc.aspect = o.aspect ?? 9 / 16; _pc.position.copy(f.pos); _pc.lookAt(f.look); _pc.updateProjectionMatrix(); _pc.updateMatrixWorld(true);
+        const dSub = pts.reduce((m, q) => Math.min(m, q.distanceTo(f.pos)), 1e9), yFloor = pts.reduce((m, q) => Math.min(m, q.y), 1e9) - 1.2; let clutter = 0, cn = 0;
+        for (let gx = -2; gx <= 2; gx++) for (let gy = -3; gy <= 3; gy++) {   // a 5x7 grid over the middle of the frame: anything in front of the subjects?
+          _pv.set(gx * .2, gy * .17, .5).unproject(_pc).sub(f.pos).normalize(); _rc.set(f.pos, _pv); _rc.far = dSub - .3; cn++;
+          const I = _rc.intersectObjects(solids, false); if (I.length && I[0].point.y > yFloor + .25) clutter++; }   // the floor under them doesn't count
+        clutter = clutter / cn * 4;   // 1 = a quarter of the middle covered
+        const see = faces.reduce((m, fv) => Math.min(m, -fv.dot(dir)), 1);   // 1 = face square to the lens, < 0 = back of the head
+        cd.score += (hit / pts.length * 10 + (near ? 3 : 0) + 3 * Math.min(1, clutter) + Math.max(0, .35 - see) * 2.5) / poses.length;
+        cd.hit += hit; cd.n += pts.length; cd.cl = (cd.cl || 0) + clutter / poses.length; cd.near = cd.near || near; cd.see = Math.min(cd.see, see); cd.dir = dir;
+      }
+    });
+    const b = cands.reduce((m, c) => c.score < m.score ? c : m);
+    return {score: b.score, see: +b.see.toFixed(2), dir: b.dir, fov: fov0 * b.fz, fovK: b.fz, blocked: b.hit / b.n, yawOff: b.off, pitchOff: b.dp, near: b.near, why: cands.slice().sort((a, c) => a.score - c.score).slice(0, 4).map(c => `y${c.off.toFixed(1)} p${c.dp} f${c.fz} s${c.score.toFixed(2)} cl${(c.cl || 0).toFixed(2)} see${c.see.toFixed(2)}`)
+      .concat(cands.filter(c => c.off === 0 && c.dp === 0 && c.fz === 1).map(c => `BASE s${c.score.toFixed(2)} cl${(c.cl || 0).toFixed(2)} hit${c.hit}/${c.n}`))};
   }
   // framing check: share of frames where any listed subject has its head cropped, sits at the very edge, or is tiny
   function frameCheck(cam, subjects) {
