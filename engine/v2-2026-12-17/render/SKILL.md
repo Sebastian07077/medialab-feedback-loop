@@ -83,6 +83,8 @@ Use this for any episode in the blocky "Forgotten by Midnight" cinematic style: 
 - Keep everything stateless (a pure function of `t`), so stills, QC and the final render always match.
 
 ## Engine v2 modules (2026-12-17 sprint, opt-in)
+
+- **Fast depth of field** (`FX.cfg.fastDof = true`, default off): DoF reads the AO pass's depth instead of re-rendering the scene, and skips the 41-tap blur where the blur is under half a pixel. 11–15% faster per frame on the bench scenes. Only differs from normal DoF on in-focus 1-px edges (slightly crisper). Needs `ao` on; otherwise it falls back to normal DoF.
 Every v2 feature is off until a shot calls it, so episodes written for v1 render unchanged (regression-checked). The test bed for all of them is `../bench/` (six scenes, before/after, metrics); `bench/scenes.part` shows each one in use.
 - **Feet that stay planted: `motion2.part` (`M2`).**
   - `M2.begin(ch)` resets the pose. Then use `M2.locomote(ch, t, path)` for the gait, where `path = {at: t => Vector3, t0, t1, kind: 'walk'|'run'|'sneak'|'limp'|'lunge'}`.

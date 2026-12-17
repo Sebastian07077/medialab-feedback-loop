@@ -52,3 +52,11 @@ Measured skate, median m/s of grounded feet (v1 baseline → v2 now):
 - Leg IK: soft reach limit near full extension (tanh). This removes knee pops at the singularity.
 - Interact: the arm eases from the grab into the carry, and the gaze looks past the path end (it was 0.98 rad and undefined at arrival).
 - Result (v2 → v2.1): ferry walk slide 0.046 → 0.035; interact 0.032 → 0.030; Juno 0.104 → 0.087; infected 0.128 → 0.093; Ansel 0.032 → 0.024. Worst snaps: Juno 1.22 → 0.43, interact 0.98 → under 0.35, Ansel 0.38 → 0.25.
+
+## 12:40 AM: fast depth of field (opt-in)
+- Profiled DoF: of its ~410 ms/frame, the depth re-render is ~80 ms and the 41-tap full-res gather is ~320 ms.
+- `FX.cfg.fastDof` (default off): reuses GTAO's depth texture (no extra scene render) and early-outs the gather where blur radius < 0.5 px.
+- Per-frame (ms, full → fast): ferry 1843 → 1684, chase 1700 → 1483, night 2108 → 1805, interact 1846 → 1573, aerial 1861 → 1661. That is 9–15% faster.
+- Visual: mean pixel diff 0.15–0.45 / 255; only 0.05–0.18% of pixels differ > 16, all on 1-px in-focus edges (fast is slightly crisper, no softening halo).
+- Production default unchanged: Day 2 regression 0.176 / 0.119 / 0.235.
+- Recommendation: turn on for drafts now; for finals after Sebastian has seen a side-by-side.

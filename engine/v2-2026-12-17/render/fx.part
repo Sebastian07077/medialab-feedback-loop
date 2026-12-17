@@ -191,6 +191,17 @@ const FX = (() => {
     passes.ao.updatePdMaterial({lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 8});
     comp.addPass(passes.ao);
     passes.dof = new BokehPass(scene, cam, {focus: 8, aperture: cfg.aperture, maxblur: cfg.maxblur}); comp.addPass(passes.dof);
+    { // fastDof (opt-in): reuse GTAO's depth buffer instead of re-rendering the whole scene for depth (~400 ms/frame on CPU)
+      const dof = passes.dof, base = BokehPass.prototype.render;
+      // ...and skip the 41-tap gather wherever the blur radius is under half a pixel (in-focus areas: most of the frame)
+      dof.materialBokeh.fragmentShader = dof.materialBokeh.fragmentShader.replace('vec2 dofblur9', '#ifdef FAST_DOF\n if (abs(dofblur.x) * FAST_DOF < 1.0) { gl_FragColor = vec4(texture2D(tColor, vUv).rgb, 1.0); return; }\n#endif\n vec2 dofblur9');
+      dof.render = function (r, wb, rb) {
+        if (!this._fast) return base.call(this, r, wb, rb);
+        this.uniforms.tColor.value = rb.texture; this.uniforms.nearClip.value = this.camera.near; this.uniforms.farClip.value = this.camera.far;
+        const ac = r.autoClear; r.autoClear = false; r.setRenderTarget(this.renderToScreen ? null : wb); if (!this.renderToScreen) r.clear();
+        this.fsQuad.render(r); r.autoClear = ac;
+      };
+    }
     passes.bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), cfg.bloomStrength, cfg.bloomRadius, cfg.bloomThreshold); comp.addPass(passes.bloom);
     comp.addPass(new OutputPass());
     if (cfg.aoScale < 1) passes.ao.setSize(Math.round(W * cfg.aoScale), Math.round(H * cfg.aoScale));   // AO at half res: ~40% cheaper, soft anyway
@@ -227,6 +238,10 @@ const FX = (() => {
     passes.ao.blendIntensity = c.aoBlend ?? 1;
     passes.bloom.strength = c.bloomStrength;
     const u = passes.dof.uniforms;
+    const fast = !!(c.fastDof && c.ao && c.dof), dm = passes.dof.materialBokeh;
+    if (passes.dof._fast !== fast) { passes.dof._fast = fast; dm.defines.DEPTH_PACKING = fast ? 0 : 1;
+      if (fast) dm.defines.FAST_DOF = (0.4 * W / 0.5).toFixed(1); else delete dm.defines.FAST_DOF; dm.needsUpdate = true; }
+    u.tDepth.value = fast ? passes.ao.depthTexture : passes.dof.renderTargetDepth.texture;
     u.focus.value = c.focus ?? autoFocus(scene, cam); u.aperture.value = c.aperture; u.maxblur.value = c.maxblur;
     comp.render();
   }
