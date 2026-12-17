@@ -1,0 +1,89 @@
+{
+ "video_id": "door_p4",
+ "created_at": "2026-12-17T11:15:14+00:00",
+ "pipeline_version": "0.5.0-ai_edit-craft",
+ "series": "The Door That Knocks",
+ "episode": 4,
+ "title": "In 1979, the Department hired me to find one thing. Tonight I find out what.",
+ "hook_line": "In nineteen seventy-nine, the Department hired me to find one thing. Tonight, hiding from their agents, I find out what.",
+ "cta": "PART 5 TOMORROW",
+ "story_source": "/mnt/project-files/concepts/stories/v2/door_p4.json",
+ "scenes": 11,
+ "characters": [
+  "ottoline",
+  "hinge",
+  "young_ottoline"
+ ],
+ "word_count": 185,
+ "words_per_second": 2.27,
+ "voice": {
+  "engine": "elevenlabs",
+  "name": "Lily",
+  "id": "pFZP5JQG7iQjIQuC4Bku",
+  "speed": 0.9,
+  "dialogue_voices": {
+   "hinge": "JBFqnCBsd6RMkjVDRZzb"
+  }
+ },
+ "render": {
+  "hero_clips": 2,
+  "stills_generated": 8,
+  "library_stills_reused": 2
+ },
+ "duration_s": 81.59,
+ "lufs": -14.3,
+ "qc": {
+  "resolution 1080x1920": true,
+  "duration 8-180 s": true,
+  "loudness -16..-12 LUFS": true,
+  "frame check: hook, HUD, recap card, end card": true,
+  "lettering check on stills": true
+ },
+ "regenerations": {
+  "hands": "re-rolled once for glasses continuity; the re-roll was worse (bald, photo collage), so the first take was kept",
+  "copy_above": "re-rolled once: first take had an inset photo"
+ },
+ "cost_usd": {
+  "fal_est": 2.02,
+  "voice": "within ElevenLabs plan"
+ },
+ "production_seconds": {
+  "voice_0": 9.7,
+  "assets_1": 486.0,
+  "assets_2": 36.6,
+  "assets_3": 0.0,
+  "edit_4": 607.1
+ },
+ "human_involvement": "none during production",
+ "caption": "She's hiding from the agents in the dark, behind a door marked 1979. In 1979, the Department hired her to find one thing. Tonight she finds out what. 🚪 The Door That Knocks, Part 4.\n\nShould Ottoline climb up and warn Gary, or stay below and find out what the boiler burns? Tell us why.\n\n#animation #mystery #creepystories #storytime #murkwell",
+ "caption_options": [
+  "She's hiding from the agents in the dark, behind a door marked 1979. In 1979, the Department hired her to find one thing. Tonight she finds out what. 🚪 The Door That Knocks, Part 4.\n\nShould Ottoline climb up and warn Gary, or stay below and find out what the boiler burns? Tell us why.\n\n#animation #mystery #creepystories #storytime #murkwell",
+  "Her power finds anything. In 1979 it found the warmest place in town, and they built something there. 🚪 The Door That Knocks, Part 4. Parts 1 to 3 are on our profile.\n\nWhat do you think is really inside the boiler?\n\n#animation #mystery #creepystories #storytime #murkwell",
+  "They took the remembering, not the finding. 🚪 The Door That Knocks, Part 4.\n\nIf you found a door with your own year on it, would you open it? What would you hope was behind it?\n\n#animation #mystery #creepystories #storytime #murkwell"
+ ],
+ "pinned_comment": "Her copy is upstairs helping the agents find Gary. Should Ottoline climb up and warn him, or stay below and find out what the boiler burns? Tell us why.",
+ "planned_slot_et": "2026-12-17 12:30",
+ "file": "/mnt/project-files/video-pipeline/renders/2026-12-17/door_p4.mp4",
+ "cover": "/mnt/project-files/video-pipeline/renders/2026-12-17/door_p4.cover.jpg",
+ "sha256": "23b50643b4e05f934da572850e700063fcfe4417cb9ed14523e5c4d98db74a19",
+ "ai_disclosure": "On-screen label + Instagram AI label toggle",
+ "publish": {
+  "platform": null,
+  "url": null,
+  "posted_at": null
+ },
+ "register": {
+  "hook_style": "live_danger_present",
+  "mechanism": "mystery_serial",
+  "allocation": "experiment",
+  "caption": "She's hiding from the agents in the dark, behind a door marked 1979. In 1979, the Department hired her to find one thing. Tonight she finds out what. 🚪 The Door That Knocks, Part 4.\n\nShould Ottoline climb up and warn Gary, or stay below and find out what the boiler burns? Tell us why.\n\n#animation #mystery #creepystories #storytime #murkwell",
+  "hypothesis": "A past-secret reveal told in sepia flashback holds the mystery serial's watch time",
+  "content_id": "ML-0019",
+  "recap": "after_hook",
+  "end_card": "open_question",
+  "four_step_1": 2,
+  "four_step_2": 2,
+  "four_step_3": 2,
+  "four_step_4": 2
+ }
+}

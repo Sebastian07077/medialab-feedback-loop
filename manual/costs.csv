@@ -6,3 +6,9 @@ incurred_on,vendor,category,amount_usd,content_id,note
 2026-12-15,generative-video,generation,2.42,ML-0008,happy_man_p2 generation
 2026-12-15,generative-video,generation,2.42,ML-0009,door_p2 generation
 2026-12-15,generative-video,generation,1.68,ML-0010,rank_f_p3 generation
+2026-12-16,generative-video,generation,1.20,ML-0017,door_p3 generation (row restored; dropped in a file rewrite)
+2026-12-16,generative-video,generation,1.70,ML-0018,rank_f_p4 generation (row restored; dropped in a file rewrite)
+2026-12-16,generative-video,generation,1.20,ML-0016,happy_man_p3 generation (row restored; dropped in a file rewrite)
+2026-12-17,generative-video,generation,2.02,ML-0019,door_p4 generation
+2026-12-17,generative-video,generation,1.78,ML-0020,rank_f_p5 generation
+2026-12-17,generative-video,generation,1.28,ML-0021,happy_man_p4 generation

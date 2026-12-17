@@ -1,0 +1,84 @@
+{
+ "video_id": "rank_f_p5",
+ "created_at": "2026-12-17T11:15:20+00:00",
+ "pipeline_version": "0.5.0-ai_edit-craft",
+ "series": "Rank F",
+ "episode": 5,
+ "title": "His lightning only works while someone's watching. 50,000 people are watching.",
+ "hook_line": "Live on WMRK. My neighbour throws lightning, but only while someone's watching. Fifty thousand people are watching. And he's aiming at me.",
+ "cta": "PART 6 TOMORROW",
+ "story_source": "/mnt/project-files/concepts/stories/v2/rank_f_p5.json",
+ "scenes": 11,
+ "characters": [
+  "gary",
+  "dex",
+  "marv"
+ ],
+ "word_count": 184,
+ "words_per_second": 2.26,
+ "voice": {
+  "engine": "elevenlabs",
+  "name": "Chris",
+  "id": "iP95p4xoKVk53GoZ742B",
+  "speed": 0.9,
+  "dialogue_voices": {
+   "dex": "TX3LPaxmHKxFdv7VOQHJ"
+  }
+ },
+ "render": {
+  "hero_clips": 2,
+  "stills_generated": 7,
+  "library_stills_reused": 2
+ },
+ "duration_s": 81.5,
+ "lufs": -15.0,
+ "qc": {
+  "resolution 1080x1920": true,
+  "duration 8-180 s": true,
+  "loudness -16..-12 LUFS": true,
+  "frame check: hook, HUD, recap card, end card": true,
+  "lettering check on stills": true
+ },
+ "regenerations": {},
+ "cost_usd": {
+  "fal_est": 1.78,
+  "voice": "within ElevenLabs plan"
+ },
+ "production_seconds": {
+  "voice_0": 10.3,
+  "assets_1": 386.6,
+  "edit_2": 607.4
+ },
+ "human_involvement": "none during production",
+ "caption": "His neighbour's lightning only works while people are watching. 50,000 people are watching, and he's aiming at Gary. 🔥 Rank F, Part 5.\n\nShould Gary go down the pipe with Dex to find his door, or tell him to stay away from it? Tell us why.\n\n#animation #superpowers #animatedstory #storytime #murkwell",
+ "caption_options": [
+  "His neighbour's lightning only works while people are watching. 50,000 people are watching, and he's aiming at Gary. 🔥 Rank F, Part 5.\n\nShould Gary go down the pipe with Dex to find his door, or tell him to stay away from it? Tell us why.\n\n#animation #superpowers #animatedstory #storytime #murkwell",
+  "Rank A versus Rank F, live on TV. Then the station cut to an ad. 🔥 Rank F, Part 5. Parts 1 to 4 are on our profile.\n\nWhat's the most useless superpower you could end up with?\n\n#animation #superpowers #animatedstory #storytime #murkwell",
+  "He could have finished his rival in the dark. He went quiet instead. 🔥 Rank F, Part 5.\n\nWhy do you think there's a door under the town with Dex's name on it?\n\n#animation #superpowers #animatedstory #storytime #murkwell"
+ ],
+ "pinned_comment": "Dex says there's a door under the town with his name on it. Should Gary go down the pipe with him, or tell him to stay away? Tell us why.",
+ "planned_slot_et": "2026-12-17 17:30",
+ "file": "/mnt/project-files/video-pipeline/renders/2026-12-17/rank_f_p5.mp4",
+ "cover": "/mnt/project-files/video-pipeline/renders/2026-12-17/rank_f_p5.cover.jpg",
+ "sha256": "b6bdf3c20c468d36f6f348d15568946133c6e84dd5f48e6e1fcbbe0198020798",
+ "ai_disclosure": "On-screen label + Instagram AI label toggle",
+ "publish": {
+  "platform": null,
+  "url": null,
+  "posted_at": null
+ },
+ "register": {
+  "hook_style": "live_danger_present",
+  "mechanism": "underdog_power_serial",
+  "allocation": "experiment",
+  "caption": "His neighbour's lightning only works while people are watching. 50,000 people are watching, and he's aiming at Gary. 🔥 Rank F, Part 5.\n\nShould Gary go down the pipe with Dex to find his door, or tell him to stay away from it? Tell us why.\n\n#animation #superpowers #animatedstory #storytime #murkwell",
+  "hypothesis": "A named rival (Dex Volta) and a new set (WMRK studio) lift shares and follows versus training parts",
+  "content_id": "ML-0020",
+  "recap": "after_hook",
+  "end_card": "open_question",
+  "four_step_1": 2,
+  "four_step_2": 2,
+  "four_step_3": 2,
+  "four_step_4": 2
+ }
+}

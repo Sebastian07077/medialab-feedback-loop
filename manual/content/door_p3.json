@@ -1,0 +1,83 @@
+{
+ "video_id": "door_p3",
+ "created_at": "2026-12-16T10:58:49+00:00",
+ "pipeline_version": "0.4.0-ai_edit-suspense",
+ "series": "The Door That Knocks",
+ "episode": 3,
+ "title": "I'm locked in a copy of my kitchen. Someone is whispering through the keyhole.",
+ "hook_line": "I'm locked in a copy of my own kitchen, under the town. Someone is whispering through the keyhole. And they know my name.",
+ "cta": "PART 4 TOMORROW",
+ "story_source": "/mnt/project-files/concepts/stories/v2/door_p3.json",
+ "scenes": 9,
+ "characters": [
+  "ottoline",
+  "hinge"
+ ],
+ "word_count": 174,
+ "words_per_second": 2.26,
+ "voice": {
+  "engine": "elevenlabs",
+  "name": "Lily",
+  "id": "pFZP5JQG7iQjIQuC4Bku",
+  "speed": 0.9,
+  "dialogue_voices": {
+   "hinge": "JBFqnCBsd6RMkjVDRZzb"
+  }
+ },
+ "render": {
+  "hero_clips": 1,
+  "stills_generated": 8,
+  "library_stills_reused": 2
+ },
+ "duration_s": 77.0,
+ "lufs": -14.4,
+ "qc": {
+  "resolution 1080x1920": true,
+  "duration 8-180 s": true,
+  "loudness -16..-12 LUFS": true,
+  "frame check: hook, HUD, recap card, end card": true,
+  "lettering check on stills": true
+ },
+ "regenerations": {},
+ "cost_usd": {
+  "fal_est": 1.2,
+  "voice": "within ElevenLabs plan"
+ },
+ "production_seconds": {
+  "voice_0": 8.2,
+  "assets_1": 253.2,
+  "edit_2": 278.8
+ },
+ "human_involvement": "none during production",
+ "caption": "She's locked in a copy of her own kitchen, under the town. Someone is whispering through the keyhole. 🚪 The Door That Knocks, Part 3.\n\nShould Ottoline trust Hinge and hide, or call out to whoever's coming? Tell us why.\n\n#animation #mystery #creepystories #storytime #murkwell",
+ "caption_options": [
+  "She's locked in a copy of her own kitchen, under the town. Someone is whispering through the keyhole. 🚪 The Door That Knocks, Part 3.\n\nShould Ottoline trust Hinge and hide, or call out to whoever's coming? Tell us why.\n\n#animation #mystery #creepystories #storytime #murkwell",
+  "Behind the cereal she found a badge with her own name on it, dated 1979. She doesn't remember any of it. 🚪 The Door That Knocks, Part 3. Parts 1 and 2 are on our profile.\n\nWho do you think Ottoline really worked for?\n\n#animation #mystery #creepystories #storytime #murkwell",
+  "Sixty years guarding doors he's never allowed to open. 🚪 The Door That Knocks, Part 3.\n\nIf Hinge finally got one day off, what should he do with it?\n\n#animation #mystery #creepystories #storytime #murkwell"
+ ],
+ "pinned_comment": "Footsteps are coming down the corridor. Should Ottoline trust Hinge and hide, or call out to whoever it is? Tell us why.",
+ "planned_slot_et": "2026-12-16 12:30",
+ "file": "/mnt/project-files/video-pipeline/renders/2026-12-16/door_p3.mp4",
+ "cover": "/mnt/project-files/video-pipeline/renders/2026-12-16/door_p3.cover.jpg",
+ "sha256": "89063bfe210c851e5c37e6b267f5370509b45c15ee68c216b4e3bfd500c09a27",
+ "ai_disclosure": "On-screen label + Instagram AI label toggle",
+ "publish": {
+  "platform": null,
+  "url": null,
+  "posted_at": null
+ },
+ "register": {
+  "hook_style": "live_danger_present",
+  "mechanism": "mystery_serial",
+  "allocation": "experiment",
+  "caption": "She's locked in a copy of her own kitchen, under the town. Someone is whispering through the keyhole. 🚪 The Door That Knocks, Part 3.\n\nShould Ottoline trust Hinge and hide, or call out to whoever's coming? Tell us why.\n\n#animation #mystery #creepystories #storytime #murkwell",
+  "hypothesis": "Second voice (Hinge) and a past-secret reveal keep the mystery serial's watch ratio",
+  "content_id": "ML-0017",
+  "recap": "after_hook",
+  "end_card": "open_question",
+  "four_step_1": 2,
+  "four_step_2": 2,
+  "four_step_3": 2,
+  "four_step_4": 2
+ }
+}

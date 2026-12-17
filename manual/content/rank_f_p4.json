@@ -1,0 +1,84 @@
+{
+ "video_id": "rank_f_p4",
+ "created_at": "2026-12-16T10:58:54+00:00",
+ "pipeline_version": "0.4.0-ai_edit-suspense",
+ "series": "Rank F",
+ "episode": 4,
+ "title": "Two agents are outside. My only way out is a thousand knock-knock jokes.",
+ "hook_line": "Two agents are outside. If they see my hands glow, they take my power. And the clerk just locked me in with a thousand jokes.",
+ "cta": "PART 5 TOMORROW",
+ "story_source": "/mnt/project-files/concepts/stories/v2/rank_f_p4.json",
+ "scenes": 11,
+ "characters": [
+  "gary",
+  "norma",
+  "agents"
+ ],
+ "word_count": 208,
+ "words_per_second": 2.38,
+ "voice": {
+  "engine": "elevenlabs",
+  "name": "Chris",
+  "id": "iP95p4xoKVk53GoZ742B",
+  "speed": 0.9,
+  "dialogue_voices": {
+   "norma": "cgSgspJ2msm6clMCkdW9"
+  }
+ },
+ "render": {
+  "hero_clips": 2,
+  "stills_generated": 7,
+  "library_stills_reused": 3
+ },
+ "duration_s": 87.3,
+ "lufs": -14.9,
+ "qc": {
+  "resolution 1080x1920": true,
+  "duration 8-180 s": true,
+  "loudness -16..-12 LUFS": true,
+  "frame check: hook, HUD, recap card, end card": true,
+  "lettering check on stills": true
+ },
+ "regenerations": {},
+ "cost_usd": {
+  "fal_est": 1.7,
+  "voice": "within ElevenLabs plan"
+ },
+ "production_seconds": {
+  "voice_0": 10.8,
+  "assets_1": 411.7,
+  "edit_2": 192.9
+ },
+ "human_involvement": "none during production",
+ "caption": "If the agents see his hands glow, they take his power. The clerk just locked him in with a thousand knock-knock jokes. 🔥 Rank F, Part 4.\n\nShould Gary ask her about the mayor's Form 9, or keep quiet and watch her? Tell us why.\n\n#animation #superpowers #animatedstory #storytime #murkwell",
+ "caption_options": [
+  "If the agents see his hands glow, they take his power. The clerk just locked him in with a thousand knock-knock jokes. 🔥 Rank F, Part 4.\n\nShould Gary ask her about the mayor's Form 9, or keep quiet and watch her? Tell us why.\n\n#animation #superpowers #animatedstory #storytime #murkwell",
+  "Every laugh is one degree hotter. The oven mitts are rated to 500. He has a thousand jokes to get through. 🔥 Rank F, Part 4. Parts 1 to 3 are on our profile.\n\nWhat's the worst knock-knock joke you know? Norma needs 600 more.\n\n#animation #superpowers #animatedstory #storytime #murkwell",
+  "He held 1,000 degrees in his bare hands and the agents walked right past. Then he saw what was in her drawer. 🔥 Rank F, Part 4.\n\nWhat do you think the mayor's Form 9 is hiding?\n\n#animation #superpowers #animatedstory #storytime #murkwell"
+ ],
+ "pinned_comment": "Gary saw the mayor's Form 9 in Norma's drawer. Should he ask her about it, or keep quiet and watch her? Tell us why.",
+ "planned_slot_et": "2026-12-16 17:30",
+ "file": "/mnt/project-files/video-pipeline/renders/2026-12-16/rank_f_p4.mp4",
+ "cover": "/mnt/project-files/video-pipeline/renders/2026-12-16/rank_f_p4.cover.jpg",
+ "sha256": "dcef193d3197d70c388236f84e8a50a830b5887516ecc422f8e8b17d84425663",
+ "ai_disclosure": "On-screen label + Instagram AI label toggle",
+ "publish": {
+  "platform": null,
+  "url": null,
+  "posted_at": null
+ },
+ "register": {
+  "hook_style": "live_danger_present",
+  "mechanism": "underdog_power_serial",
+  "allocation": "experiment",
+  "caption": "If the agents see his hands glow, they take his power. The clerk just locked him in with a thousand knock-knock jokes. 🔥 Rank F, Part 4.\n\nShould Gary ask her about the mayor's Form 9, or keep quiet and watch her? Tell us why.\n\n#animation #superpowers #animatedstory #storytime #murkwell",
+  "hypothesis": "A training-arc part with a stake HUD (TEMP vs mitts) holds as well as the stadium parts",
+  "content_id": "ML-0018",
+  "recap": "after_hook",
+  "end_card": "open_question",
+  "four_step_1": 2,
+  "four_step_2": 2,
+  "four_step_3": 2,
+  "four_step_4": 2
+ }
+}

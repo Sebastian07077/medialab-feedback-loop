@@ -1,0 +1,85 @@
+{
+ "video_id": "happy_man_p3",
+ "created_at": "2026-12-16T10:59:01+00:00",
+ "pipeline_version": "0.4.0-ai_edit-suspense",
+ "series": "The Last Happy Man",
+ "episode": 3,
+ "title": "My happiness is in a jar under Town Hall. It costs $4.10. My pockets are empty.",
+ "hook_line": "My happiness is in a jar under Town Hall. Four dollars and ten cents to get it back before midnight. And my pockets are empty.",
+ "cta": "PART 4 TOMORROW",
+ "story_source": "/mnt/project-files/concepts/stories/v2/happy_man_p3.json",
+ "scenes": 10,
+ "characters": [
+  "marv",
+  "norma",
+  "agents"
+ ],
+ "word_count": 188,
+ "words_per_second": 2.19,
+ "voice": {
+  "engine": "elevenlabs",
+  "name": "Brian",
+  "id": "nPczCjzI2devNBz1zQrb",
+  "speed": 0.9,
+  "dialogue_voices": {
+   "norma": "cgSgspJ2msm6clMCkdW9"
+  }
+ },
+ "render": {
+  "hero_clips": 1,
+  "stills_generated": 7,
+  "library_stills_reused": 2
+ },
+ "duration_s": 85.94,
+ "lufs": -14.6,
+ "qc": {
+  "resolution 1080x1920": true,
+  "duration 8-180 s": true,
+  "loudness -16..-12 LUFS": true,
+  "frame check: hook, HUD, recap card, end card": true,
+  "lettering check on stills": true
+ },
+ "regenerations": {},
+ "cost_usd": {
+  "fal_est": 1.2,
+  "voice": "within ElevenLabs plan"
+ },
+ "production_seconds": {
+  "voice_0": 10.0,
+  "assets_1": 263.7,
+  "edit_2": 303.6,
+  "edit_3": 170.2
+ },
+ "human_involvement": "none during production",
+ "caption": "His happiness is in a jar under Town Hall. It costs $4.10. For the first time in thirty years, his pockets are empty. ☀️ The Last Happy Man, Part 3.\n\nThe agents caught him. Should Marv hand over the jar, or run for the back door?\n\n#animation #animatedstory #storytime #dystopia #murkwell",
+ "caption_options": [
+  "His happiness is in a jar under Town Hall. It costs $4.10. For the first time in thirty years, his pockets are empty. ☀️ The Last Happy Man, Part 3.\n\nThe agents caught him. Should Marv hand over the jar, or run for the back door?\n\n#animation #animatedstory #storytime #dystopia #murkwell",
+  "His power is always having exact change, except when it's for himself. ☀️ The Last Happy Man, Part 3. Parts 1 and 2 are on our profile.\n\nIf you could buy one moment of happiness back, what would it be?\n\n#animation #animatedstory #storytime #dystopia #murkwell",
+  "He couldn't buy his own happiness back. So he bought someone else's. ☀️ The Last Happy Man, Part 3.\n\nWhat should Marv do now that the agents are in the doorway, and why?\n\n#animation #animatedstory #storytime #dystopia #murkwell"
+ ],
+ "pinned_comment": "The agents are in the doorway. Should Marv hand over Norma's jar, or run for the back door? What would you do?",
+ "planned_slot_et": "2026-12-16 20:30",
+ "file": "/mnt/project-files/video-pipeline/renders/2026-12-16/happy_man_p3.mp4",
+ "cover": "/mnt/project-files/video-pipeline/renders/2026-12-16/happy_man_p3.cover.jpg",
+ "sha256": "ef8eb04b57e1b2379f6263f54da67db74ff8c7f8509de21bb441b938984c6c0b",
+ "ai_disclosure": "On-screen label + Instagram AI label toggle",
+ "publish": {
+  "platform": null,
+  "url": null,
+  "posted_at": null
+ },
+ "register": {
+  "hook_style": "live_danger_present",
+  "mechanism": "absurd_rule_serial",
+  "allocation": "experiment",
+  "caption": "His happiness is in a jar under Town Hall. It costs $4.10. For the first time in thirty years, his pockets are empty. ☀️ The Last Happy Man, Part 3.\n\nThe agents caught him. Should Marv hand over the jar, or run for the back door?\n\n#animation #animatedstory #storytime #dystopia #murkwell",
+  "hypothesis": "An emotional payoff (buying Norma's jar) lifts saves and shares versus pure-plot parts",
+  "content_id": "ML-0016",
+  "recap": "after_hook",
+  "end_card": "open_question",
+  "four_step_1": 2,
+  "four_step_2": 2,
+  "four_step_3": 2,
+  "four_step_4": 2
+ }
+}
