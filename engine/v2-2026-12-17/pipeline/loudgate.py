@@ -82,8 +82,11 @@ def tame(y, sr, target=TARGET, max_over=MAX_OVER, tp=TP, soft=True):
             v = g[i]; k = a if v < s else r; s = k * s + (1 - k) * v; env[i:i + 64] = s
         gain = 10 ** (env / 20)
         y = y * (gain[:, None] if y.ndim > 1 else gain)
-    L = meter.integrated_loudness(y)
-    y = y * 10 ** ((target - L) / 20)
+    ceil = 10 ** (tp / 20) * .96; th = ceil * .6
+    for _ in range(3):   # level to target, then a soft knee on the few samples above it (voice plosives, hits) so they don't pull the whole mix down
+        L = meter.integrated_loudness(y)
+        y = y * 10 ** ((target - L) / 20)
+        a = np.abs(y); y = np.where(a > th, np.sign(y) * (th + (ceil - th) * np.tanh((a - th) / (ceil - th))), y)
     pk = _true_peak(y)
     if pk > 10 ** (tp / 20):
         y = y * (10 ** (tp / 20) / pk)
