@@ -122,3 +122,18 @@ def account_snapshot(cur, ig, account_id):
     cur.execute("""insert into account_snapshots (account_id, collected_at, followers_count, media_count, raw)
                    values (%s,%s,%s,%s,%s)""",
                 (account_id, now(), me.get("followers_count"), me.get("media_count"), json.dumps(me)))
+
+
+def daily_sweep(cur, ig, max_age_days=30) -> int:
+    """Safety net beside the fixed checkpoints: any API-linked post under 30 days old that has had
+    no snapshot for 24 h gets one now (checkpoint NULL). Fills gaps left by missed checkpoints."""
+    cur.execute("""select p.id, p.platform_post_id, p.published_at from posts p
+                   where p.platform_post_id not like 'manual:%%'
+                     and p.published_at > %s
+                     and not exists (select 1 from metric_snapshots s where s.post_id=p.id
+                                     and s.collected_at > %s and s.raw::text <> '{}')""",
+                (now() - timedelta(days=max_age_days), now() - timedelta(hours=24)))
+    rows = cur.fetchall()
+    for r in rows:
+        snapshot(cur, ig, r["id"], r["platform_post_id"], r["published_at"])
+    return len(rows)

@@ -37,8 +37,19 @@ def import_csv(cur, root="manual", handle="murkwell.studio"):
     aid, n_posts, n_snaps = _account(cur, handle), 0, 0
     for r in _rows(f"{root}/posts.csv"):
         r["permalink"] = norm(r["permalink"])
-        cur.execute("select id from posts where permalink=%s", (r["permalink"],))
-        if cur.fetchone():
+        cur.execute("select id, content_id from posts where permalink=%s", (r["permalink"],))
+        hit = cur.fetchone()
+        if hit:
+            if r["content_id"] and not hit["content_id"]:   # API found it first: attach our record
+                cur.execute("update posts set content_id=%s where id=%s", (r["content_id"], hit["id"]))
+                cur.execute("update content set status='published' where content_id=%s", (r["content_id"],))
+                # fold a placeholder row logged before the link was known into the API row
+                cur.execute("select id from posts where content_id=%s and platform_post_id like 'manual:%%' "
+                            "and id<>%s", (r["content_id"], hit["id"]))
+                for old in cur.fetchall():
+                    cur.execute("update metric_snapshots set post_id=%s where post_id=%s", (hit["id"], old["id"]))
+                    cur.execute("delete from posts where id=%s", (old["id"],))
+                audit(cur, "manual", "linked_by_permalink", {"post_id": hit["id"], "content_id": r["content_id"]})
             continue
         pub = datetime.fromisoformat(r["published_at"])
         cur.execute("""insert into posts (content_id, account_id, platform, platform_post_id, permalink, caption,

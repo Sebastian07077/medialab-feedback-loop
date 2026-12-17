@@ -79,6 +79,7 @@ def tick(cur, ig, acct, out_dir=None, do_publish=False):
     res["new_posts"] = collector.discover(cur, ig, acct["id"])
     collector.account_snapshot(cur, ig, acct["id"])
     res["collect"] = collector.collect_due(cur, ig)
+    res["sweep"] = collector.daily_sweep(cur, ig)
     res["reviews"] = [review.review_post(cur, r["post_id"], r["checkpoint"]) for r in review.pending_reviews(cur)]
     if out_dir:
         Path(out_dir).mkdir(parents=True, exist_ok=True)

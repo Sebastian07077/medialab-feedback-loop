@@ -1,0 +1,54 @@
+{
+ "video_id": "unauthorized_p2",
+ "created_at": "2026-12-16T14:35:00+00:00",
+ "pipeline_version": "codedrawn-0.3",
+ "series": "Unauthorized Player",
+ "episode": 2,
+ "branch": "Part 1 had a single comment: 'pause the town then open the [map]'. Followed both: PAUSE, then MAP.",
+ "story_source": "/mnt/project-files/concepts/stories/codedrawn/unauthorized_p2.json",
+ "voice": {
+  "engine": "elevenlabs (existing plan, run by production thread)",
+  "cast": {
+   "system": "JBFqnCBsd6RMkjVDRZzb",
+   "clerk": "N2lVS1w4EtoT3dr4eOWO"
+  }
+ },
+ "duration_s": 29.14,
+ "lufs": -15.0,
+ "production_seconds": {
+  "render": 477
+ },
+ "cost_usd": {
+  "cash": 0.0,
+  "note": "~650 ElevenLabs characters within plan"
+ },
+ "file": "/mnt/project-files/video-pipeline/renders/codedrawn/unauthorized_p2.mp4",
+ "caption": "Game paused. ⏸ Everyone in Murkwell froze... except one. Unauthorized Player, Part 2.\n\nHide in the frozen crowd, or ask the Clerk what's really going on? Tell us why. Part 3 follows what most of you choose.\n\n#animation #pov #npc #whatwouldyoudo #murkwell",
+ "pinned_comment": "Last time one of you said pause first, then the map. So we did. What does the Clerk actually want? 👀",
+ "publish": {
+  "platform": null,
+  "url": null
+ },
+ "prior_part_result": {
+  "unauthorized_p1": {
+   "views": 151,
+   "viewers": 120,
+   "avg_watch_s": 12,
+   "skip_rate": 0.25,
+   "likes": 4,
+   "saves": 1,
+   "comments": 1,
+   "source": "Sebastian, ~5h after posting"
+  }
+ },
+ "sha256": "8ed24d08db0fe8a50ddedd3a5aecb5e41b704e24af83574816f2dd0cb074f39a",
+ "title": "Unauthorized Player, Part 2",
+ "register": {
+  "hook_style": "danger_first_frozen_crowd",
+  "mechanism": "pov_countdown_choice_serial",
+  "allocation": "experiment",
+  "hypothesis": "Keep the danger-first open (25% skip on P1) and lift average watch time past 12 s by revealing the threat on the map in the middle instead of explaining.",
+  "content_id": "ML-0014",
+  "visual_style": "codedrawn_3d"
+ }
+}
