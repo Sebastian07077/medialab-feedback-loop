@@ -1,0 +1,206 @@
+// =====================================================================
+// GULL POINT — Day 2 "The Man on the Ramp" (HOLD branch): ramp grab, ramp up, Ansel on deck,
+// ferry tour with build plots, the radio, the broadcast vote, amber-smear stinger.
+// Appended after gull.part (see build.sh). Every shot is a pure function of t.
+// =====================================================================
+Object.assign(SHAKE, {ramp_grab: 2.2, ramp_up: 1.4, meet_ansel: .7, tour: .35, radio: .6, vote2: .35});
+// a point on the ferry, in ship-local coordinates (deck top is y = 4.5), returned in world space
+function shipPt(x, y, z) { WORLD.ferry.f.updateMatrixWorld(); return new THREE.Vector3(x, y, z).applyMatrix4(WORLD.ferry.f.matrixWorld); }
+const deckPt = (x, z) => shipPt(x, 4.5, z);
+const ROOF = 7.4;
+function placeAt(c, v, yaw) { c.visible = true; c.position.copy(v); c.rotation.y = yaw; return c; }
+const segAt = (sc, k) => sc.segs[Math.min(k, sc.segs.length - 1)];
+const camAt = (cam, p, l, fov = 50) => { if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); } cam.position.copy(p); cam.lookAt(l); };
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+function sitHurt(ch, t, seed = 0) {   // sitting on the deck, one leg out, rocking in pain
+  const u = ch.userData; rest(ch);
+  u.hips.position.y = -.78; u.legs.forEach((l, i) => l.rotation.x = -1.45 + (i ? .15 : 0)); if (u.knees) u.knees.forEach((k, i) => k.rotation.x = i ? .1 : .9);
+  if (u.chest) u.chest.rotation.x = .35 + .08 * Math.sin(t * 2.4 + seed);
+  u.arms.forEach((a, i) => a.rotation.x = -1.1 - .1 * Math.sin(t * 3 + i)); if (u.elbows) u.elbows.forEach(e => e.rotation.x = -.5);
+  u.head.rotation.x = .35;
+}
+function kneel(ch, t, seed = 0, reach = 1) {
+  const u = ch.userData; rest(ch);
+  u.hips.position.y = -.45; u.legs[0].rotation.x = -1.4; u.knees[0].rotation.x = 1.5; u.legs[1].rotation.x = .2; u.knees[1].rotation.x = 1.55;
+  if (u.chest) u.chest.rotation.x = .45 + .03 * Math.sin(t * 1.7 + seed);
+  u.arms.forEach((a, i) => a.rotation.x = -1.2 * reach + .12 * Math.sin(t * 3.1 + i + seed)); if (u.elbows) u.elbows.forEach(e => e.rotation.x = -.4);
+  u.head.rotation.x = .45;
+}
+
+// ---------- extra set pieces ----------
+const _buildWorld = buildWorld;
+buildWorld = function () {
+  _buildWorld(); const f = WORLD.ferry.f, s = WORLD.scene;
+  // build plots: dashed amber outlines with a number, shown in the tour
+  const plotTex = n => textPlate(256, 256, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = '#ffb347'; c.lineWidth = 12; c.setLineDash([26, 18]); c.strokeRect(12, 12, w - 24, h - 24);
+    c.fillStyle = 'rgba(255,170,60,.16)'; c.fillRect(12, 12, w - 24, h - 24); c.setLineDash([]); c.fillStyle = '#ffd49a'; c.font = `900 54px ${FONT}`; c.textAlign = 'center'; c.fillText('PLOT ' + n, w / 2, h / 2 + 4); c.font = `800 28px ${FONT}`; c.fillText('EMPTY', w / 2, h / 2 + 52); });
+  WORLD.plots = [[-2.5, ROOF + .02, -14.5], [2.5, ROOF + .02, -14.5], [-2.6, ROOF + .02, -3.2], [2.6, ROOF + .02, -3.2], [0, 4.52, 10.5]].map(([x, y, z], i) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), plotTex(i + 1)); m.material.depthWrite = false; m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); f.add(m); m.visible = false; return m; });
+  // bunks hint: a lit row of cabin portholes already exists; add a deck lamp over the foredeck
+  WORLD.deckLamp = new THREE.PointLight(0xffd9a0, 0, 18, 1.5); WORLD.deckLamp.position.set(-1.5, 8.2, 11); f.add(WORLD.deckLamp);
+  cyl(.06, .06, 3.6, 0x2a2a30, -1.5, 6.3, 11, f, 6); box(.5, .2, .5, std(0xfff0d0, {map: null, emissive: 0xffe0a0, emissiveIntensity: 2}), -1.5, 8.15, 11, f);
+  // the ship's radio on the starboard bridge wing: a grey set with a dial lamp that comes on
+  const rg = new THREE.Group(); rg.position.set(5.9, 8.0, 5.0); rg.rotation.y = Math.PI; f.add(rg);
+  box(1.1, .7, .5, 0x4a5058, 0, 0, 0, rg); box(.9, .25, .02, 0x1a2228, 0, .12, .26, rg);
+  [-.3, 0, .3].forEach(x => cyl(.06, .06, .06, 0xb8b8b8, x, -.18, .27, rg, 10).rotation.x = Math.PI / 2);
+  WORLD.radioLamp = box(.08, .08, .03, std(0x203020, {map: null, emissive: 0x40ff60, emissiveIntensity: 0}), .42, .12, .27, rg);
+  WORLD.radioGlow = new THREE.PointLight(0x60ff80, 0, 6, 1.4); WORLD.radioGlow.position.set(0, .2, .6); rg.add(WORLD.radioGlow);
+  const needle = box(.02, .18, .01, 0xff4030, -.2, .12, .275, rg); WORLD.needle = needle;
+  WORLD.radio = rg;
+  // Wren's handset (hidden unless she's broadcasting)
+  const hs = box(.12, .3, .1, 0x1a1a1e, 0, -.5, .12, WORLD.cast.wren.userData.elbows[0]); hs.visible = false; WORLD.handset = hs;
+  // the stinger's window: a fogged pane in a frame, redrawn per frame (wipe + amber smear)
+  const pc = document.createElement('canvas'); pc.width = 512; pc.height = 640; const pt = new THREE.CanvasTexture(pc); pt.colorSpace = THREE.SRGBColorSpace;
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.0), new THREE.MeshBasicMaterial({map: pt, transparent: true, depthWrite: false, side: THREE.DoubleSide}));
+  const fr = new THREE.Group(); fr.add(pane); [[0, 1.03, 1.76, .08], [0, -1.03, 1.76, .08], [.86, 0, .08, 2.1], [-.86, 0, .08, 2.1]].forEach(([x, y, w, h]) => box(w, h, .08, 0xd8d4cc, x, y, 0, fr));
+  s.add(fr); fr.visible = false; WORLD.pane = {fr, pc, pt};
+  // spray: white-blue droplets when the Fresh hits the water
+  const N = 140, geo = new THREE.BufferGeometry(), pos = new Float32Array(N * 3), r = rnd(21), dirs = [];
+  for (let i = 0; i < N; i++) dirs.push([r() * 2 - 1, r() * 1.8 + .6, r() * 2 - 1, r()]);
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({size: .09, color: 0xdff2ff, transparent: true})); pts.frustumCulled = false; s.add(pts); pts.visible = false;
+  WORLD.spray = {set(at, dt) { pts.visible = dt >= 0 && dt < 1.6; if (!pts.visible) return; pts.material.opacity = clamp(1 - dt / 1.6);
+    for (let i = 0; i < N; i++) { const [dx, dy, dz, k] = dirs[i], sp = 1.2 + 1.8 * k; pos[i * 3] = at.x + dx * sp * dt; pos[i * 3 + 1] = at.y + dy * sp * dt - 4.9 * dt * dt * .6; pos[i * 3 + 2] = at.z + dz * sp * dt; }
+    geo.attributes.position.needsUpdate = true; }};
+  WORLD.reset = t => { WORLD.plots.forEach(m => m.visible = false); WORLD.deckLamp.intensity = 0; WORLD.radioLamp.material.emissiveIntensity = 0; WORLD.radioGlow.intensity = 0;
+    WORLD.handset.visible = false; WORLD.pane.fr.visible = false; WORLD.spray.set(V(0, 0, 0), -1); WORLD.mega.visible = true;
+    const lf = P('ansel').userData.lantern.f; lf.parent.visible = true; };
+};
+
+function drawPane(wipe, smear) {
+  const {pc, pt} = WORLD.pane, c = pc.getContext('2d'), w = pc.width, h = pc.height;
+  c.clearRect(0, 0, w, h); c.fillStyle = 'rgba(190,205,220,0.4)'; c.fillRect(0, 0, w, h);
+  const r = rnd(5); for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(255,255,255,${.08 + r() * .12})`; c.beginPath(); c.arc(r() * w, r() * h, 2 + r() * 7, 0, 7); c.fill(); }
+  // the wipe: a clear arc swept by a fingertip, then an amber trail where it ended
+  c.save(); c.globalCompositeOperation = 'destination-out'; c.lineCap = 'round'; c.lineWidth = 95; c.beginPath();
+  const pts = 40; for (let i = 0; i <= pts * clamp(wipe); i++) { const a = i / pts, x = w * (.3 + .32 * a), y = h * (.44 + .06 * Math.sin(a * Math.PI)); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); c.restore();
+  if (smear > 0) { c.save(); c.globalAlpha = clamp(smear); c.strokeStyle = '#ffa63a'; c.shadowColor = '#ff8a1a'; c.shadowBlur = 30; c.lineCap = 'round'; c.lineWidth = 14;
+    c.beginPath(); c.moveTo(w * .62, h * .46); c.quadraticCurveTo(w * .66, h * .55, w * .63, h * (.55 + .1 * clamp(smear * 1.5))); c.stroke(); c.restore(); }
+  pt.needsUpdate = true;
+}
+function consequenceChip(a, lines) {   // small top chip for a world-state change (numbers from the decision outcome)
+  if (a <= 0) return; g.save(); g.globalAlpha = a; g.translate(W / 2, 170);
+  rr(-420, -70, 840, 140, 24); g.fillStyle = INK; g.fill(); g.lineWidth = 4; g.strokeStyle = '#ff6a4a'; g.stroke();
+  g.textAlign = 'center'; g.fillStyle = '#ff8a6a'; g.font = `900 30px ${FONT}`; g.letterSpacing = '4px'; g.fillText(lines[0], 0, -12); g.letterSpacing = '0px';
+  g.fillStyle = '#fff'; g.font = `800 34px ${FONT}`; g.fillText(lines[1], 0, 38); g.restore();
+}
+
+Object.assign(SHOTS, {
+  // 1. Frame 1: a Fresh already has Osei by the boot at the foot of the ramp; Ansel walks up past them untouched. Osei kicks it into the surf.
+  ramp_grab: (cam) => (t, u, sc) => {
+    const lt = t - sc.start, kick = segAt(sc, 2).e - sc.start - .35, s1 = segAt(sc, 1).s - sc.start - .1, s2 = segAt(sc, 2).s - sc.start - .1, s3 = segAt(sc, 3).s - sc.start - .1;
+    const tip = rampTipZ(), oq = onRamp(.7);
+    const o = placeAt(P('osei'), oq, 0), ou = o.userData;
+    if (lt < kick - .3) { idle(o, t, {seed: 3, talking: talkingAt(sc, 'osei', t), hand: 0}); ou.chest.rotation.x = -.25 + .12 * Math.sin(t * 9); ou.chest.rotation.y = .25 * Math.sin(t * 6.5);
+      ou.legs[0].rotation.x = .35 + .12 * Math.sin(t * 11); ou.knees[0].rotation.x = .2; ou.arms.forEach((a, i) => { a.rotation.x = -.9 - .4 * Math.sin(t * 8 + i); a.rotation.z = (i ? 1 : -1) * .4; }); }
+    else { // anticipation (knee up), strike (leg drives forward), settle
+      const wind = smooth01(clamp((lt - kick + .3) / .25)), strike = smooth01(clamp((lt - kick) / .1)), settle = smooth01(clamp((lt - kick - .2) / .6));
+      idle(o, t, {seed: 3, talking: talkingAt(sc, 'osei', t), hand: 0});
+      ou.legs[0].rotation.x = lerp(lerp(lerp(.35, -1.3, wind), -1.6, strike), -.1, settle); ou.knees[0].rotation.x = lerp(lerp(.2, 1.9, wind), .05, strike) * (1 - settle);
+      ou.chest.rotation.x += (-.3 * wind + .2 * strike) * (1 - settle); ou.arms.forEach((a, i) => a.rotation.x = lerp(-1.2, -.3, settle)); }
+    // the Fresh: lying in the wash at the ramp foot, gripping the boot, then thrown back into the surf
+    const fr = WORLD.fresh[0], fu = fr.userData, hitT = lt - kick;
+    const fz = tip + .75 + (hitT > 0 ? 2.6 * ease(clamp(hitT / .55)) : 0), fy = sandH(0, fz) + .05 - (hitT > 0 ? 1.4 * clamp((hitT - .3) / .6) : 0);
+    placeAt(fr, V(.15, fy, fz), Math.PI); crouch(fr, t, 1); fu.chest.rotation.x = .7; fu.hips.position.y = -.45;
+    fu.arms.forEach((a, i) => { a.rotation.x = -1.75 + (hitT > 0 ? 1.4 * clamp(hitT / .3) : .12 * Math.sin(t * 13 + i)); a.rotation.z = (i ? 1 : -1) * .12; });
+    if (fu.elbows) fu.elbows.forEach(e => e.rotation.x = -.1); fu.head.rotation.x = -.5 + .1 * Math.sin(t * 15);
+    if (hitT > 0) { fr.rotation.x = -1.2 * clamp(hitT / .5); }
+    if (hitT > .9) fr.visible = false;
+    WORLD.spray.set(V(.15, sandH(0, tip + 3) + .1, tip + 3.0), hitT - .45);
+    // Ansel walks up the ramp past them; the infected in the surf turn away from him
+    const ad = 1.4 + lt * .5, aq = onRamp(Math.min(ad, 9.5)); const a = placeAt(P('ansel'), aq, Math.PI); strangerWalk(a, t); a.userData.lantern.pl.intensity = 10;
+    // Kip and Juno at the top shouting; Wren on the wing
+    [['kip', 8.6, -1.4], ['juno', 8.9, 1.3]].forEach(([id, d, x], k) => { const q = onRamp(d); const c = place(P(id), x, q.z, 0, q.y); idle(c, t + k, {seed: k + 1, talking: talkingAt(sc, id, t), hand: k}); c.userData.arms[1].rotation.x = -1.6 - .3 * Math.sin(t * 7 + k); });
+    const w = P('wren'), wp = WORLD.ferry.wingPos(1); placeAt(w, wp, .25); idle(w, t, {seed: 1, talking: talkingAt(sc, 'wren', t), hand: 0}); w.userData.arms[1].rotation.x = -1.45 - .12 * beat(t, 1); w.userData.elbows[1].rotation.x = -.9;
+    WORLD.drift.slice(0, 6).forEach((d, i) => { const x = (i % 2 ? 1 : -1) * (3.5 + i * .7), z = tip + 4 + (i % 3) * 1.6; place(d, x, z, Math.atan2(-x, -2)); shamble(d, t + i, .5); });
+    // cameras: close on the boot (push-in from frame 1) -> low wide from the surf -> close on the kick -> Wren
+    if (lt < s1) { const p = ease(clamp(lt / 1.2)), fp = fr.position; camAt(cam, V(lerp(1.5, 1.2, p), oq.y + lerp(1.15, 1.0, p), oq.z - lerp(1.3, .9, p)), V(fp.x, fp.y + .75, fp.z), lerp(50, 42, p)); }
+    else if (lt < s2) { const p = ease(clamp((lt - s1) / (s2 - s1))); camAt(cam, V(-1.6 + p * .5, .9, tip + 5.2 - p * .6), V(.2, aq.y + 1.0, aq.z), 42); }
+    else if (lt < s3) { camAt(cam, V(1.9, oq.y + 1.7, oq.z - 1.8), V(0, oq.y + .4, oq.z + 2.0), 50); }
+    else { camAt(cam, V(wp.x + 3.2, wp.y + 1.1, wp.z + 5.0), V(wp.x - .2, wp.y + 1.4, wp.z)); }
+    WORLD.amb.intensity = hitT > 0 && hitT < .4 ? 14 : 0; WORLD.amb.position.set(0, oq.y + 1, oq.z + 1);
+  },
+  // 2. On the foredeck: the ramp rises behind them and swallows the town; Osei down with his ankle
+  ramp_up: (cam) => (t, u, sc) => {
+    const lt = t - sc.start, p = smooth01(clamp(lt / 3.6)); WORLD.ferry.setRamp(lerp(RAMP_DOWN, -1.35, p)); WORLD.ferry.f.updateMatrixWorld();
+    WORLD.deckLamp.intensity = 22;
+    const o = placeAt(P('osei'), deckPt(-.4, 15.4), Math.PI * .85); sitHurt(o, t, 3); faceAnim(o, t, talkingAt(sc, 'osei', t), 3);
+    const j = placeAt(P('juno'), deckPt(.5, 16.6), Math.PI * 1.1); kneel(j, t, 4); faceAnim(j, t, talkingAt(sc, 'juno', t), 4);
+    const k = placeAt(P('kip'), deckPt(-1.3, 14.4), Math.PI * .7); kneel(k, t, 2, .8); faceAnim(k, t, talkingAt(sc, 'kip', t), 2);
+    const a = placeAt(P('ansel'), deckPt(2.9, 12.6), -Math.PI * .75); idle(a, t, {seed: 9, energy: .2}); a.userData.lantern.pl.intensity = 6; a.userData.head.rotation.y = -.4;
+    const w = P('wren'), wp = WORLD.ferry.wingPos(1); placeAt(w, wp, -.4); idle(w, t, {seed: 1});
+    const s1 = segAt(sc, 2).s - sc.start - .1, s3 = segAt(sc, 3).s - sc.start - .1;
+    if (lt < s1) { const q = ease(clamp(lt / 3)); const e = deckPt(2.2, 9.8 + q * .5); camAt(cam, V(e.x, e.y + 2.1, e.z), deckPt(-.3, 17).add(V(0, 2.8 - q * .9, 0)), 56); }
+    else if (lt < s3) { const q = ease(clamp((lt - s1) / 2)); const e = deckPt(3.4 - q * .3, 15.2); camAt(cam, V(e.x, e.y + 1.5, e.z), deckPt(-.4, 15.6).add(V(0, .7, 0)), 48 - q * 4); }
+    else { const q = ease(clamp((lt - s3) / 5)); const e = deckPt(-3.6 + q * .8, 10.6 + q * .8); camAt(cam, V(e.x, e.y + 3.6 - q * .6, e.z), deckPt(0, 15.2).add(V(0, .4, 0)), 50); }
+    if (lt > s3 + .3) WORLD.overlay = () => consequenceChip(clamp((t - sc.start - s3 - .3) * 3) * clamp((sc.end - t) * 4), ['OSEI · ANKLE INJURED', 'Building speed −30% for 6 days']);
+    if (lt < s1 + 2.2 && lt > .4) { const wa = clamp((lt - .4) * 3) * clamp((s1 + 2.2 - lt) * 3); const prev = WORLD.overlay; WORLD.overlay = tt => { prev && prev(tt); wordmark(W / 2, 1640, .8, wa, 2); }; }
+  },
+  // 3. Ansel meets the crew under the deck lamp: shot / reverse shot, each line its own angle
+  meet_ansel: (cam) => (t, u, sc) => {
+    const lt = t - sc.start, who = whoAt(sc, t); WORLD.deckLamp.intensity = 22;
+    const a = placeAt(P('ansel'), deckPt(1.6, 12.4), -.25 + Math.PI * 0); idle(a, t, {seed: 9, energy: .15, talking: talkingAt(sc, 'ansel', t)}); a.userData.lantern.pl.intensity = 6;
+    a.rotation.y = face(-1.8, 2.6);
+    const k = placeAt(P('kip'), deckPt(-.6, 15.0), face(2.2, -2.6)); idle(k, t, {seed: 2, talking: talkingAt(sc, 'kip', t), hand: 1});
+    const o = placeAt(P('osei'), deckPt(-1.9, 15.4), face(3.5, -3)); sitHurt(o, t, 3); faceAnim(o, t, talkingAt(sc, 'osei', t), 3); o.userData.head.rotation.x = -.05;
+    const j = placeAt(P('juno'), deckPt(.4, 16.2), face(1.2, -3.8)); idle(j, t, {seed: 4, talking: talkingAt(sc, 'juno', t)});
+    const w = placeAt(P('wren'), deckPt(-3.0, 14.2).add(V(0, .04, 0)), face(4.2, -.8)); idle(w, t, {seed: 1, energy: .5}); w.userData.arms.forEach(x => x.rotation.x = -.3);
+    const A = a.position, K = k.position, O = o.position;
+    // over-the-shoulder: camera behind speaker B looking at speaker A's face
+    const ots = (from, to, side = 1, back = 1.3, h = 1.85, fov = 36) => { const d = V(to.x - from.x, 0, to.z - from.z).normalize(), pr = V(d.z, 0, -d.x);
+      return camAt(cam, V(from.x - d.x * back + pr.x * .75 * side, from.y + h, from.z - d.z * back + pr.z * .75 * side), V(to.x, to.y + 1.6, to.z), fov); };
+    if (!who) { const q = ease(clamp(lt / 2)); camAt(cam, V(A.x + 3.4, A.y + 2.8, A.z - 2.6 + q * .6), V((A.x + K.x) / 2, A.y + 1.1, (A.z + K.z) / 2), 50); }
+    else if (who === 'ansel') { ots(K, A, 1, 1.4 - .1 * Math.sin(t)); WORLD.cardWho = 'ansel'; WORLD.cardT = t - firstSeg(sc, 'ansel'); }
+    else if (who === 'kip') ots(A, K, -1);
+    else if (who === 'osei') { const c = deckPt(.2, 13.0); camAt(cam, V(c.x, c.y + 1.5, c.z), V(O.x, O.y + .9, O.z), 44); }
+    else camAt(cam, V(A.x + 1.4, A.y + 1.9, A.z - 1), V(K.x, K.y + 1.5, K.z), 44);
+  },
+  // 4. Aerial over the Harlow Belle: bunks, car deck, five empty plots; Wren's line over the dashboard
+  tour: (cam) => (t, u, sc) => {
+    const lt = t - sc.start, s1 = segAt(sc, 1).s - sc.start - .1, s2 = segAt(sc, 2).s - sc.start - .1;
+    WORLD.plots.forEach(m => m.visible = lt > s1 - .3); WORLD.deckLamp.intensity = 22;
+    const w = P('wren'), wp = WORLD.ferry.wingPos(1); placeAt(w, wp, .2); idle(w, t, {seed: 1, talking: talkingAt(sc, 'wren', t), hand: 1});
+    [['kip', -1.2, 14.8], ['juno', .6, 16]].forEach(([id, x, z], i) => { const c = placeAt(P(id), deckPt(x, z), Math.PI); idle(c, t + i, {seed: i + 2}); });
+    const o = placeAt(P('osei'), deckPt(-.4, 15.4), Math.PI * .85); sitHurt(o, t, 3);
+    const a = placeAt(P('ansel'), deckPt(3.4, 6.5), -Math.PI / 2); idle(a, t, {seed: 9, energy: .1}); a.userData.lantern.pl.intensity = 5;
+    const c0 = shipPt(0, 4, -8);
+    if (lt < s1) { const ang = -.9 + lt * .09; camAt(cam, V(c0.x + Math.sin(ang) * 34, c0.y + 22 - lt * .4, c0.z + Math.cos(ang) * 34), c0, 46); }
+    else if (lt < s2) { const q = ease(clamp((lt - s1) / (s2 - s1 + .5))); const r0 = shipPt(-9 + q * 4, ROOF + 7 - q * 1.5, -20 + q * 12); camAt(cam, r0, shipPt(0, ROOF, lerp(-12, -4, q)), 50); }
+    else { camAt(cam, V(wp.x + 3.0, wp.y + 1.2, wp.z + 4.8), V(wp.x - .2, wp.y + 1.3, wp.z), 46); WORLD.dash = clamp((t - sc.start - s2 - .2) * 3) * clamp((sc.end - t) * 4); }
+  },
+  // 5. The radio comes alive on the bridge wing; a click somewhere out in the dark town; Wren's first broadcast
+  radio: (cam) => (t, u, sc) => {
+    const lt = t - sc.start, s1 = segAt(sc, 1).s - sc.start - .15, s2 = segAt(sc, 2).s - sc.start - .1, s3 = segAt(sc, 3).s - sc.start - .1;
+    const on = lt > s1; WORLD.radioLamp.material.emissiveIntensity = on ? 3 + Math.sin(t * 20) * .6 : 0; WORLD.radioGlow.intensity = on ? 3 : 0;
+    WORLD.needle.rotation.z = on ? .5 * Math.sin(t * 2.3) + .2 * Math.sin(t * 9) : -.6;
+    const rp = WORLD.radio.getWorldPosition(V(0, 0, 0));
+    const w = placeAt(P('wren'), shipPt(5.85, 7.62, 4.1), 0); idle(w, t, {seed: 1, talking: talkingAt(sc, 'wren', t), hand: 0});
+    WORLD.mega.visible = false; if (lt > s3 - .3) { WORLD.handset.visible = true; const wu = w.userData; wu.arms[0].rotation.x = -2.1; wu.elbows[0].rotation.x = -1.6; wu.arms[0].rotation.z = .3; }
+    const j = placeAt(P('juno'), shipPt(6.15, 7.62, 3.0), -.5); idle(j, t, {seed: 4, talking: talkingAt(sc, 'juno', t)});
+    const W0 = w.position;
+    if (lt < s1) { const q = ease(clamp(lt / s1)); camAt(cam, shipPt(8.6 - q * .4, 8.9, 6.2 - q * .3), shipPt(5.9, 8.5, 4.4), 46 - q * 4); }
+    else if (lt < s2) { camAt(cam, shipPt(7.9, 9.3, 7.2), shipPt(5.9, 8.7, 3.8), 40); }
+    else if (lt < s3) { const q = ease(clamp((lt - s2) / (s3 - s2))); camAt(cam, V(9 - q, 1.2, -10 - q), shipPt(5.9, 8.2, 5.0), 30 - q * 4); }   // from the dark street: the ship's one green light, far away
+    else { const q = ease(clamp((lt - s3) / 4)); camAt(cam, shipPt(5.1 + q * .2, 9.5, 6.9 - q * .5), shipPt(5.85, 9.0, 4.1), 42 - q * 5); }
+  },
+  // 6. The broadcast question; the decision card over a slow push on Wren with the handset. Last 2.6 s: the stinger.
+  vote2: (cam) => (t, u, sc, st) => {
+    const lt = t - sc.start, last = sc.segs[sc.segs.length - 1], sting = t - (last.e + 1.0);
+    const rp = WORLD.radio.getWorldPosition(V(0, 0, 0));
+    WORLD.radioLamp.material.emissiveIntensity = 3 + Math.sin(t * 20) * .6; WORLD.radioGlow.intensity = 3; WORLD.needle.rotation.z = .5 * Math.sin(t * 2.3);
+    if (sting < 0) {
+      const w = placeAt(P('wren'), shipPt(5.85, 7.62, 4.1), 0); idle(w, t, {seed: 1, talking: talkingAt(sc, 'wren', t), hand: 0});
+      WORLD.mega.visible = false; WORLD.handset.visible = true; const wu = w.userData; wu.arms[0].rotation.x = -2.1; wu.elbows[0].rotation.x = -1.6; wu.arms[0].rotation.z = .3;
+      const q = lt / 8; camAt(cam, shipPt(7.6 - q * .8, 9.8 - q * .3, 7.8 - q * 1.2), shipPt(5.85, 9.0, 4.1), 46 - q * 6);
+    } else {   // stinger: we look out through a fogged window; Ansel wipes it, and his fingertip leaves an amber smear
+      WORLD.hideVote = true; const pw = deckPt(-2.6, 8.0), {fr} = WORLD.pane; fr.visible = true; fr.position.set(pw.x, pw.y + 1.5, pw.z); fr.rotation.y = 0;
+      const a = placeAt(P('ansel'), deckPt(-2.6, 9.0), Math.PI); idle(a, t, {seed: 9, energy: 0}); const au = a.userData; au.lantern.f.parent.visible = false; au.lantern.pl.intensity = 0;
+      const wipe = clamp(sting / 1.1); au.arms[1].rotation.x = -1.9; au.arms[1].rotation.z = lerp(.7, -.5, wipe); au.elbows[1].rotation.x = -.5; au.head.rotation.x = -.05;
+      drawPane(wipe, clamp((sting - 1.0) / .5));
+      camAt(cam, V(pw.x + .1, pw.y + 1.6, pw.z - 2.2 + sting * .12), V(pw.x, pw.y + 1.5, pw.z + 1), 40);
+      WORLD.deckLamp.intensity = 25;
+    }
+  },
+});
+
+FX_SHOT.vote2 = {focus: 2.3};

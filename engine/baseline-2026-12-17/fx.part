@@ -1,0 +1,167 @@
+
+// ================= fx.part: Murkwell Studios look engine (shared by every block-3D series) =================
+// Engine-level quality layer. Include it after base.part, then:
+//   FX.prepare(scene)            once, after the world is built (weathers every material)
+//   FX.render(scene, cam, opts)  instead of gl.render(scene, cam)
+// opts / FX.cfg: ao, bloom, dof, focus (world units, or auto from the nearest visible character),
+// aperture, wear, grime. Every switch can be turned off per series or per shot; nothing here costs money.
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const FX = (() => {
+  const cfg = {ao: true, aoScale: .5, bloom: true, dof: true, weather: true, aoRadius: .45, aoIntensity: 1.0,
+               bloomStrength: .35, bloomRadius: .45, bloomThreshold: 1.6, aperture: .0009, maxblur: .004, skyK: 1.3,
+               wear: 1.0, grime: 1.0, shafts: true, shaftStrength: 1.0, mist: null, albedoMax: .74, focus: null};
+  const uni = {uWear: {value: 1}, uGrime: {value: 1}, uAlbedoMax: {value: .8}};
+
+  // ---- TEXTURE pillar: procedural weathering + block face shading, injected into every standard material.
+  // Keeps the block identity (no new geometry) but gives each surface grime near the ground, blotchy wear,
+  // roughness breakup, and a lighter top face / darker underside so cubes read as solid objects.
+  const NOISE = `
+    float fxh(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7))) * 43758.5453); }
+    float fxn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+      return mix(mix(mix(fxh(i),fxh(i+vec3(1,0,0)),f.x), mix(fxh(i+vec3(0,1,0)),fxh(i+vec3(1,1,0)),f.x),f.y),
+                 mix(mix(fxh(i+vec3(0,0,1)),fxh(i+vec3(1,0,1)),f.x), mix(fxh(i+vec3(0,1,1)),fxh(i+vec3(1,1,1)),f.x),f.y), f.z); }`;
+  function weather(m) {
+    if (!m || !m.isMeshStandardMaterial || m.userData.fx) return;
+    m.userData.fx = true;
+    const emissive = m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0 && m.emissiveIntensity > .3;
+    const k = m.userData.wear ?? 1;           // per-material override: 0 = pristine (UI planes, eyes)
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, uni, {uK: {value: k}});
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vFxP; varying vec3 vFxN;')
+        .replace('#include <project_vertex>', `#include <project_vertex>
+          vec4 fxW = vec4(transformed, 1.0);
+          #ifdef USE_INSTANCING
+            fxW = instanceMatrix * fxW;
+          #endif
+          vFxP = (modelMatrix * fxW).xyz; vFxN = normalize(mat3(modelMatrix) * objectNormal);`);
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vFxP; varying vec3 vFxN; uniform float uWear, uGrime, uAlbedoMax, uK;' + NOISE)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          {
+            float n1 = fxn(vFxP * 1.7), n2 = fxn(vFxP * 6.3 + 11.0);
+            float up = vFxN.y;
+            diffuseColor.rgb *= 1.0 + 0.10 * max(up, 0.0) - 0.24 * max(-up, 0.0);              // block faces
+            float grime = (1.0 - smoothstep(0.0, 0.9 + n1 * 0.7, vFxP.y)) * uGrime * uK;      // dirt rises from the ground
+            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.66, 0.60, 0.53), grime * 0.5);
+            diffuseColor.rgb *= 1.0 - uWear * uK * 0.26 * smoothstep(0.45, 0.9, n1 * 0.6 + n2 * 0.4);  // stains
+            ${emissive ? '' : 'diffuseColor.rgb = min(diffuseColor.rgb, vec3(uAlbedoMax));'}   // no paper-white surfaces
+          }`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+          roughnessFactor = clamp(roughnessFactor + (fxn(vFxP * 4.1) - 0.5) * 0.3 * uK, 0.05, 1.0);`);
+    };
+    m.customProgramCacheKey = () => 'fx' + (emissive ? 'e' : '') + k;
+    m.needsUpdate = true;
+  }
+  // Shader skies were authored as display colours (they bypass tone mapping when drawn straight to the
+  // screen). Through the composer everything is tone mapped once at the end, so convert them to linear.
+  const uSky = {value: 1.3};
+  function skyFix(m) {
+    if (!m || !m.isShaderMaterial || m.userData.fxSky || !/gl_FragColor\s*=\s*vec4\(c,\s*1\.0\)/.test(m.fragmentShader)) return;
+    m.userData.fxSky = true; m.uniforms.uSkyK = uSky;
+    m.fragmentShader = 'uniform float uSkyK;\n' + m.fragmentShader.replace(/gl_FragColor\s*=\s*vec4\(c,\s*1\.0\)/, 'gl_FragColor = vec4(pow(max(c, 0.0), vec3(2.2)) * uSkyK, 1.0)');
+    m.needsUpdate = true;
+  }
+  function prepare(scene) {
+    scene.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (cfg.weather) weather(m); if (comp) skyFix(m); }); });
+  }
+
+
+  // ---- EFFECTS + LIGHTING pillars: volumetric light shafts for every shadow-casting spotlight (automatic),
+  // and a drifting ground-mist layer (opt-in per series via FX.cfg.mist = {color, y, opacity, size}).
+  const tUni = {value: 0};
+  function shaftFor(sp) {
+    const len = Math.min(sp.distance || 30, sp.position.distanceTo(sp.target.position) * 1.25);
+    const rad = Math.tan(sp.angle) * len;
+    const geo = new THREE.CylinderGeometry(.15, rad, len, 40, 1, true); geo.translate(0, -len / 2, 0);
+    const mat = new THREE.ShaderMaterial({transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+      uniforms: {col: {value: sp.color.clone()}, k: {value: cfg.shaftStrength}, len: {value: len}, t: tUni},
+      vertexShader: `varying vec3 vN, vV; varying float vY; varying vec3 vP; void main(){ vY = -position.y; vP = position;
+        vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform vec3 col; uniform float k, len, t; varying vec3 vN, vV; varying float vY; varying vec3 vP;
+        float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
+        float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+        void main(){ float edge = pow(abs(dot(vN, vV)), 1.6); float ax = 1.0 - smoothstep(0.0, len, vY);
+          float dust = 0.65 + 0.35 * n(vec2(atan(vP.x, vP.z) * 3.0, vY * 0.6 - t * 0.35));
+          gl_FragColor = vec4(col * k * edge * ax * dust * 0.22, 1.0); }`});
+    const m = new THREE.Mesh(geo, mat); m.userData.fxShaft = true; m.renderOrder = 5; m.frustumCulled = false;
+    m.position.copy(sp.position); m.lookAt(sp.target.position); m.rotateX(-Math.PI / 2);   // cylinder axis (-Y) -> target
+    return m;
+  }
+  function mistLayer(o) {
+    const g = new THREE.Group();
+    const mat = new THREE.ShaderMaterial({transparent: true, depthWrite: false, fog: false,
+      uniforms: {col: {value: new THREE.Color(o.color ?? 0x8a9aa8)}, op: {value: o.opacity ?? .35}, t: tUni},
+      vertexShader: `varying vec2 vW; varying float vD; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xz; vD = distance(w.xyz, cameraPosition); gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: `uniform vec3 col; uniform float op, t; varying vec2 vW; varying float vD;
+        float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
+        float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+        void main(){ vec2 p = vW * 0.12 + vec2(t * 0.04, t * 0.015); float f = n(p) * 0.6 + n(p * 2.3 - t * 0.03) * 0.4;
+          gl_FragColor = vec4(col, op * smoothstep(0.35, 0.85, f) * smoothstep(7.0, 20.0, vD)); }   // clear near the lens, thick in the distance`});
+    const sz = o.size ?? 120;
+    [0, .15].forEach((dy, k) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(sz, sz), mat); p.rotation.x = -Math.PI / 2; p.position.y = (o.y ?? .25) + dy; p.renderOrder = 4; p.userData.fxMist = true; g.add(p); });
+    return g;
+  }
+  function atmosphere(scene) {
+    if (scene.userData.fxAtmos) return; scene.userData.fxAtmos = true;
+    const spots = []; scene.traverse(o => { if (o.isSpotLight && o.castShadow && o.intensity > 0) spots.push(o); });
+    if (cfg.shafts) spots.forEach(sp => scene.add(shaftFor(sp)));
+    if (cfg.mist) scene.add(mistLayer(cfg.mist));
+  }
+
+  // ---- LIGHTING + DEPTH pillars: ambient occlusion (contact shadows in every crease), bloom on practical
+  // lights, and depth of field that focuses on the subject automatically.
+  let comp = null, passes = {};
+  function build(scene, cam) {
+    comp = new EffectComposer(gl); comp.setPixelRatio(1); comp.setSize(W, H);
+    passes.render = new RenderPass(scene, cam); comp.addPass(passes.render);
+    passes.ao = new GTAOPass(scene, cam, W, H); passes.ao.output = GTAOPass.OUTPUT.Default;
+    passes.ao.updateGtaoMaterial({radius: cfg.aoRadius, distanceExponent: 1, thickness: 1, scale: cfg.aoIntensity, samples: 8});
+    passes.ao.updatePdMaterial({lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 8});
+    comp.addPass(passes.ao);
+    passes.dof = new BokehPass(scene, cam, {focus: 8, aperture: cfg.aperture, maxblur: cfg.maxblur}); comp.addPass(passes.dof);
+    passes.bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), cfg.bloomStrength, cfg.bloomRadius, cfg.bloomThreshold); comp.addPass(passes.bloom);
+    comp.addPass(new OutputPass());
+    if (cfg.aoScale < 1) passes.ao.setSize(Math.round(W * cfg.aoScale), Math.round(H * cfg.aoScale));   // AO at half res: ~40% cheaper, soft anyway
+  }
+  const _v = new THREE.Vector3(), _d = new THREE.Vector3();
+  function autoFocus(scene, cam) {   // nearest visible character inside the middle of the frame
+    let best = null; cam.getWorldDirection(_d);
+    scene.traverse(o => {
+      if (!o.visible || !o.userData || !o.userData.head) return;
+      let vis = true; for (let p = o.parent; p; p = p.parent) if (!p.visible) { vis = false; break; }
+      if (!vis) return;
+      o.userData.head.getWorldPosition(_v); _v.sub(cam.position);
+      const z = _v.dot(_d); if (z < .5) return;
+      const off = Math.sqrt(Math.max(0, _v.lengthSq() - z * z)) / z;
+      if (off > .6) return;
+      if (!best || z < best) best = z;
+    });
+    return best ?? 10;
+  }
+  function render(scene, cam, o = {}) {
+    const c = {...cfg, ...o};
+    uni.uWear.value = c.wear; uni.uGrime.value = c.grime; uni.uAlbedoMax.value = c.albedoMax;
+    atmosphere(scene); tUni.value = c.time ?? 0;
+    prepare(scene);   // cheap: weathers any mesh added since the last frame
+    if (!c.ao && !c.bloom && !c.dof) { gl.render(scene, cam); return; }
+    if (!comp) { build(scene, cam); prepare(scene); }
+    uSky.value = c.skyK;
+    passes.render.scene = passes.ao.scene = passes.dof.scene = scene;
+    passes.render.camera = passes.ao.camera = passes.dof.camera = cam;
+    passes.ao.enabled = c.ao; passes.bloom.enabled = c.bloom; passes.dof.enabled = c.dof;
+    passes.ao.blendIntensity = c.aoBlend ?? 1;
+    passes.bloom.strength = c.bloomStrength;
+    const u = passes.dof.uniforms;
+    u.focus.value = c.focus ?? autoFocus(scene, cam); u.aperture.value = c.aperture; u.maxblur.value = c.maxblur;
+    comp.render();
+  }
+  return {version: 'fx 1.0 (2026-12-16)', cfg, prepare, render, weather};
+})();
+window.FX = FX;
