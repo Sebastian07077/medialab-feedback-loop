@@ -51,3 +51,7 @@ The production thread re-edited door_p3 with the new edit_ai.py (passed in 203 s
 - First renders with these changes: confirm the punch, badge placement and cut-ins on the contact sheet, and that hook/longest-shot/dead-air flags are gone.
 - Block-3D: try the shading fixes (exposure in white scenes, head face tints, lifted night fill) on a stills sheet before touching the full render.
 - When 24 h skip rates come in for ML-0014..16 (old badge) and the first posts with the new badge, compare.
+
+## 2026-12-17 7:42 AM ET run
+- Review: no new renders; today's door_p4, rank_f_p5 and happy_man_p4 were already reviewed at 6:07 AM (scores 96 / 96 / 93; shared flags: quiet ending, long fade-out, mono, thin low end).
+- Engine: this slot went to Sebastian's camera-framing request (engine v2.4: shot sizes, best-angle search, framing check; see craft/engine/SPRINT_DEVLOG.md). Roadmap order unchanged; Sound v2 for the daily pipeline stays next, and the review flags above support it.
