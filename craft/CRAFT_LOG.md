@@ -55,3 +55,8 @@ The production thread re-edited door_p3 with the new edit_ai.py (passed in 203 s
 ## 2026-12-17 7:42 AM ET run
 - Review: no new renders; today's door_p4, rank_f_p5 and happy_man_p4 were already reviewed at 6:07 AM (scores 96 / 96 / 93; shared flags: quiet ending, long fade-out, mono, thin low end).
 - Engine: this slot went to Sebastian's camera-framing request (engine v2.4: shot sizes, best-angle search, framing check; see craft/engine/SPRINT_DEVLOG.md). Roadmap order unchanged; Sound v2 for the daily pipeline stays next, and the review flags above support it.
+
+## 2026-12-17 2:30 PM ET: craft/engine runs (10:42 AM and 1:42 PM, run together late)
+- Review: no new renders since the 6:14 AM batch (door_p4, happy_man_p4, rank_f_p5, gullpoint_d02 all already in craft_db).
+- Engine: the slots went to Sebastian's audio request (random-scene audio lab). 118/118 random scenes pass 8 checks; showcase gets earshot launch-grade 23/23, realness .74 -> .87 (bank ambiences, recorded-piano score). Details in craft/engine/SPRINT_DEVLOG.md. Repo commits 3b760d1, f78cd3c, bd19b5a.
+- Not rolled out to series mixers: waiting on the loudness decision card.
