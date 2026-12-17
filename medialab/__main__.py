@@ -293,11 +293,14 @@ def main(argv=None):
             media = ig.list_media(limit=50)
             print("media visible:", len(media), [m.get("permalink") for m in media])
             if media:
-                for m_ in ("views", "reach", "likes", "ig_reels_avg_watch_time", "reels_skip_rate"):
+                from .graph import REEL_METRICS
+                mid = media[0]["id"]
+                for m_ in REEL_METRICS:
                     try:
-                        print("insight", m_, json.dumps(ig._req("GET", f"{media[0]['id']}/insights", metric=m_))[:300])
+                        print("single", m_, ig._parse(ig._req("GET", f"{mid}/insights", metric=m_)))
                     except Exception as e:
-                        print("insight", m_, "ERROR", str(e)[:400])
+                        print("single", m_, "ERROR", str(e)[:300])
+                print("batch", ig._parse(ig._req("GET", f"{mid}/insights", metric=",".join(REEL_METRICS))))
         elif a.cmd == "review":
             for r in review.pending_reviews(cur):
                 print(review.review_post(cur, r["post_id"], r["checkpoint"]))
