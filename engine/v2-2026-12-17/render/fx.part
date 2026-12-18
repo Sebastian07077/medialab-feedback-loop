@@ -177,16 +177,20 @@ const FX = (() => {
     m.position.copy(sp.position); m.lookAt(sp.target.position); m.rotateX(-Math.PI / 2);   // cylinder axis (-Y) -> target
     return m;
   }
+  const mistPart = {cP: {value: Array.from({length: 6}, () => new THREE.Vector2())}, cN: {value: 0}, cR: {value: 0}};
+  function mistChars(scene, r) {   // characters (anything with userData.head) push the mist away from their legs; r = 0 turns it off
+    mistPart.cR.value = r || 0; let n = 0; if (r) scene.traverse(o => { if (n < 6 && o.visible && o.userData && o.userData.head) { o.getWorldPosition(_v); mistPart.cP.value[n++].set(_v.x, _v.z); } }); mistPart.cN.value = n; }
   function mistLayer(o) {
     const g = new THREE.Group();
     const mat = new THREE.ShaderMaterial({transparent: true, depthWrite: false, fog: false,
-      uniforms: {col: {value: new THREE.Color(o.color ?? 0x8a9aa8)}, op: {value: o.opacity ?? .35}, t: tUni},
+      uniforms: {col: {value: new THREE.Color(o.color ?? 0x8a9aa8)}, op: {value: o.opacity ?? .35}, t: tUni, cP: mistPart.cP, cN: mistPart.cN, cR: mistPart.cR},
       vertexShader: `varying vec2 vW; varying float vD; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xz; vD = distance(w.xyz, cameraPosition); gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: `uniform vec3 col; uniform float op, t; varying vec2 vW; varying float vD;
+      fragmentShader: `uniform vec3 col; uniform float op, t; uniform vec2 cP[6]; uniform float cN, cR; varying vec2 vW; varying float vD;
         float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
         float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
         void main(){ vec2 p = vW * 0.12 + vec2(t * 0.04, t * 0.015); float f = n(p) * 0.6 + n(p * 2.3 - t * 0.03) * 0.4;
-          gl_FragColor = vec4(col, op * smoothstep(0.35, 0.85, f) * smoothstep(7.0, 20.0, vD)); }   // clear near the lens, thick in the distance`});
+          float part = 1.0; for (int i = 0; i < 6; i++) { if (float(i) < cN) part *= smoothstep(cR * 0.35, cR, distance(vW, cP[i]) + (f - 0.5) * cR * 0.5); }   // mist parts around legs (ragged edge)
+          gl_FragColor = vec4(col, op * smoothstep(0.35, 0.85, f) * smoothstep(7.0, 20.0, vD) * part); }   // clear near the lens, thick in the distance`});
     const sz = o.size ?? 120;
     [0, .15].forEach((dy, k) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(sz, sz), mat); p.rotation.x = -Math.PI / 2; p.position.y = (o.y ?? .25) + dy; p.renderOrder = 4; p.userData.fxMist = true; g.add(p); });
     return g;
@@ -245,7 +249,7 @@ const FX = (() => {
     uni.uEdge.value = c.edge ?? 0; uni.uBoxEdge.value = c.boxEdge ?? 0; uni.uRust.value = c.rust ?? 0; uni.uDetail.value = c.detail ?? 0; uni.uGroundY.value = c.groundY ?? 0;
     uni.uRimK.value = c.rim ?? 0; if (c.rimColor != null) uni.uRimCol.value.set(c.rimColor); uni.uTime.value = c.time ?? 0; uni.uWave.value = c.wave ?? 1; uni.uWet.value = c.wet ?? 0; uni.uSkinKnee.value = c.skinKnee ?? 0;
     if (c.followShadow) followShadow(scene, c.followShadow, c.shadowSize);
-    atmosphere(scene); tUni.value = c.time ?? 0;
+    atmosphere(scene); tUni.value = c.time ?? 0; if (c.mist) mistChars(scene, c.mistPart ?? 0);
     prepare(scene);   // cheap: weathers any mesh added since the last frame
     if (!c.ao && !c.bloom && !c.dof) { gl.render(scene, cam); return; }
     if (!comp) { build(scene, cam); prepare(scene); }
@@ -308,6 +312,6 @@ const FX = (() => {
     const c = key.shadow.camera; if (c.right !== size) { Object.assign(c, {left: -size, right: size, top: size, bottom: -size, near: 1, far: 90}); c.updateProjectionMatrix(); }
     key.target.updateMatrixWorld();
   }
-  return {version: 'fx 2.6 (2026-12-18, no bevel wear on curved meshes)', cfg, prepare, render, weather, kind, character, preset, followShadow, envMap, KIND, PRESETS};
+  return {version: 'fx 2.7 (2026-12-18, mist parts around legs)', cfg, prepare, render, weather, kind, character, preset, followShadow, envMap, KIND, PRESETS};
 })();
 window.FX = FX;

@@ -131,5 +131,8 @@ probeObj found base.part lamp (x 3.4, z 14) between lens and Juno. chaseB added 
 ## 00:47 ET — audit night/interact/aerial
 Aerial start rad 4.2 -> 6.2 (PLAN.aer override for tests). Backup scenes.part.pre_aerial_2026-12-18.
 
-## 01:05 ET — fx 2.6 edge wear
+## 00:55 ET — fx 2.6 edge wear
 Curved meshes skip bevel wear (fixes pole striping). Box-edge wear built behind cfg.boxEdge (default 0) after A/B on interact 0.5/3.0: ~1% pixels change, reads as faint lighter cloth edges. Kept off. Backup fx.part.pre_curve_2026-12-18.
+
+## 01:00 ET — fx 2.7 mist parting
+mistChars(scene, r) collects up to 6 characters (userData.head) into mist uniforms. Switch: cfg.mistPart (0 = off). Backup fx.part.pre_mistpart_2026-12-18.
