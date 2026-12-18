@@ -125,7 +125,7 @@ SCENES.aerial = {dur: 8,
     else { idle(k, t, {seed: 2}); idle(a, t, {seed: 9, energy: .15}); }
     a.userData.lantern.pl.intensity = 6;
     BSHOT = 'A'; const u = clamp(t / 8), q = BENCH.motion >= 2 ? M2.trap(u, .35) : u;
-    const ang = lerp(.95, 1.45, q), rad = lerp(4.2, 32, q), hgt = lerp(1.7, 26, BENCH.motion >= 2 ? q * q * (3 - 2 * q) : q), c0 = deckPt(.3, 11);
+    const AE = PLAN.aer || [.95, 1.45, 6.2], ang = lerp(AE[0], AE[1], q), rad = lerp(AE[2], 32, q), hgt = lerp(1.7, 26, BENCH.motion >= 2 ? q * q * (3 - 2 * q) : q), c0 = deckPt(.3, 11);
     const pos = V(c0.x + Math.sin(ang) * rad, c0.y + hgt, c0.z + Math.cos(ang) * rad);
     const look = V(lerp(c0.x, 0, q), lerp(c0.y + 1.2, FERRY.y + 2, q), lerp(c0.z, FERRY.z + 14, q));
     camSet(pos, look, lerp(46, 40, q), t, .4);

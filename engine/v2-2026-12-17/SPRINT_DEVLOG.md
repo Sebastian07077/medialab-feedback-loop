@@ -127,3 +127,6 @@ Before: half the frame was the back of Kip's head (camera above a forward-pitche
 
 ## 01:00 ET — chase B lamp wipe
 probeObj found base.part lamp (x 3.4, z 14) between lens and Juno. chaseB added to SHOT_MID/SHOT_SPAN; plan yaw .4 p .12 f1.5. Backup bench.part.pre_chaseB_2026-12-18.
+
+## 01:30 ET — audit night/interact/aerial
+Aerial start rad 4.2 -> 6.2 (PLAN.aer override for tests). Backup scenes.part.pre_aerial_2026-12-18.
