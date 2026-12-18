@@ -86,7 +86,7 @@ function shotAt(t, shot) {
   if (shot === 'D2') return refit(shotAt(t, 'D'), [SUBJ('ansel', A)], {size: 'mediumFull', fov: 38 - (t - 8.15) / 1.85 * 3, x: .42});
   if (shot === 'C2') return refit(shotAt(t, 'C'), [SUBJ('kip', K), SUBJ('ansel', A)], {size: 'full', fov: 44});
   if (shot === 'D') { const q = (t - 8.15) / 1.85;                         // reverse over Kip's shoulder: Ansel's line, lantern between them
-    return {pos: V(K.x + d.x * 2.5 - pr.x * 1.15, K.y + 2.0, K.z + d.z * 2.5 - pr.z * 1.15), look: V(A.x - pr.x * .15, A.y + 1.55, A.z - pr.z * .15), fov: 36 - q * 3}; }
+    const OD = PLAN.ots || [2.5, 1.15, 2.0]; return {pos: V(K.x + d.x * OD[0] - pr.x * OD[1], K.y + OD[2], K.z + d.z * OD[0] - pr.z * OD[1]), look: V(A.x - pr.x * .15, A.y + 1.55, A.z - pr.z * .15), fov: 36 - q * 3}; }
   const q = ease(clamp((t - 6.6) / 3.4));
   const m = V(lerp(A.x, K.x, .5), K.y, lerp(A.z, K.z, .5)), dist = 4.1 - q * .5;
   return {pos: V(m.x + pr.x * dist - d.x * .5, m.y + 1.55, m.z + pr.z * dist - d.z * .5), look: V(m.x, m.y + 1.3, m.z), fov: 48};
