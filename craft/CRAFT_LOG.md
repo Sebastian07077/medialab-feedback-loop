@@ -74,3 +74,6 @@ The production thread re-edited door_p3 with the new edit_ai.py (passed in 203 s
 - Review: no new renders.
 - Engine (Sound v2 row, "sub layer under reveals"): audio.music(sub=True) adds a sine an octave under the bass (root/4, soft attack); scenes with "reveal": true get soundstage.sub_hit on the cut. Both only under SOUND_V2 / story.sound_v2 (default off). Test on unauthorized_p2: earshot sub 20-60 Hz share -27.1 dB (flagged "thin bottom") -> -13.1 dB (in range); low 60-250 unchanged (-5.9); critique 15 -> 16 of 22. Backup: craft/backups/audio.py.pre_sub_2026-12-17.
 - Sound v2 status for the daily pipeline: end-card sting, stereo, sub layer all built and tested behind one switch. Remaining Sound v2 items: hit/whoosh on every cut, continuous bed under end card. Rollout waits on Sebastian's loudness decision.
+
+## 04:05 AM Dec 18 — overnight engine sprint
+Fixed: chase stumble and ferry flinch arm snaps (eased onsets), interact crouch (camera + lift-with-legs pose), chase lamp-pole wipe and pursuer-in-frame (planner + new sliver rule), aerial opening crop, framer room for leans, pole edge-wear striping. Built: engine audit tool, box-edge wear and mist parting (off), Sound v2 sub room (off). Audio HARD round 3 30/30. Showcase 23/23. Open: ferry D staging (Kip's arm in Ansel's single).
