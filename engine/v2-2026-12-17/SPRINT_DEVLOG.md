@@ -113,3 +113,7 @@ Measured skate, median m/s of grounded feet (v1 baseline → v2 now):
 - Camera: M2.bestAngle now takes o.poses (callbacks that pose the scene at other moments of the shot, each may return the shot's own camera dir) and scores every candidate angle across all of them. New clutter term: 5x7 ray grid over the frame centre; anything between lens and subjects (not the floor) costs up to 3. Bench: SHOT_SPAN for ferry A-D, interact A/C, night B; ferry A now planned too (A2). Pole through Kip in the ferry opening and over Ansel in ferry D gone. Night A camera moved off the lamp-pole line (pole was dead centre).
 - bench.mjs: --dump-plan, --eval; bench.part probeObj/probeRays debug hooks.
 - Sound: HARD=1 stress mode in gen.py (3-4 people, 8-14 lines, 35% overlaps, 4-8 effects, storms/diner weighted, music 60%). Round 1: 15/16 (miss = real raindrop transient in storm_room bed at a line edge). Bank: apartment .63->.87, park .66->.86, storm_room .53->.84 (new prompts).
+
+## 11:00 PM ET Dec 17: overnight (Sebastian: "keep working on your engine overnight"). List: craft/engine/OVERNIGHT.md
+- Cut whooshes: tested, not adopted. earshot with picture on unauthorized_p2: sound onsets already on 100% of visual events, 88% carry a salient hit (refs 8-49%). Left as opt-in story.cut_sfx.
+- Bed tail under the end card (SOUND_V2): audio.run writes bed_tail.wav (next 4 s of the same music); edit_ai mixes it -6 LU under the sting with a fading curve.

@@ -237,7 +237,10 @@ def run(story, work, assets="assets"):
     voice, _ = sf.read(work / "voice.wav")
     n = len(voice)
     mp = story.get("music", {})
-    bed = np.resize(music(n / SR + 0.1, bpm=mp.get("bpm", 112), seed=mp.get("seed", 4), sub=_sound_v2(story)), n)
+    full = music(n / SR + 4.1, bpm=mp.get("bpm", 112), seed=mp.get("seed", 4), sub=_sound_v2(story))
+    bed = np.resize(full, n)
+    if _sound_v2(story):   # the next 4 s of the same music, for the end card to carry on under the sting
+        sf.write(Path(work) / "bed_tail.wav", (full[n:n + int(4 * SR)] * 0.55).astype(np.float32), SR)
     # sidechain-style ducking: music drops ~10 dB while the narrator talks
     talk = np.zeros(n)
     for s in tl["scenes"]:
@@ -268,6 +271,10 @@ def run(story, work, assets="assets"):
             for c in cues:
                 place(c[0], s["start"] + c[1], c[2] if len(c) > 2 else 1.0, c[3] if len(c) > 3 else None)   # optional 4th: pan -1..1
         # "silence": [[offset, dur], ...] = gravity cuts out: music drops to nothing, whoomp on return
+        k_sc = tl["scenes"].index(s)
+        has_cut_sfx = isinstance(cues, str) or (isinstance(cues, list) and any(abs(c[1]) < .25 for c in cues))
+        if story.get("cut_sfx") and k_sc > 0 and not has_cut_sfx and not sc.get("no_cut_sfx"):   # opt-in only: earshot found cuts already 100% in sync and 88% carry a hit (refs 8-49%)
+            place("whoosh", s["start"] - 0.12, 0.22, (-.25, .25)[k_sc % 2])
         if _sound_v2(story) and sc.get("reveal"):   # "reveal": true -> a sub drop lands on the cut
             import soundstage as _SS
             hit = _SS.sub_hit(SR, 1.0) * 0.5; i = int(s["start"] * SR); m = min(len(hit), n - i)

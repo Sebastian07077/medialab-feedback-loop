@@ -405,6 +405,12 @@ def _vote_tail(mp4, vote, work, hold=None):
         import musicbed, soundfile as _sf, numpy as _np, pyloudnorm as _pl
         sw = work / "endcard_sting.wav"; st = musicbed.endcard_sting(hold, 48000, mood=vote.get("mood", "tense"))
         st = st * 10 ** ((-17.0 - _pl.Meter(48000).integrated_loudness(st)) / 20)   # about 3 LU under a -14 LUFS body
+        bt = work / "bed_tail.wav"
+        if bt.exists():   # the music carries on under the card, 6 dB down, fading over the hold (no hard stop at the cut)
+            b, _ = _sf.read(bt); b = b[: len(st)]; b = _np.pad(b, (0, len(st) - len(b)))
+            ref = _pl.Meter(48000).integrated_loudness(st)
+            b = b * 10 ** ((ref - 6 - _pl.Meter(48000).integrated_loudness(b)) / 20) if len(b) > 48000 * .5 else b
+            st = st + (b * _np.linspace(1, 0, len(b)) ** 1.5)[:, None]
         _sf.write(sw, st.astype(_np.float32), 48000); a_in = ["-i", str(sw)]
     else:
         a_in = ["-f", "lavfi", "-t", f"{hold}", "-i",
