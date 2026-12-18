@@ -39,7 +39,7 @@ sizes are measured in **head heights** and wider sizes in **body heights**:
 
 | Size | Frame height | Anchor |
 |---|---|---|
-| ECU / CU / MCU / MS | 1.3 / 1.9 / 2.6 / 3.4 heads | eyes on the upper third line |
+| ECU / CU / MCU / MS | 1.3 / 2.3 / 3.0 / 3.4 heads | eyes on the upper third line |
 | MFS | 1.2 × body | eyes on the upper third |
 | FS / WS / EWS / VISTA | 1.45 / 2.6 / 7 / 16 × body | top of head under 10 / 20 / 38 / 42% headroom |
 
@@ -91,9 +91,9 @@ Each move returns a shot: a function `t → {pos, look, fov, focus, aperture}` w
 | Scene | FOV-change frames | Max jerk (m/s³) | Max turn (°/s) | Head-crop frames |
 |---|---|---|---|---|
 | ferry (dialogue + 85 mm CU) | 150 → 0 | 28 → 9 | 15.2 → 0 | 0 → 0 |
-| chase (action) | 0 → 0 | 28 → 16 | 3.1 → 0.9 | 0 → 1 |
-| interact (process) | 0 → 0 | 30 → 6 | 24.3 → 0 | 0 → 2 (he walks into a locked frame) |
-| aerial (reveal) | 152 → 0 | 43 → 6 | 16.5 → 9.6 | 0 → 0 |
+| chase (action) | 0 → 0 | 28 → 16 | 3.1 → 0.9 | 0 → 0 |
+| interact (process) | 0 → 0 | 30 → 6 | 24.3 → 0 | 0 → 0 |
+| aerial (reveal) | 152 → 0 | 43 → 6 | 16.5 → 7.6 | 0 → 0 |
 | night (suspense + CU) | 0 → 0 | 51 → 4 | 0.7 → 0 | 0 → 0 |
 
 All 12 CINE shots solved without moving the lens for scenery, and no other character blocks a subject.

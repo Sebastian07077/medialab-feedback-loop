@@ -56,7 +56,7 @@ const CINE = (() => {
   // sizes anchor the top of the head under a fixed headroom.
   // close sizes are measured in HEADS, not body heights: block characters have heads a third of their height, so a
   // human-calibrated close-up would be all face. hk = frame height in head heights.
-  const SIZES = {ECU: {hk: 1.3, anchor: 'eye'}, CU: {hk: 1.9, anchor: 'eye'}, MCU: {hk: 2.6, anchor: 'eye'}, MS: {hk: 3.4, anchor: 'eye'},
+  const SIZES = {ECU: {hk: 1.3, anchor: 'eye'}, CU: {hk: 2.3, anchor: 'eye'}, MCU: {hk: 3.0, anchor: 'eye'}, MS: {hk: 3.4, anchor: 'eye'},
                  MFS: {k: 1.2, anchor: 'eye'}, FS: {k: 1.45, anchor: 'top', headroom: .1}, WS: {k: 2.6, anchor: 'top', headroom: .2},
                  EWS: {k: 7, anchor: 'top', headroom: .38}, VISTA: {k: 16, anchor: 'top', headroom: .42}};
   const THIRD = 1 / 3;   // NDC half-frame units: the upper third line sits at y = +1/3 of the half height
@@ -86,7 +86,7 @@ const CINE = (() => {
     if (S.anchor === 'eye') ny = THIRD; else { const topY = E.y - main.eye + main.top; ny = 1 - 2 * S.headroom; E.y = topY; }
     ny += o.aimY || 0;
     const nx = o.x ?? 0;
-    const anchor = subs.length > 1 && S.anchor === 'eye' ? C.clone().setY(E.y) : E;
+    const anchor = subs.length > 1 ? C.clone().setY(E.y) : E;   // two-shots centre on the pair (eye line or head-top line), not on the first subject
     const look = anchor.clone().addScaledVector(up, -ny * halfH).addScaledVector(right, -nx * halfW);
     return {pos, look, fov: L.fov, focus: pos.distanceTo(E0), aperture: L.aperture, lens: L.mm, D};
   }

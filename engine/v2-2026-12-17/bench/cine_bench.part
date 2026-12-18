@@ -25,15 +25,15 @@ function cineBuild(sc) {
     // C  the lantern and the flinch (action beat): 35 mm two-shot, perpendicular to the axis, locked off
     S.push([6.6, 8.15, C.static({subjects: [kip, ans], lens: 35, size: 'MFS', yaw: yawOf(pr), elev: 9, lockT: 7.4}), 'C']);
     // D  Ansel's line (emotion): 85 mm close-up from Kip's side of the line, very slow push
-    const yD = yawOf(d.clone().multiplyScalar(.8).add(pr.clone().multiplyScalar(.6)));   /* mostly from the side: Kip stands between them on the axis */
-    S.push([8.15, 10.1, C.push({subjects: [ans], lens: 85, size: 'CU', yaw: yD, elev: 0, x: .2}, 8.15, 10.1, 1.08, .94), 'D']);
+    const yD = yawOf(d.clone().multiplyScalar(.6).add(pr.clone().multiplyScalar(.8)));   /* mostly from the side: Kip stands between them on the axis */
+    S.push([8.15, 10.1, C.push({subjects: [ans], lens: 85, size: 'CU', yaw: yD, elev: 2, x: .12}, 8.15, 10.1, 1.08, .94), 'D']);
   } else if (sc === 'chase') {
     const ju = C.subj(P('juno'), t => junoAt(t), {win: .8}), fr = C.subj(WORLD.fresh[0], t => freshAt(t), {win: .8});
     const run = V(0, 0, -1);
     // A  she runs at us (action): 24 mm full shot, camera retreating ahead of her, a little handheld
     S.push([0, 4, C.handheld(C.track({subjects: [ju], lens: 24, size: 'FS', yaw: yawOf(run.clone().add(V(.35, 0, 0))), elev: 3}), .5), 'A']);
     // B  side tracking (action): 35 mm, ahead-side three-quarter so the infected stays in frame behind her, lead room ahead
-    S.push([4, 8.1, C.handheld(C.track({subjects: [ju], lens: 35, size: 'MFS', yaw: yawOf(V(1, 0, -.75)), elev: 2, x: .08}), .45), 'B']);
+    S.push([4, 8.1, C.handheld(C.track({subjects: [ju], lens: 35, size: 'FS', yaw: yawOf(V(1, 0, -.75)), elev: 4, x: -.25}   /* she runs screen-right: sit her on the left third, lead room ahead */), .45), 'B']);
   } else if (sc === 'interact') {
     const kip = C.subj(P('kip'), iaAt);
     const o1 = iaAt(IA.walk[1]), box = deckPt(IA.box[0], IA.box[1]), toBox = box.clone().sub(o1).setY(0).normalize(), side = V(toBox.z, 0, -toBox.x);
@@ -46,7 +46,7 @@ function cineBuild(sc) {
     const away = iaAt(7.4).sub(o1).setY(0).normalize(), sideC = V(-away.z, 0, away.x);
     S.push([4.6, 8.1, C.track({subjects: [kip], lens: 35, size: 'FS', yaw: yawOf(sideC.clone().add(away.clone().multiplyScalar(.45))), elev: 4, x: -.15}), 'C']);
   } else if (sc === 'aerial') {
-    const kp = deckPt(-.25, 11.75), ap = deckPt(.95, 10.55), kip = C.subj(P('kip'), () => kp.clone()), ans = C.subj(P('ansel'), () => ap.clone());
+    const kp = P('kip').position.clone(), ap = P('ansel').position.clone(),   /* where the scene actually put them (CINE builds after the first pose) */ kip = C.subj(P('kip'), () => kp.clone()), ans = C.subj(P('ansel'), () => ap.clone());
     const axis = ap.clone().sub(kp).setY(0).normalize(), pr = V(axis.z, 0, -axis.x), y0 = yawOf(pr.clone().negate());
     // the reveal: one 24 mm lens for the whole move; starts on the two of them, rises and pulls back to the ship and the sea
     S.push([0, 8.1, C.crane({subjects: [kip, ans], lens: 24}, .4, 7.8, 'WS', 'VISTA', 8, 38, y0, y0 - .45), 'A']);
@@ -55,7 +55,7 @@ function cineBuild(sc) {
     // A  he walks toward us under the buzzing lamp (suspense): 50 mm, slightly low, the camera eases back slower than he walks
     S.push([0, 4.6, C.push({subjects: [an], lens: 50, size: 'MFS', yaw: Math.PI + .25, elev: -6}, 0, 4.6, 1.2, 1.0), 'A']);
     // B  the lamp dies and he looks up (emotion): 85 mm close-up, low, very slow push
-    S.push([4.6, 8.1, C.push({subjects: [an], lens: 85, size: 'CU', yaw: Math.PI - .3, elev: -10, aimY: -.05}, 4.6, 8.1, 1.06, .95), 'B']);
+    S.push([4.6, 8.1, C.push({subjects: [an], lens: 85, size: 'CU', yaw: Math.PI - .3, elev: -8}, 4.6, 8.1, 1.06, .96), 'B']);
   }
   // QC at build time: one distance correction per shot so the lens is never behind scenery
   return S.map(([t0, t1, sh, label]) => [t0, CINE.solve(sh, t0, Math.min(t1, BENCH.dur || 10), WORLD.scene), label, t1]);
