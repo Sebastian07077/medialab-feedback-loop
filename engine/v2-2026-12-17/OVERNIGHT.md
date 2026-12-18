@@ -7,7 +7,7 @@ alone 5:30-6:15 AM for the daily run; one batch/render at a time (two in paralle
 - [x] Sound v2: hit/whoosh on every cut. Tested and NOT adopted: earshot with picture shows cuts already 100% in sync with sound and 88% carrying a salient hit (refs 8-49%). Adding more would overmark. Left as opt-in story.cut_sfx.
 - [x] Sound v2: music carries on under the end card (audio.run writes bed_tail.wav; edit_ai mixes it 6 dB under the sting, fading). Behind SOUND_V2. earshot: ending stays in range, closing level -2.5 -> -2.0 LU, no hard music stop at the cut.
 - [x] Motion: foot sliding. Built window.footSlide/footDebug (pose-only, no render). Planted foot targets stay locked (0 cm drift while weight is on them, night Ansel checked frame by frame). The 'slides' the sole-box meter flagged are heel peel at toe-off (heel lifts and rotates back while the toe target stays put): natural, no fix needed.
-- [ ] Motion: secondary motion (coat/hair/lantern settle after stops) check on bench scenes
+- [x] Motion: secondary motion / snaps after stops. Built window.armTrace (pose-only, 60 fps). Night and interact stops are smooth (peak accel 28-40 rad/s2). Chase stumble had a real snap: the flail spring (settle .16) added 30 rad/s on top of the run swing in 3 frames. Fix: onset .1, settle .28, arm .9->.7 plus .35 elbow bend. Peak arm accel 1584 -> 396 rad/s2 (the run swing alone is ~250). Stills 5.1/5.2/5.3 checked: stumble still reads.
 - [ ] Texture: edge wear on block sets (fx uEdge already exists): compare stills, tune or extend
 - [ ] Depth: depth-aware mist (mist that thins near the camera and around characters' legs)
 - [ ] Audio: harder audiolab round 3 (30 new HARD seeds) to make sure nothing regressed

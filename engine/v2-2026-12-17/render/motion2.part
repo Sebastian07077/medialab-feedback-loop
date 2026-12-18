@@ -468,5 +468,5 @@ const M2 = (() => {
   function begin(ch) { const u = ch.userData; rest(ch); u.arms.forEach(a => a.position.y = u.chest ? .55 : 1.5); u._saccBlink = 0; u._lift = [0, 0]; u._footYaw = null;
     if (u.rest) u.eyes.forEach((e, i) => e.position.x = u.rest.eyeX[i]); u.mouth.scale.set(1, 1, 1); u.mouth.position.set(0, .2, u.mouth.position.z); u.mouth.rotation.z = 0;
     if (u.knees) u.knees.forEach(kn => { const sh = kn.children[kn.children.length - 1]; if (sh && sh !== kn.children[0]) sh.rotation.set(0, 0, 0); if (sh.userData.p0) sh.position.copy(sh.userData.p0); }); }
-  return {legIK, flatFeet, stepFeet, plantFeet, turn, footfalls, phaseAt, speedAt, begin, spring, ring, trap, easeWalk: u => trap(u, .28), keys, lowpass, wrap, locomote, ground, blobs, hideBlobs, gaze, face, blinkAt, posture, breathe, idle2, gesture, react, reach, cam, frame, frameCheck, standH, bestAngle, SHOTS, KIND, POST};
+  return {onset, legIK, flatFeet, stepFeet, plantFeet, turn, footfalls, phaseAt, speedAt, begin, spring, ring, trap, easeWalk: u => trap(u, .28), keys, lowpass, wrap, locomote, ground, blobs, hideBlobs, gaze, face, blinkAt, posture, breathe, idle2, gesture, react, reach, cam, frame, frameCheck, standH, bestAngle, SHOTS, KIND, POST};
 })();

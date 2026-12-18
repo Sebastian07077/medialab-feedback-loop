@@ -118,3 +118,6 @@ Measured skate, median m/s of grounded feet (v1 baseline → v2 now):
 - Cut whooshes: tested, not adopted. earshot with picture on unauthorized_p2: sound onsets already on 100% of visual events, 88% carry a salient hit (refs 8-49%). Left as opt-in story.cut_sfx.
 - Bed tail under the end card (SOUND_V2): audio.run writes bed_tail.wav (next 4 s of the same music); edit_ai mixes it -6 LU under the sting with a fading curve.
 - Foot slide: bench.part window.footSlide(id, t0, t1) and footDebug(id, ts). Night Ansel walk start: IK targets static while planted (0.00 drift); sole box moved 2-5 cm/frame only during heel peel (target lifting). No sliding to fix. Note for the meter: measure at the toe, not the sole-box centre.
+
+## 00:25 ET Dec 18 — chase stumble snap
+armTrace at 60 fps showed Juno's arms moving 30 rad/s for 3 frames at the stumble (5.13-5.18 s), on top of a ~14 rad/s run swing. Cause: stumble spring settle .16 with no onset. Now onset .1, settle .28, arms .7 + elbow .35. Peak accel 1584 -> 396 rad/s2, peak speed 30 -> 21.5. Backup scenes.part.pre_stumble2_2026-12-18.

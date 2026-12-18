@@ -212,3 +212,5 @@ window.footSlide = (id, t0 = 0, t1 = 10, fps = 30) => {   // debug: how far each
 window.footDebug = (id, ts) => ts.map(t => { if (BENCH.scene === 'ferry') benchPose(t); else SCENES[BENCH.scene].pose(t); const ch = P(id), u = ch.userData; ch.updateMatrixWorld(true);
   const sole = u.legs.map(leg => { let m = null, sy = 1e9; leg.traverse(x => { if (x.isMesh) { const b = new THREE.Box3().setFromObject(x); if (b.min.y < sy) { sy = b.min.y; m = b; } } }); return m.getCenter(new THREE.Vector3()); });
   const f = v => v ? v.toArray().map(x => x.toFixed(3)).join(',') : '-'; return `${t} tgt0 ${f(u._ft && u._ft[0])} sole0 ${f(sole[0])} tgt1 ${f(u._ft && u._ft[1])} sole1 ${f(sole[1])} root ${f(ch.position)}`; }).join('\n');
+window.armTrace = (id, t0, t1, fps = 30) => { const out = []; for (let f = Math.round(t0 * fps); f <= Math.round(t1 * fps); f++) { const t = f / fps;
+  if (BENCH.scene === 'ferry') benchPose(t); else SCENES[BENCH.scene].pose(t); const u = P(id).userData; out.push([+t.toFixed(3), ...u.arms.map(a => +a.rotation.x.toFixed(3)), +(u.chest ? u.chest.rotation.x : 0).toFixed(3), +u.head.rotation.x.toFixed(3)]); } return JSON.stringify(out); };
