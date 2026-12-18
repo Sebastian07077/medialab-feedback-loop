@@ -197,3 +197,18 @@ window.probeObj = (x, y) => { const rc = new THREE.Raycaster(); rc.setFromCamera
   for (let p = o; p; p = p.parent) ch.push((p.name || p.type) + (p === P('kip') ? '[KIP]' : p === P('ansel') ? '[ANSEL]' : '')); const z = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()); return ch.join(' < ') + ' size ' + z.toArray().map(v => v.toFixed(2)) + ' ' + o.geometry.type + ' d' + I[0].distance.toFixed(2); };
 window.probeRays = (pts = [[-.3, -.2], [-.15, -.2], [0, -.2], [.15, -.2], [.3, -.2], [0, .3]]) => { const rc = new THREE.Raycaster(); return pts.map(([x, y]) => { rc.setFromCamera(new THREE.Vector2(x, y), BCAM);   // debug: what is under these screen points
   const I = rc.intersectObjects(WORLD.scene.children, true).slice(0, 2); return `${x},${y}: ` + I.map(i => `${i.object.type}/${i.object.name || '?'}/${i.object.parent && i.object.parent.name || '?'}/d${i.distance.toFixed(2)}/noOcc${!!i.object.userData.noOcclude}/tr${!!(i.object.material && i.object.material.transparent)}`).join(' | '); }).join('\n'); };
+window.footSlide = (id, t0 = 0, t1 = 10, fps = 30) => {   // debug: how far each planted foot slides (cm), from posing only (no render)
+  const ch = P(id), u = ch.userData, out = [];
+  const poseAt = t => { if (BENCH.scene === 'ferry') benchPose(t); else SCENES[BENCH.scene].pose(t); ch.updateMatrixWorld(true); };
+  let prev = [null, null], slide = [0, 0], worst = [0, 0], frames = [0, 0], gY = null;
+  for (let f = Math.round(t0 * fps); f <= t1 * fps; f++) { const t = f / fps; poseAt(t);
+    u.legs.forEach((leg, i) => { const b = new THREE.Box3().setFromObject(leg); if (gY === null || b.min.y < gY) gY = Math.min(gY ?? 1e9, b.min.y); });
+    u.legs.forEach((leg, i) => { let sole = null, sy = 1e9; leg.traverse(x => { if (x.isMesh) { const bb = new THREE.Box3().setFromObject(x); if (bb.min.y < sy) { sy = bb.min.y; sole = bb; } } });
+      const b = new THREE.Box3().setFromObject(leg), c = sole.getCenter(new THREE.Vector3()), planted = b.min.y < gY + .025;
+      if (planted && prev[i]) { const d = Math.hypot(c.x - prev[i].x, c.z - prev[i].z) * 100; if (d < 8) { slide[i] += d; worst[i] = Math.max(worst[i], d); frames[i]++; if (d > 1) out.push([+t.toFixed(2), i, +d.toFixed(1), +(b.min.y - gY).toFixed(3)]); } }
+      prev[i] = planted ? c : null; }); }
+  return JSON.stringify({id, slide_cm: slide.map(v => +v.toFixed(1)), worst_cm_per_frame: worst.map(v => +v.toFixed(2)), planted_frames: frames, events: out.slice(0, 40)});
+};
+window.footDebug = (id, ts) => ts.map(t => { if (BENCH.scene === 'ferry') benchPose(t); else SCENES[BENCH.scene].pose(t); const ch = P(id), u = ch.userData; ch.updateMatrixWorld(true);
+  const sole = u.legs.map(leg => { let m = null, sy = 1e9; leg.traverse(x => { if (x.isMesh) { const b = new THREE.Box3().setFromObject(x); if (b.min.y < sy) { sy = b.min.y; m = b; } } }); return m.getCenter(new THREE.Vector3()); });
+  const f = v => v ? v.toArray().map(x => x.toFixed(3)).join(',') : '-'; return `${t} tgt0 ${f(u._ft && u._ft[0])} sole0 ${f(sole[0])} tgt1 ${f(u._ft && u._ft[1])} sole1 ${f(sole[1])} root ${f(ch.position)}`; }).join('\n');

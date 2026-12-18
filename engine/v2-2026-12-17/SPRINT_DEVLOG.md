@@ -117,3 +117,4 @@ Measured skate, median m/s of grounded feet (v1 baseline → v2 now):
 ## 11:00 PM ET Dec 17: overnight (Sebastian: "keep working on your engine overnight"). List: craft/engine/OVERNIGHT.md
 - Cut whooshes: tested, not adopted. earshot with picture on unauthorized_p2: sound onsets already on 100% of visual events, 88% carry a salient hit (refs 8-49%). Left as opt-in story.cut_sfx.
 - Bed tail under the end card (SOUND_V2): audio.run writes bed_tail.wav (next 4 s of the same music); edit_ai mixes it -6 LU under the sting with a fading curve.
+- Foot slide: bench.part window.footSlide(id, t0, t1) and footDebug(id, ts). Night Ansel walk start: IK targets static while planted (0.00 drift); sole box moved 2-5 cm/frame only during heel peel (target lifting). No sliding to fix. Note for the meter: measure at the toe, not the sole-box centre.
