@@ -125,8 +125,11 @@ armTrace at 60 fps showed Juno's arms moving 30 rad/s for 3 frames at the stumbl
 ## 00:40 ET Dec 18 — interact crouch shot
 Before: half the frame was the back of Kip's head (camera above a forward-pitched head). New camTrace(ts) debug hook (pose-only positions). Crouch params now [.3,.3,1.3,1.9,.4,-.1] (was [.17,.4,1,1.55,.75,.25]); shot B camera low 3/4 + refit size full. PLAN.ib / PLAN.crouch / PLAN.edge are test overrides only.
 
-## 01:00 ET — chase B lamp wipe
+## 00:43 ET — chase B lamp wipe
 probeObj found base.part lamp (x 3.4, z 14) between lens and Juno. chaseB added to SHOT_MID/SHOT_SPAN; plan yaw .4 p .12 f1.5. Backup bench.part.pre_chaseB_2026-12-18.
 
-## 01:30 ET — audit night/interact/aerial
+## 00:47 ET — audit night/interact/aerial
 Aerial start rad 4.2 -> 6.2 (PLAN.aer override for tests). Backup scenes.part.pre_aerial_2026-12-18.
+
+## 01:05 ET — fx 2.6 edge wear
+Curved meshes skip bevel wear (fixes pole striping). Box-edge wear built behind cfg.boxEdge (default 0) after A/B on interact 0.5/3.0: ~1% pixels change, reads as faint lighter cloth edges. Kept off. Backup fx.part.pre_curve_2026-12-18.

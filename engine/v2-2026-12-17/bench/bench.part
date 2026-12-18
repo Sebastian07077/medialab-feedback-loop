@@ -180,7 +180,7 @@ window.renderAt = (t, q = .9) => {
   if (BENCH.storm) { const L = WEATHER.lightning(t, BENCH.storm.flashes || [2.2, 7.3]); BENCH.flash.intensity = 9 * L; BENCH.rain.update(t, BCAM, 1); BENCH.flashK = L; }
   if (PLAN.keyOnly) { WORLD.scene.traverse(o => { if (o.isLight && !o.userData.fxKey) o.visible = false; }); WORLD.scene.environmentIntensity = 0; }
   if (BENCH.look >= 2) { const m = BENCH.scene === 'ferry' ? new THREE.Vector3().addVectors(P('kip').position, P('ansel').position).multiplyScalar(.5) : SCENES[BENCH.scene].focus(t);
-    FX.render(WORLD.scene, BCAM, {time: t, edge: PLAN.edge ?? 1, rust: .8, detail: 1, groundY: m.y, wet: BENCH.storm ? .9 : 0, wave: BENCH.storm ? 1.8 : 1, skinKnee: PLAN.skinKnee ?? .9, followShadow: m, shadowSize: BENCH.scene === 'aerial' ? 18 : 7}); }
+    FX.render(WORLD.scene, BCAM, {time: t, edge: PLAN.edge ?? 1, boxEdge: PLAN.boxEdge ?? 0, rust: .8, detail: 1, groundY: m.y, wet: BENCH.storm ? .9 : 0, wave: BENCH.storm ? 1.8 : 1, skinKnee: PLAN.skinKnee ?? .9, followShadow: m, shadowSize: BENCH.scene === 'aerial' ? 18 : 7}); }
   else FX.render(WORLD.scene, BCAM, {time: t});
   g.clearRect(0, 0, W, H); g.filter = 'saturate(0.72) contrast(1.16) brightness(0.97)'; g.drawImage(gl.domElement, 0, 0); g.filter = 'none';
   g.save(); g.globalCompositeOperation = 'soft-light'; g.fillStyle = 'rgba(20,60,80,0.45)'; g.fillRect(0, 0, W, H); g.restore();
