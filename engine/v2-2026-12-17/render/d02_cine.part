@@ -1,0 +1,147 @@
+// =====================================================================
+// GULL POINT — Day 2 re-shot with CINE 1.0 cameras (2026-12-18).
+// Appended after d02.part by build_cine.sh. The characters, sets, timing and overlays are the Day 2 shot functions,
+// unchanged; only the cameras are replaced. Each dialogue line / narration beat gets one camera set-up chosen by
+// what the beat is for (dialogue, emotion, action, reveal), with one lens per set-up, moves eased with minimum jerk,
+// static shots for conversation, and no operator shake except on the action beats.
+// The camera for a set-up is solved on the pose at the set-up's lock time (the shot function is pure in t), so a
+// locked-off shot stays locked even while the actors idle.
+// =====================================================================
+const CINE_D02 = (() => {
+  const C = CINE, _b = new THREE.Box3(), _bb = new THREE.Box3();
+  // a subject measured from its live pose: feet = root position, eye/top/head from the visible head meshes
+  function live(id) {
+    const ch = typeof id === 'string' ? P(id) : id; ch.updateMatrixWorld(true); _b.makeEmpty();
+    ch.userData.head.traverse(m => { if (m.isMesh && m.visible) { m.geometry.computeBoundingBox(); _bb.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld); _b.union(_bb); } });
+    const feet = ch.position.clone(), h = _b.max.y - _b.min.y;
+    return {ch, at: () => feet.clone(), eye: _b.min.y + .55 * h - feet.y, top: _b.max.y - feet.y, head: h, win: 0, yaw: ch.rotation.y};
+  }
+  // reset what pose() resets before a shot runs, so posing the lock time leaves nothing behind
+  function clearPose(t) {
+    Object.values(WORLD.cast).forEach(c => { c.visible = false; c.rotation.z = 0; }); [...WORLD.fresh, ...WORLD.drift].forEach(c => { c.visible = false; c.rotation.x = 0; });
+    WORLD.amb.intensity = 0; WORLD.cardWho = null; WORLD.dash = 0; WORLD.overlay = null; WORLD.hideVote = false; if (WORLD.reset) WORLD.reset(t);
+  }
+  const front = (s, off = 0) => s.yaw + off;          // camera heading from the subject: its facing direction + offset (rad)
+  const yawTo = (s, p) => Math.atan2(p.x - s.at().x, p.z - s.at().z);
+  const segAtT = (sc, t) => { let k = 0; sc.segs.forEach((x, i) => { if (t >= x.s - .12) k = i; }); return k; };
+  const solids = () => C.solids(WORLD.scene).filter(m => m.visible);
+  const rc = new THREE.Raycaster();
+  // keep the lens in front of scenery: one scale per set-up (no per-frame breathing)
+  function clear(f, subjects) {
+    const E = C.eyeAt(subjects[0], 0), d = f.pos.clone().sub(E), L = d.length(); rc.set(E, d.normalize()); rc.far = L;
+    const hit = rc.intersectObjects(solids(), false)[0]; return hit ? Math.max(.35, (hit.distance - .3) / L) : 1;
+  }
+  // one set-up: spec -> frame at time t.  spec: {subs, lens, size, yaw(fn of subjects), elev, x, move, a, b, hh, ots}
+  // everything that can block a subject: scenery solids plus every other visible character
+  function blockers(subs, fg) {
+    const skip = new Set(subs.map(s => s.ch)); if (fg) skip.add(fg.ch); const out = [...solids()];
+    [...Object.values(WORLD.cast), ...WORLD.fresh, ...WORLD.drift].forEach(c => { if (c.visible && !skip.has(c)) c.traverse(m => { if (m.isMesh && m.visible) out.push(m); }); });
+    return out;
+  }
+  // is the subject's face (eye and chin) visible from this camera, with the lens outside every body?
+  function clearShot(f, subs, B) {
+    const _bx = new THREE.Box3();
+    for (const c of [...Object.values(WORLD.cast), ...WORLD.fresh, ...WORLD.drift]) { if (!c.visible) continue; _bx.setFromObject(c).expandByScalar(.25); if (_bx.containsPoint(f.pos)) return false; }
+    for (const s of subs) { const E = C.eyeAt(s, 0); for (const [dx, dy] of [[0, 0], [0, -.45 * s.head], [.4 * s.head, -.2 * s.head], [-.4 * s.head, -.2 * s.head]]) { const P0 = E.clone().add(V(Math.cos(f._yaw || 0) * dx, dy, -Math.sin(f._yaw || 0) * dx)), d = f.pos.clone().sub(P0), L = d.length(); rc.set(P0, d.normalize()); rc.far = L; if (rc.intersectObjects(B, false).length) return false; } }
+    return true;
+  }
+  function setup(spec, subs, t0, t1) {
+    const o = {subjects: subs, lens: spec.lens, size: spec.size, elev: spec.elev || 0, x: spec.x, aimY: spec.aimY, yaw: spec.yaw ? spec.yaw(subs) : front(subs[0])};
+    if (!spec.ots) {   // nearest clear angle to the one the grammar asked for (±20°, ±40°, ±60°, ±80°), then a slightly higher camera
+      const B = blockers(subs), y0 = o.yaw, e0 = o.elev; let found = false;
+      for (const de of [0, 8, 16]) { for (const dy of [0, .35, -.35, .7, -.7, 1.05, -1.05, 1.4, -1.4]) { o.yaw = y0 + dy; o.elev = e0 + de;
+          const f = spec.move === 'push' ? C.compose({...o, t: t0, dScale: spec.a ?? 1.08}) : C.compose({...o, t: t0}); f._yaw = o.yaw; if (clearShot(f, subs, B)) { found = true; break; } }
+        if (found) break; }
+      if (!found) { o.yaw = y0; o.elev = e0; }
+      spec._chosen = {dyaw: +(o.yaw - y0).toFixed(2), delev: o.elev - e0, found};
+    }
+    let sh;
+    if (spec.ots) sh = C.ots({...o, fg: spec.fg, side: spec.side, angle: spec.angle ?? .5, behind: spec.behind});
+    else if (spec.move === 'push') sh = C.push(o, t0, t1, spec.a ?? 1.08, spec.b ?? .95);
+    else sh = C.static(o);
+    const k = clear(spec.move === 'push' ? sh(t0) : sh(t0), subs);
+    return t => { const f = sh(t); if (k < 1) { const E = C.eyeAt(subs[0], 0); f.pos = E.clone().add(f.pos.clone().sub(E).multiplyScalar(k)); f.look = E.clone().add(f.look.clone().sub(E).multiplyScalar(k)); } return f; };
+  }
+  const PLANS = {
+    // 1. the grab on the ramp: action beats get a short lens and a little hand; Wren's order is a clean medium
+    ramp_grab: [
+      {subs: ['osei'], lens: 35, size: 'MFS', yaw: s => front(s[0], .55), elev: -8, move: 'push', a: 1.12, b: .96, hh: .45},
+      {subs: ['ansel'], lens: 24, size: 'FS', yaw: s => front(s[0], -.4), elev: -5, move: 'track', hh: .3},
+      {subs: ['osei'], lens: 35, size: 'FS', yaw: s => front(s[0], 1.35), elev: 3, hh: .45, lock: .15},
+      {subs: ['wren'], lens: 50, size: 'MS', yaw: s => front(s[0], .35), elev: -5},
+    ],
+    // 2. the ramp rises: a locked wide with the ramp swallowing the town behind them, then clean singles, then the injury close-up
+    ramp_up: [
+      {subs: ['osei', 'juno', 'kip'], lens: 24, size: 'FS', yaw: s => yawTo(s[0], deckPt(2.2, 9.8)), elev: -4, aimY: -.7, lock: .6},
+      {subs: ['juno'], lens: 50, size: 'MCU', yaw: s => front(s[0], .3), elev: -2},
+      {subs: ['kip'], lens: 50, size: 'MS', yaw: s => front(s[0], -.3), elev: -2},
+      {subs: ['osei'], lens: 85, size: 'CU', yaw: s => front(s[0], .25), elev: 6, move: 'push', a: 1.1, b: .95},
+    ],
+    // 3. Ansel meets the crew: over-the-shoulder coverage that respects the line, a medium on Osei, Ansel's last line in close-up
+    meet_ansel: [
+      {subs: ['kip'], fg: 'ansel', ots: true, lens: 50, size: 'MS', side: 1},
+      {subs: ['ansel'], fg: 'kip', ots: true, lens: 50, size: 'MS', side: -1},
+      {subs: ['kip'], fg: 'ansel', ots: true, lens: 50, size: 'MS', side: 1},
+      {subs: ['ansel'], fg: 'kip', ots: true, lens: 50, size: 'MS', side: -1},
+      {subs: ['osei'], lens: 50, size: 'WS', yaw: s => front(s[0], -.5), elev: 7},   // he is sitting: a full shot reads as a medium
+      {subs: ['ansel'], lens: 85, size: 'CU', yaw: s => front(s[0], .3), elev: 0, move: 'push', a: 1.08, b: .95},
+    ],
+    // 4. the tour: a crane reveal from the crew to the whole ship, then the plots fly-over (kept), then Wren
+    tour: [
+      {crane: true, subs: ['kip', 'juno'], lens: 24},
+      {orig: true},
+      {subs: ['wren'], lens: 50, size: 'MS', yaw: s => front(s[0], .3), elev: -3, aimY: -.55},   // low in frame: the dashboard sits over the top half
+    ],
+    // 5. the radio: Wren and Juno at the set, Juno's single, the long lens from the dark street, Wren's broadcast in close-up
+    radio: [
+      {subs: ['wren', 'juno'], lens: 35, size: 'MFS', yaw: s => front(s[0], .5), elev: 2},
+      {subs: ['juno'], lens: 50, size: 'MCU', yaw: s => front(s[0], -.25), elev: -2},
+      {orig: true, lens: 85},
+      {subs: ['wren'], lens: 85, size: 'CU', yaw: s => front(s[0], .3), elev: 0, move: 'push', a: 1.1, b: .95},
+    ],
+    // 6. the vote over a very slow push on Wren; the stinger (window wipe) keeps its own camera
+    vote2: [
+      {subs: ['wren'], lens: 50, size: 'MS', yaw: s => front(s[0], .3), elev: -3, move: 'push', a: 1.1, b: .97, span: 'scene'},
+      {same: 0},
+    ],
+  };
+  const cache = {};   // set-ups by shot/segment (pure: rebuilt identically from the lock-time pose on any frame)
+  function wrap(name, orig) {
+    return cam => { const fn = orig(cam);
+      return (t, u, sc, st) => {
+        const plan = PLANS[name]; let k = segAtT(sc, t); let spec = plan[Math.min(k, plan.length - 1)];
+        if (spec.same != null) { k = spec.same; spec = plan[k]; }
+        const seg = sc.segs[k], t0 = spec.span === 'scene' ? sc.start : seg.s - .12, nx = sc.segs[k + 1], t1 = spec.span === 'scene' ? sc.end : (nx ? nx.s - .12 : sc.end);
+        if (name === 'vote2') { const last = sc.segs[sc.segs.length - 1]; if (t - (last.e + 1.0) >= 0) { fn(t, u, sc, st); FX_SHOT.vote2 = {focus: 2.3}; return; } }
+        if (spec.orig) { fn(t, u, sc, st); if (spec.lens) { const L = C.lens(spec.lens); cam.fov = L.fov; cam.updateProjectionMatrix(); } FX_SHOT[name] = {}; return; }
+        const key = `${name}:${sc.start}:${k}`;
+        if (!cache[key]) {
+          const lockT = spec.lock != null ? t0 + spec.lock * (t1 - t0) : t0 + .45 * (t1 - t0);
+          clearPose(lockT); fn(lockT, u, sc, st);
+          const subs = spec.subs.map(live), fg = spec.fg ? live(spec.fg) : null;
+          let sh;
+          if (spec.crane) { const c = subs.reduce((a, s) => a.add(s.at()), V(0, 0, 0)).multiplyScalar(1 / subs.length), y0 = yawTo({at: () => c}, deckPt(5, 6)) ;
+            sh = C.crane({subjects: subs, lens: spec.lens}, t0 + .2, t1 - .1, 'WS', 'VISTA', 10, 38, y0, y0 + .5); }
+          else sh = setup({...spec, fg}, subs, t0, t1);
+          cache[key] = {sh, subs, spec}; if (window.CINE_DEBUG !== false) console.error('cine', key, JSON.stringify(spec._chosen || {}), subs.map(x => x.ch.name || '').join(','), JSON.stringify(sh(t).pos));
+          clearPose(t);
+        }
+        fn(t, u, sc, st);
+        const {sh, subs} = cache[key];
+        if (spec.move === 'track') { const s0 = subs[0], liveS = live(s0.ch); const f0 = sh(t); const d = liveS.at().sub(s0.at()); f0.pos.add(d); f0.look.add(d); apply(cam, f0, spec, t, name); }
+        else apply(cam, sh(t), spec, t, name);
+      };
+    };
+  }
+  function apply(cam, f, spec, t, name) {
+    let look = f.look;
+    if (spec.hh) { const a = spec.hh * Math.PI / 180, n = (s, k) => Math.sin(t * s + k) * .6 + Math.sin(t * s * 2.3 + k * 1.7) * .4, D = f.pos.distanceTo(f.look);
+      look = f.look.clone().add(V(n(1.3, 1), n(1.1, 2) * .7, n(1.2, 3)).multiplyScalar(Math.tan(a) * D)); }
+    cam.position.copy(f.pos); cam.up.set(0, 1, 0); cam.lookAt(look);
+    if (Math.abs(cam.fov - f.fov) > 1e-6) { cam.fov = f.fov; cam.updateProjectionMatrix(); }
+    FX_SHOT[name] = {focus: f.focus, aperture: Math.min(f.aperture, .0016)};
+  }
+  for (const name in PLANS) if (SHOTS[name]) { SHOTS[name] = wrap(name, SHOTS[name]); SHAKE[name] = 0; }
+  // measure everyone standing once, before any shot poses them
+  return {PLANS, cache, live};
+})();
