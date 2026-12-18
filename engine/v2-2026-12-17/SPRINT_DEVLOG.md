@@ -136,3 +136,6 @@ Curved meshes skip bevel wear (fixes pole striping). Box-edge wear built behind 
 
 ## 01:00 ET — fx 2.7 mist parting
 mistChars(scene, r) collects up to 6 characters (userData.head) into mist uniforms. Switch: cfg.mistPart (0 = off). Backup fx.part.pre_mistpart_2026-12-18.
+
+## 01:30 ET — audiolab HARD round 3
+30/30 judge pass (/tmp/al/h3). earshot: sub 20-60 Hz share is the one recurring miss; scenemix low-shelf on music tried and reverted (sub -28.8 -> -28.7).
