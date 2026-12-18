@@ -94,3 +94,8 @@ C. Next run: Motion v2 secondary motion on accessories (Juno's bun, Ansel's coat
 A. Review: no new renders (Dec 17 dailies already in craft_db; no Dec 18 renders). Nothing to score.
 B. Engine: this cycle's engine work was CINE 1.0 (camera overhaul Sebastian asked for at 8:28 AM): library, 5 bench scenes rebuilt, QC pass, 4 before/after videos in craft/engine/samples_2026-12-18_cine/. No second roadmap item this run, so the machine stayed on one render at a time.
 C. Next run: Motion v2 secondary motion (Juno's bun, Ansel's coat tail), unless Sebastian gives the go-ahead to port CINE to the Gull Point episode cameras.
+
+## 1:42 PM Dec 18 — craft run
+A. Review: new render gullpoint_d02_v2_cine.mp4 (Part 2 re-shot with CINE cameras, same audio/captions as Dec 17). review_craft: overall 100, audio 95 (heard: 29% of motion events have a sound; partly inflated by the new cuts/camera moves), 23 cuts (4.3/10 s), longest shot 5.5 s, -13.9 LUFS. Frames checked by eye every ~2 s: faces readable, no blocked lenses; two soft spots (Juno single 0:38 partly behind Wren, Kip cropped at frame edge 0:21).
+B. Engine: CINE ported to the episode engine as a separate build (render/build_cine.sh + d02_cine.part, PAGE env in render.mjs/qc.mjs); production page.html untouched. Added blocking-aware angle search (eye/chin/cheek rays vs solids and other actors). No second roadmap item: the machine ran one render at a time.
+C. Next: Sebastian's review of Part 2 v2; then Motion v2 secondary motion.
