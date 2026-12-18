@@ -5,7 +5,7 @@ set -e
 here="$(cd "$(dirname "$0")" && pwd)"; OUT="${1:-/tmp/bench/showcase}"; PAGE="${2:-bench_after.html}"; mkdir -p "$OUT"
 export NODE_MODULES=${NODE_MODULES:-/tmp/nm/node_modules}
 # scene  from  to  flashes (scene time)
-SEGS=("aerial 3.0 8.0 [6.9]" "ferry 3.4 10.0 [4.6,8.9]" "chase 0.6 6.8 [3.0]" "night 1.2 8.0 []")
+SEGS=("aerial 3.0 8.0 [6.9]" "ferry 3.4 10.0 [4.6,8.9]" "interact 2.2 6.0 []" "chase 0.6 6.8 [3.0]" "night 1.2 8.0 []")
 cd "$here"; i=0; : > "$OUT/list.txt"
 for s in "${SEGS[@]}"; do read sc f t fl <<< "$s"; i=$((i+1))
   pf=""; [ "$sc" = ferry ] && pf="--planfile audio/ferry_plan.json"

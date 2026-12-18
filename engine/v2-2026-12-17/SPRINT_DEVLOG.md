@@ -137,5 +137,8 @@ Curved meshes skip bevel wear (fixes pole striping). Box-edge wear built behind 
 ## 01:00 ET — fx 2.7 mist parting
 mistChars(scene, r) collects up to 6 characters (userData.head) into mist uniforms. Switch: cfg.mistPart (0 = off). Backup fx.part.pre_mistpart_2026-12-18.
 
-## 01:30 ET — audiolab HARD round 3
+## 01:20 ET — audiolab HARD round 3
 30/30 judge pass (/tmp/al/h3). earshot: sub 20-60 Hz share is the one recurring miss; scenemix low-shelf on music tried and reverted (sub -28.8 -> -28.7).
+
+## 02:20 ET — showcase rebuild
+showcase.sh adds 'interact 2.2 6.0'. bench_mix score gains .55/.9 -> .8 (1.0 eerie)/1.1 chase after music presence fell to 50%. 23/23 launch-grade. Backups showcase.sh.pre_interact, bench_mix.py.pre_eerie.

@@ -38,7 +38,7 @@ if mode == 'after':   # recorded-piano score (realness ~.9-.96) instead of the s
     bed = musicbed.piano_score(dur, SR, mood=mood, seed=3, tension=tension)
 else:
     bed = SS.score_bed(dur, SR, mood=mood, seed=3, tension=tension)
-st.bed(bed, gain={'chase': .9}.get(scene, .55))   # the score stays continuous under the real ambience (critique: music presence)
+st.bed(bed, gain={'chase': 1.1}.get(scene, 1.0 if mood == 'eerie' else .8))   # eerie scores leave holes: sit them higher or the music detector loses them (showcase 18 Dec: 50% presence)   # the score stays continuous under the real ambience (critique: music presence)
 st.cut_hits(ev['cuts'])
 if mode == 'after':
     preset = {'ferry': 'harbor_night', 'interact': 'harbor_night', 'aerial': 'harbor_night', 'chase': 'town_burning', 'night': 'town_burning'}[scene]
