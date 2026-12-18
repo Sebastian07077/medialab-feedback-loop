@@ -1,0 +1,196 @@
+// =====================================================================
+// CINE 1.0 (2026-12-18). Virtual cinematography library for vertical (9:16) block-3D films.
+// Stateless like MOTION v2: every camera is a pure function of t, so stills, previews and finals agree.
+//
+//   Lenses     CINE.lens(mm)                 24 / 35 / 50 / 85 mm on a full-frame sensor held upright (36 x 20.25 mm
+//                                            for 9:16): fixed field of view per shot. Framing changes come from moving
+//                                            the camera (dolly), never from changing the field of view (zoom).
+//   Subjects   CINE.subj(ch, at)             a character + a function t -> feet position; eye height measured once
+//   Framing    CINE.compose(o)               shot size (ECU..EWS), eye on the upper third, lead room on the thirds,
+//                                            eye-level / low / high angle, two-shots fitted by width; returns pos/look
+//   Moves      CINE.static / push / pull / track / crane / orbit / ots / handheld / rack
+//              each returns a shot: t -> {pos, look, fov, focus, aperture}; moves ease with a minimum-jerk curve
+//   Grammar    CINE.recipe(purpose)          dialogue, emotion, action, reveal, suspense, establish, process
+//   QC         CINE.solve(shot, t0, t1)      one distance correction per shot so the lens never ends up inside scenery
+//              CINE.metrics(sample, ...)     zoom changes, speed, acceleration, jerk, turn rate, subject crop, clipping
+//              CINE.cutCheck(a, b, axis)     30-degree and 180-degree rules between consecutive shots
+// =====================================================================
+const CINE = (() => {
+  const D2R = Math.PI / 180, clamp01 = x => Math.max(0, Math.min(1, x));
+  // ---------------- lenses ----------------
+  // A 9:16 frame cut from a full-frame (36 x 24 mm) sensor turned upright: 36 mm tall, 20.25 mm wide.
+  const SENSOR_H = 36, SENSOR_W = 36 * 9 / 16;
+  // minFace: closest distance (m) the lens should be to a face before its perspective reads as distortion
+  // aperture: depth-of-field strength fed to the bokeh pass (longer lens, shallower focus at the same framing)
+  const LENSES = {24: {minFace: 1.6, aperture: .0004}, 35: {minFace: 1.1, aperture: .0007}, 50: {minFace: .8, aperture: .0012}, 85: {minFace: .6, aperture: .0022}};
+  function lens(mm) {
+    const L = LENSES[mm] || {minFace: 1, aperture: .0009};
+    const fov = 2 * Math.atan(SENSOR_H / 2 / mm) / D2R, hfov = 2 * Math.atan(SENSOR_W / 2 / mm) / D2R;
+    return {mm, fov, hfov, tanV: Math.tan(fov * D2R / 2), tanH: Math.tan(hfov * D2R / 2), minFace: L.minFace, aperture: L.aperture};
+  }
+  // ---------------- motion curves ----------------
+  const minJerk = u => { u = clamp01(u); return u * u * u * (10 - 15 * u + 6 * u * u); };   // smooth start and stop, zero jerk at the ends
+  const prog = (t, t0, t1) => minJerk((t - t0) / Math.max(1e-6, t1 - t0));
+  const mix = (a, b, u) => a + (b - a) * u;
+  const vmix = (a, b, u) => a.clone().lerp(b, u);
+  function smooth(fn, t, win = .5, n = 6) {   // centred triangular average: removes bob and jitter from a subject path, no lag
+    let acc = null, ws = 0;
+    for (let i = -n; i <= n; i++) { const w = n + 1 - Math.abs(i), v = fn(t + win * .5 * i / n); ws += w; if (acc) acc.addScaledVector(v, w); else acc = v.clone().multiplyScalar(w); }
+    return acc.multiplyScalar(1 / ws);
+  }
+  // ---------------- subjects ----------------
+  const _v = new THREE.Vector3(), _b = new THREE.Box3();
+  function subj(ch, at, o = {}) {   // at: t -> feet position (world). Eye height and standing height measured once from the rig.
+    const u = ch.userData;
+    if (u._cineEye == null) {
+      ch.updateMatrixWorld(true); const root = ch.getWorldPosition(new THREE.Vector3());
+      u.head.getWorldPosition(_v); _b.setFromObject(u.head);
+      u._cineEye = _b.min.y + .55 * (_b.max.y - _b.min.y) - root.y;   /* head pivot is the neck: eye line ~55% up the head box */ u._cineTop = _b.max.y - root.y; u._cineHead = _b.max.y - _b.min.y;
+    }
+    return {ch, at, eye: o.eye ?? u._cineEye, top: o.top ?? u._cineTop, head: u._cineHead, win: o.win ?? .6};
+  }
+  const eyeAt = (s, t) => smooth(s.at, t, s.win).add(_v.set(0, s.eye, 0));
+  // ---------------- framing ----------------
+  // Shot sizes by how much of a standing figure the frame height covers at the subject's distance, in units of
+  // the figure's height (top of head to feet). Close sizes anchor the eyes on the upper third line; full and wide
+  // sizes anchor the top of the head under a fixed headroom.
+  // close sizes are measured in HEADS, not body heights: block characters have heads a third of their height, so a
+  // human-calibrated close-up would be all face. hk = frame height in head heights.
+  const SIZES = {ECU: {hk: 1.3, anchor: 'eye'}, CU: {hk: 1.9, anchor: 'eye'}, MCU: {hk: 2.6, anchor: 'eye'}, MS: {hk: 3.4, anchor: 'eye'},
+                 MFS: {k: 1.2, anchor: 'eye'}, FS: {k: 1.45, anchor: 'top', headroom: .1}, WS: {k: 2.6, anchor: 'top', headroom: .2},
+                 EWS: {k: 7, anchor: 'top', headroom: .38}, VISTA: {k: 16, anchor: 'top', headroom: .42}};
+  const THIRD = 1 / 3;   // NDC half-frame units: the upper third line sits at y = +1/3 of the half height
+  // compose: o.subjects [subj], o.lens mm, o.size, o.yaw (world heading FROM the subject TO the camera, rad),
+  // o.elev (deg, + = camera above eye looking down), o.x (-1..1 screen position of the main subject's eye; +/-1/3 = thirds),
+  // o.t, o.dist (override metres), o.lift (m added to camera height, crane), o.aimY (extra NDC shift)
+  function compose(o) {
+    const L = lens(o.lens || 50), S = SIZES[o.size || 'MS'], t = o.t || 0, subs = o.subjects;
+    const main = subs[0], E = eyeAt(main, t), E0 = E.clone(), H = main.top;
+    let D = o.dist ?? ((S.hk ? S.hk * main.head : S.k * H) / (2 * L.tanV));
+    // two-shots: fit every subject's eye inside 70% of the frame width
+    if (subs.length > 1 && o.dist == null) {
+      const yawR = o.yaw || 0, right = new THREE.Vector3(Math.cos(yawR), 0, -Math.sin(yawR)), xs = subs.map(s => eyeAt(s, t).dot(right));
+      const span = Math.max(...xs) - Math.min(...xs) + main.head * 1.4; D = Math.max(D, span / (2 * L.tanH * .7));
+    }
+    if (o.dScale) D *= o.dScale;
+    D = Math.max(D, L.minFace);
+    const el = (o.elev || 0) * D2R, yaw = o.yaw || 0;
+    const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(el), Math.sin(el), Math.cos(yaw) * Math.cos(el));   // subject -> camera
+    // aim point: centre of a two-shot, else the main subject's eye
+    const C = subs.length > 1 ? subs.map(s => eyeAt(s, t)).reduce((a, b) => a.add(b), new THREE.Vector3()).multiplyScalar(1 / subs.length) : E.clone();
+    const pos = C.clone().addScaledVector(dir, D); pos.y += o.lift || 0;
+    // screen placement: shift the look point so the anchor lands where composition wants it
+    const fwd = C.clone().sub(pos).normalize(), right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize(), up = new THREE.Vector3().crossVectors(right, fwd);
+    const halfH = D * L.tanV, halfW = D * L.tanH;
+    let ny;   // where the anchor point should sit, NDC (+1 top)
+    if (S.anchor === 'eye') ny = THIRD; else { const topY = E.y - main.eye + main.top; ny = 1 - 2 * S.headroom; E.y = topY; }
+    ny += o.aimY || 0;
+    const nx = o.x ?? 0;
+    const anchor = subs.length > 1 && S.anchor === 'eye' ? C.clone().setY(E.y) : E;
+    const look = anchor.clone().addScaledVector(up, -ny * halfH).addScaledVector(right, -nx * halfW);
+    return {pos, look, fov: L.fov, focus: pos.distanceTo(E0), aperture: L.aperture, lens: L.mm, D};
+  }
+  // ---------------- moves (each returns a shot: t -> frame) ----------------
+  // every move keeps one lens for its whole length: framing changes by moving the camera.
+  const shot = (fn, meta = {}) => Object.assign(t => fn(t), {meta});
+  const stat = (o) => shot(t => compose({...o, t: o.lockT ?? t}), {move: 'static', ...o});        // locked-off tripod
+  // push-in / pull-back: dolly from distance scale a to b (1 = the shot size's distance), constant lens
+  const push = (o, t0, t1, a = 1.15, b = .9) => shot(t => compose({...o, t, dScale: Math.exp(mix(Math.log(a), Math.log(b), prog(t, t0, t1)))}), {move: 'push', ...o});
+  const pull = (o, t0, t1, a = .9, b = 1.2) => push(o, t0, t1, a, b);
+  // tracking / dolly: the camera holds a fixed world heading and distance and travels with the smoothed subject
+  const track = (o) => shot(t => compose({...o, t}), {move: 'track', ...o});
+  // crane / aerial reveal: rises and pulls back together (size a -> b, elevation e0 -> e1), optional swing in yaw
+  const crane = (o, t0, t1, sz0, sz1, e0, e1, y0, y1) => shot(t => {
+    const u = prog(t, t0, t1), A = compose({...o, t, size: sz0, elev: e0, yaw: y0 ?? o.yaw}), B = compose({...o, t, size: sz1, elev: e1, yaw: y1 ?? o.yaw});
+    const dA = A.pos.clone().sub(A.look), dB = B.pos.clone().sub(B.look);   // interpolate in spherical terms around the look point (an arc, not a straight line)
+    const r = Math.exp(mix(Math.log(dA.length()), Math.log(dB.length()), u)), sA = new THREE.Spherical().setFromVector3(dA), sB = new THREE.Spherical().setFromVector3(dB);
+    let dth = sB.theta - sA.theta; if (dth > Math.PI) dth -= 2 * Math.PI; if (dth < -Math.PI) dth += 2 * Math.PI;
+    const look = vmix(A.look, B.look, u), pos = look.clone().add(new THREE.Vector3().setFromSphericalCoords(r, mix(sA.phi, sB.phi, u), sA.theta + dth * u));
+    return {pos, look, fov: A.fov, focus: pos.distanceTo(eyeAt(o.subjects[0], t)), aperture: A.aperture, lens: A.lens};
+  }, {move: 'crane', ...o});
+  // orbit: controlled yaw arc around the subject at a capped angular speed (deg/s)
+  const orbit = (o, t0, t1, yaw0, yaw1, maxDegS = 8) => {
+    const span = Math.min(Math.abs(yaw1 - yaw0), maxDegS * D2R * (t1 - t0)) * Math.sign(yaw1 - yaw0);
+    return shot(t => compose({...o, t, yaw: yaw0 + span * prog(t, t0, t1)}), {move: 'orbit', ...o});
+  };
+  // over-the-shoulder: camera behind the foreground subject's shoulder, framing the far subject on a third
+  const ots = (o) => {
+    const fg = o.fg, bg = o.subjects[0];
+    return shot(t => {
+      const F = eyeAt(fg, t), B = eyeAt(bg, t), axis = F.clone().sub(B).setY(0).normalize(), yaw = Math.atan2(axis.x, axis.z) + (o.side || 1) * (o.angle ?? .38);
+      // lead room: the far subject sits on the third away from the foreground shoulder, looking across the frame at it
+      const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), sx = Math.sign(F.clone().sub(B).dot(right)) || 1;
+      // the lens stands BEHIND the foreground shoulder: never closer to the far subject than the near one is
+      const need = F.distanceTo(B) + (o.behind ?? 1.1), base = compose({...o, t, yaw, x: o.x ?? -sx * .3});
+      return base.D >= need ? base : compose({...o, t, yaw, x: o.x ?? -sx * .3, dist: need});
+    }, {move: 'ots', ...o});
+  };
+  // operator: low-frequency sway, only for handheld coverage (action). amp in degrees.
+  const n1 = (x, s) => { const i = Math.floor(x), f = x - i, h = k => { const v = Math.sin((k + s * 13.1) * 127.1) * 43758.5; return v - Math.floor(v); }, w = f * f * (3 - 2 * f); return (h(i) * (1 - w) + h(i + 1) * w) * 2 - 1; };
+  const handheld = (sh, amp = .6) => shot(t => { const f = sh(t), d = f.look.clone().sub(f.pos), L = d.length();
+    const yaw = (n1(t * .8, 1) * .7 + n1(t * 2.1, 2) * .3) * amp * D2R, pit = (n1(t * .7, 3) * .7 + n1(t * 1.9, 4) * .3) * amp * .7 * D2R;
+    const look = f.look.clone().add(new THREE.Vector3(-d.z, 0, d.x).normalize().multiplyScalar(Math.tan(yaw) * L)); look.y += Math.tan(pit) * L;
+    return {...f, look}; }, {...sh.meta, handheld: amp});
+  // rack focus: move the focus distance from subject A's eye to subject B's eye between t0 and t1
+  const rack = (sh, a, b, t0, t1) => shot(t => { const f = sh(t), dA = f.pos.distanceTo(eyeAt(a, t)), dB = f.pos.distanceTo(eyeAt(b, t)); return {...f, focus: mix(dA, dB, prog(t, t0, t1))}; }, {...sh.meta, rack: true});
+  // ---------------- grammar: what each kind of scene asks of the camera ----------------
+  const GRAMMAR = {
+    establish: {lens: 24, size: 'WS', move: 'static', elev: 8, note: 'where we are; hold long enough to read the space'},
+    dialogue:  {lens: 50, size: 'MCU', move: 'static', elev: 0, note: 'locked-off singles and over-the-shoulders; eyes on the upper third; same side of the line'},
+    emotion:   {lens: 85, size: 'CU', move: 'push', rate: .04, elev: 0, note: 'long lens close-up, very slow push or none; shallow focus isolates the face'},
+    action:    {lens: 24, size: 'FS', move: 'track', handheld: .5, elev: 3, note: 'wide lens close to the action, track with lead room, a little operator energy'},
+    reveal:    {lens: 24, size: 'EWS', move: 'crane', elev: 35, note: 'start on the people, rise and pull back to the world'},
+    suspense:  {lens: 50, size: 'MS', move: 'push', rate: .03, elev: -6, note: 'slow push, slightly low, let the frame breathe'},
+    process:   {lens: 35, size: 'MFS', move: 'static', elev: 5, note: 'hands and object readable; hold still'},
+  };
+  const recipe = p => GRAMMAR[p] || GRAMMAR.dialogue;
+  // ---------------- QC ----------------
+  const _rc = new THREE.Raycaster();
+  function solids(scene) {   // what the lens must not pass through: opaque meshes that are not characters, sky or water
+    const out = []; scene.traverse(m => { if (!m.isMesh || !m.visible) return; for (let q = m; q; q = q.parent) { if (!q.visible || (q.userData && q.userData.head)) return; }
+      const mt = Array.isArray(m.material) ? m.material[0] : m.material; if (!mt || mt.transparent || mt.side === THREE.BackSide || m.userData.fxMist) return;
+      if (m.geometry && m.geometry.type === 'PlaneGeometry') return; out.push(m); }); return out;
+  }
+  // solve: sample the shot, find how far the lens can stand from its subject without scenery between them, and return
+  // the same shot with ONE distance scale for its whole length (a per-frame fix would make the camera pop)
+  function solve(sh, t0, t1, scene, o = {}) {
+    const S = solids(scene), main = sh.meta.subjects && sh.meta.subjects[0]; if (!main) return sh;
+    let k = 1, hits = 0;
+    for (let i = 0; i <= 8; i++) { const t = t0 + (t1 - t0) * i / 8, f = sh(t), E = eyeAt(main, t), d = f.pos.clone().sub(E), L = d.length();
+      _rc.set(E, d.normalize()); _rc.far = L; const I = _rc.intersectObjects(S, false).filter(h => !(o.ignore || []).includes(h.object));
+      if (I.length) { hits++; k = Math.min(k, Math.max(.35, (I[0].distance - .35) / L)); } }
+    // other characters crossing the line of sight (not the OTS shoulder, which is meant to be there): counted, not moved
+    const people = []; scene.traverse(m => { if (m.userData && m.userData.head && m.visible && !(sh.meta.subjects || []).some(s => s.ch === m) && !(sh.meta.fg && sh.meta.fg.ch === m)) people.push(m); });
+    let blocked = 0; for (let i = 0; i <= 8; i++) { const t = t0 + (t1 - t0) * i / 8, f = sh(t), E = eyeAt(main, t), d = f.pos.clone().sub(E), L = d.length(); _rc.set(E, d.normalize()); _rc.far = L; if (_rc.intersectObjects(people, true).length) blocked++; }
+    if (k >= .999) return Object.assign(sh, {meta: {...sh.meta, solved: 1, peopleBlock: blocked}});
+    const out = shot(t => { const f = sh(t), E = eyeAt(main, t); const pos = E.clone().add(f.pos.clone().sub(E).multiplyScalar(k)), look = E.clone().add(f.look.clone().sub(E).multiplyScalar(k));
+      return {...f, pos, look, focus: pos.distanceTo(E)}; }, {...sh.meta, solved: +k.toFixed(2), hits, peopleBlock: blocked});
+    return out;
+  }
+  // a sequence of [t0, t1, shot, label]; returns t -> frame with .label
+  function sequence(list) { return t => { let s = list[0]; for (const x of list) if (t >= x[0]) s = x; const f = s[2](t); f.label = s[3]; f.t0 = s[0]; return f; }; }
+  // cut rules between two framings of the same scene: the camera must move at least 30 degrees around the subject
+  // (else the cut reads as a jump), and stay on one side of the action axis (180-degree rule)
+  function cutCheck(a, b, axisA, axisB) {
+    const c = axisA.clone().add(axisB).multiplyScalar(.5), va = a.pos.clone().sub(c).setY(0), vb = b.pos.clone().sub(c).setY(0);
+    const ang = Math.acos(Math.max(-1, Math.min(1, va.normalize().dot(vb.normalize())))) / D2R;
+    const ax = axisB.clone().sub(axisA).setY(0), sa = Math.sign(ax.clone().cross(a.pos.clone().sub(axisA).setY(0)).y), sb = Math.sign(ax.clone().cross(b.pos.clone().sub(axisA).setY(0)).y);
+    const sizeChange = Math.abs(Math.log((a.focus || 1) / (b.focus || 1)));
+    return {angle: +ang.toFixed(1), crossesLine: sa !== sb && sa !== 0 && sb !== 0, jump: ang < 30 && sizeChange < .35};
+  }
+  // metrics over sampled camera states [{t, pos, quat, fov, cut}] (from any camera, old or new): what an audience feels
+  function metrics(samples, crops = []) {
+    let fovSteps = 0, fovRamps = 0, vMax = 0, aMax = 0, jMax = 0, wMax = 0, segs = 0; const P = samples;
+    for (let i = 1; i < P.length; i++) {
+      if (P[i].cut) { segs++; continue; }
+      const dt = P[i].t - P[i - 1].t; if (Math.abs(P[i].fov - P[i - 1].fov) > .02) { if (Math.abs(P[i].fov - P[i - 1].fov) > 1) fovSteps++; else fovRamps++; }
+      const v = P[i].pos.distanceTo(P[i - 1].pos) / dt; vMax = Math.max(vMax, v); P[i].v = P[i].pos.clone().sub(P[i - 1].pos).divideScalar(dt);
+      const w = P[i].quat.angleTo(P[i - 1].quat) / dt / D2R; wMax = Math.max(wMax, w); P[i].w = w;
+      if (i > 1 && P[i - 1].v && !P[i - 1].cut) { const a = P[i].v.clone().sub(P[i - 1].v).divideScalar(dt); P[i].a = a; aMax = Math.max(aMax, a.length());
+        if (i > 2 && P[i - 1].a && !P[i - 2].cut) jMax = Math.max(jMax, P[i].a.clone().sub(P[i - 1].a).divideScalar(dt).length()); }
+    }
+    const crop = crops.filter(Boolean).length;
+    return {frames: P.length, shots: segs + 1, zoomFramesRamp: fovRamps, zoomJumpsInShot: fovSteps, maxSpeed: +vMax.toFixed(2), maxAccel: +aMax.toFixed(1), maxJerk: Math.round(jMax), maxTurnDegS: +wMax.toFixed(1), cropFrames: crop};
+  }
+  return {version: 'cine 1.0 (2026-12-18)', lens, LENSES, SIZES, GRAMMAR, recipe, subj, eyeAt, smooth, minJerk, prog, compose, shot, static: stat, push, pull, track, crane, orbit, ots, handheld, rack, solids, solve, sequence, cutCheck, metrics};
+})();

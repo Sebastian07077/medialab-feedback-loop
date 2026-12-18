@@ -1,0 +1,87 @@
+// =====================================================================
+// CINE bench shot lists (2026-12-18). PLAN.cine = true replaces each bench scene's camera with shots built
+// from render/cine.part: one lens per shot, dolly not zoom, composed framing, purpose-driven moves, solved
+// against scenery. Off = the old cameras, untouched (the before side of every comparison).
+// =====================================================================
+const CINE_SEQ = {};
+let CINE_F = null;
+const yawOf = v => Math.atan2(v.x, v.z);
+const iaAt = tt => { const e = BENCH.motion >= 2 ? M2.easeWalk : (x => x);   // interact: Kip's deck path (same as the scene's own)
+  if (tt < IA.away[0]) { const q = e(clamp((tt - IA.walk[0]) / (IA.walk[1] - IA.walk[0]))); return fastDeck(lerp(IA.o0[0], IA.o1[0], q), lerp(IA.o0[1], IA.o1[1], q)); }
+  const q = e(clamp((tt - IA.away[0]) / (IA.away[1] - IA.away[0]))); return fastDeck(lerp(IA.o1[0], IA.o2[0], q), lerp(IA.o1[1], IA.o2[1], q)); };
+function cineBuild(sc) {
+  const C = CINE, S = [];
+  if (sc === 'ferry') {
+    const kip = C.subj(P('kip'), kipW), ans = C.subj(P('ansel'), ansW);
+    const K = kipW(6), A = ansW(6), d = K.clone().sub(A).setY(0).normalize(), pr = V(d.z, 0, -d.x);   // action axis Kip-Ansel; camera side = +pr
+    const walk = kipW(3).sub(kipW(0)).setY(0).normalize();
+    // A  walk-in (establish/action): 35 mm full shot, tracking beside him, angled a little ahead so he walks into the frame's open side
+    const yA = yawOf(pr.clone().multiplyScalar(.75).add(walk.clone().multiplyScalar(.65)));
+    S.push([0, 3.4, C.track({subjects: [kip], lens: 35, size: 'FS', yaw: yA, elev: 4, x: -.18}), 'A']);
+    // B  Kip's lines (dialogue): 50 mm over Ansel's shoulder, locked off; focus racks from the shoulder to Kip as he starts
+    const sideB = Math.sign(pr.dot(V(Math.sin(yawOf(d.clone().negate()) + .38), 0, Math.cos(yawOf(d.clone().negate()) + .38)))) || 1;
+    const B = C.ots({subjects: [kip], fg: ans, lens: 50, size: 'MS', side: sideB, angle: .55, lockT: 4.4});
+    S.push([3.4, 6.6, C.rack(Object.assign(t => B(Math.min(t, 6.6)), {meta: B.meta}), ans, kip, 3.45, 3.95), 'B']);
+    // C  the lantern and the flinch (action beat): 35 mm two-shot, perpendicular to the axis, locked off
+    S.push([6.6, 8.15, C.static({subjects: [kip, ans], lens: 35, size: 'MFS', yaw: yawOf(pr), elev: 9, lockT: 7.4}), 'C']);
+    // D  Ansel's line (emotion): 85 mm close-up from Kip's side of the line, very slow push
+    const yD = yawOf(d.clone().multiplyScalar(.8).add(pr.clone().multiplyScalar(.6)));   /* mostly from the side: Kip stands between them on the axis */
+    S.push([8.15, 10.1, C.push({subjects: [ans], lens: 85, size: 'CU', yaw: yD, elev: 0, x: .2}, 8.15, 10.1, 1.08, .94), 'D']);
+  } else if (sc === 'chase') {
+    const ju = C.subj(P('juno'), t => junoAt(t), {win: .8}), fr = C.subj(WORLD.fresh[0], t => freshAt(t), {win: .8});
+    const run = V(0, 0, -1);
+    // A  she runs at us (action): 24 mm full shot, camera retreating ahead of her, a little handheld
+    S.push([0, 4, C.handheld(C.track({subjects: [ju], lens: 24, size: 'FS', yaw: yawOf(run.clone().add(V(.35, 0, 0))), elev: 3}), .5), 'A']);
+    // B  side tracking (action): 35 mm, ahead-side three-quarter so the infected stays in frame behind her, lead room ahead
+    S.push([4, 8.1, C.handheld(C.track({subjects: [ju], lens: 35, size: 'MFS', yaw: yawOf(V(1, 0, -.75)), elev: 2, x: .08}), .45), 'B']);
+  } else if (sc === 'interact') {
+    const kip = C.subj(P('kip'), iaAt);
+    const o1 = iaAt(IA.walk[1]), box = deckPt(IA.box[0], IA.box[1]), toBox = box.clone().sub(o1).setY(0).normalize(), side = V(toBox.z, 0, -toBox.x);
+    const walkIn = o1.clone().sub(iaAt(0)).setY(0).normalize();
+    // A  he walks to the box (process): 35 mm full shot, locked off, three-quarter front of his walk
+    S.push([0, 2.4, C.static({subjects: [kip], lens: 35, size: 'FS', yaw: yawOf(walkIn.clone().add(side.clone().multiplyScalar(.8))), elev: 6, lockT: 1.9}), 'A']);
+    // B  crouch and lift (process, closer): 50 mm medium shot, low three-quarter across the box, locked off at his standing eye line
+    S.push([2.4, 4.6, C.static({subjects: [kip], lens: 50, size: 'FS', dScale: 1.15, yaw: yawOf(side.clone().multiplyScalar(-.7).add(toBox.clone().multiplyScalar(.8))), elev: 5, lockT: 3.4})   /* longer lens from further back: he leans toward the box, the lens stays clear */, 'B']);
+    // C  he carries it away: 35 mm tracking from the side, he walks into the open side of the frame
+    const away = iaAt(7.4).sub(o1).setY(0).normalize(), sideC = V(-away.z, 0, away.x);
+    S.push([4.6, 8.1, C.track({subjects: [kip], lens: 35, size: 'FS', yaw: yawOf(sideC.clone().add(away.clone().multiplyScalar(.45))), elev: 4, x: -.15}), 'C']);
+  } else if (sc === 'aerial') {
+    const kp = deckPt(-.25, 11.75), ap = deckPt(.95, 10.55), kip = C.subj(P('kip'), () => kp.clone()), ans = C.subj(P('ansel'), () => ap.clone());
+    const axis = ap.clone().sub(kp).setY(0).normalize(), pr = V(axis.z, 0, -axis.x), y0 = yawOf(pr.clone().negate());
+    // the reveal: one 24 mm lens for the whole move; starts on the two of them, rises and pulls back to the ship and the sea
+    S.push([0, 8.1, C.crane({subjects: [kip, ans], lens: 24}, .4, 7.8, 'WS', 'VISTA', 8, 38, y0, y0 - .45), 'A']);
+  } else if (sc === 'night') {
+    const an = C.subj(P('ansel'), t => nightAt(t), {win: .9});
+    // A  he walks toward us under the buzzing lamp (suspense): 50 mm, slightly low, the camera eases back slower than he walks
+    S.push([0, 4.6, C.push({subjects: [an], lens: 50, size: 'MFS', yaw: Math.PI + .25, elev: -6}, 0, 4.6, 1.2, 1.0), 'A']);
+    // B  the lamp dies and he looks up (emotion): 85 mm close-up, low, very slow push
+    S.push([4.6, 8.1, C.push({subjects: [an], lens: 85, size: 'CU', yaw: Math.PI - .3, elev: -10, aimY: -.05}, 4.6, 8.1, 1.06, .95), 'B']);
+  }
+  // QC at build time: one distance correction per shot so the lens is never behind scenery
+  return S.map(([t0, t1, sh, label]) => [t0, CINE.solve(sh, t0, Math.min(t1, BENCH.dur || 10), WORLD.scene), label, t1]);
+}
+function cineApply(t) {
+  const sc = BENCH.scene;
+  if (!CINE_SEQ[sc]) CINE_SEQ[sc] = cineBuild(sc);
+  const list = CINE_SEQ[sc]; let cur = list[0]; for (const x of list) if (t >= x[0]) cur = x;
+  const f = cur[1](t); BSHOT = cur[2];
+  BCAM.position.copy(f.pos); BCAM.up.set(0, 1, 0); BCAM.lookAt(f.look);
+  if (Math.abs(BCAM.fov - f.fov) > 1e-6) { BCAM.fov = f.fov; BCAM.updateProjectionMatrix(); }
+  CINE_F = f; return f;
+}
+// shot report for the QC sheet: per-shot lens, move and solve result
+window.cineShots = () => { const sc = BENCH.scene; if (!CINE_SEQ[sc]) CINE_SEQ[sc] = cineBuild(sc);
+  return JSON.stringify(CINE_SEQ[sc].map(([t0, sh, label, t1]) => ({label, t0, t1, lens: sh.meta.lens, size: sh.meta.size, move: sh.meta.move, handheld: sh.meta.handheld || 0, rack: !!sh.meta.rack, solved: sh.meta.solved, peopleBlock: sh.meta.peopleBlock, subj: (sh.meta.subjects || []).map(s => [+s.eye.toFixed(2), +s.top.toFixed(2), +s.head.toFixed(2)]), cam: (f => [f.pos.toArray().map(v => +v.toFixed(2)), +f.D?.toFixed(2)])(sh((t0 + t1) / 2)), feet: (sh.meta.subjects || [])[0] ? sh.meta.subjects[0].at((t0 + t1) / 2).toArray().map(v => +v.toFixed(2)) : 0, real: (c => c ? c.position.toArray().map(v => +v.toFixed(2)) : 0)((sh.meta.subjects || [])[0]?.ch)}))); };
+// camera audit for EITHER mode (old cameras when PLAN.cine is off): samples the real BCAM every frame
+window.camAudit = (t0 = 0, t1, fps = 30, cine) => { if (cine != null) PLAN.cine = !!cine;
+  t1 = t1 ?? BENCH.dur; const S = [], crops = [], cutsAt = []; let prev = null; const ids = BENCH.scene === 'ferry' ? ['kip', 'ansel'] : BENCH.scene === 'chase' ? ['juno'] : BENCH.scene === 'night' ? ['ansel'] : BENCH.scene === 'aerial' ? ['kip', 'ansel'] : ['kip'];
+  const bb = new THREE.Box3(), v = new THREE.Vector3();
+  for (let f = Math.round(t0 * fps); f <= Math.round(t1 * fps); f++) { const t = f / fps;
+    if (BENCH.scene === 'ferry') benchPose(t); else SCENES[BENCH.scene].pose(t); if (PLAN.cine) cineApply(t);
+    BCAM.updateMatrixWorld(true); const cut = prev !== null && BSHOT !== prev; if (cut) cutsAt.push(+t.toFixed(2)); prev = BSHOT;
+    S.push({t, pos: BCAM.position.clone(), quat: BCAM.quaternion.clone(), fov: BCAM.fov, cut});
+    // crop: the main subject's head leaves the frame, or the top of the head is cut, while the subject is meant to be in shot
+    let crop = false; const main = P(ids[0]); if (main && main.visible) { main.updateMatrixWorld(true); bb.makeEmpty(); main.userData.head.traverse(m => { if (m.isMesh && m.visible && !m.userData.fxOutline) { m.geometry.computeBoundingBox(); bb.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)); } }); const top = v.set((bb.min.x + bb.max.x) / 2, bb.max.y, (bb.min.z + bb.max.z) / 2).project(BCAM);
+      const c = new THREE.Vector3(); bb.getCenter(c); c.project(BCAM); if (c.z < 1 && Math.abs(c.x) < 1.05 && (top.y > 1 || Math.abs(c.x) > .97)) { crop = true; if (!window._cropDbg) window._cropDbg = [t, top.y, c.x, bb.min.y, bb.max.y]; } }
+    crops.push(crop); }
+  const m = CINE.metrics(S, crops); m.cutsAt = cutsAt; const ct = S.filter((s, i) => crops[i]).map(s => +s.t.toFixed(2)); m.cropSpan = ct.length ? [ct[0], ct[ct.length - 1]] : []; m.fovs = [...new Set(S.map(s => +s.fov.toFixed(1)))].slice(0, 12); return JSON.stringify(m); };
