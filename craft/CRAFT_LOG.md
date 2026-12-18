@@ -82,3 +82,15 @@ Fixed: chase stumble and ferry flinch arm snaps (eased onsets), interact crouch 
 A. Review: no new renders since the Dec 17 dailies (all 30 files already in craft_db; no 2026-12-18 render folder). Nothing to score.
 B. Engine: the overnight sprint already covered this run's roadmap work (Motion v2 snaps, edge wear, mist parting, Sound v2 sub layer). Roadmap doc statuses updated: row 2 in progress, row 6 partly built, row 7 tested and kept off.
 C. Next run: Motion v2 secondary motion on accessories (Juno's bun, Ansel's coat tail), measured with armTrace-style lag traces.
+
+## Dec 18 (morning) — CINE 1.0 cinematography overhaul (Sebastian's camera request)
+- Root causes of the "mechanical" camera: FOV ramps used as zooms (ferry 150/301 frames, aerial 152/301), camera positions bolted to actors with direct lookAt, no lens model, per-frame refit breathing, no clipping check, shake on every shot, no shot grammar.
+- New library `render/cine.part` + `render/CINE_README.md`: 24/35/50/85 full-frame lenses (one per shot), head/body-based sizes with headroom and thirds for 9:16, min-jerk push/pull/track/crane/orbit/OTS/rack focus, scene-purpose grammar, clipping solve, camAudit metrics. Bench only (`"cine": true`); production build unchanged.
+- Bugs found on the way: eye height read from the neck pivot (fixed: 55% up the head box); subject height measured mid-crouch when the first still was a crouch (fixed: measured on the rest pose at setPlan); audit used stale head matrices (fixed).
+- Measured old → CINE: FOV-change frames 150→0 (ferry), 152→0 (aerial); max jerk 28→9, 28→16, 30→6, 43→6, 51→4; no shot needed a scenery correction; no character blocks a subject.
+- Next: port CINE to production `gull.part` cameras only with Sebastian's go-ahead.
+
+## 10:42 AM Dec 18 — craft run (fired during the CINE overhaul, handled at 12:36 PM)
+A. Review: no new renders (Dec 17 dailies already in craft_db; no Dec 18 renders). Nothing to score.
+B. Engine: this cycle's engine work was CINE 1.0 (camera overhaul Sebastian asked for at 8:28 AM): library, 5 bench scenes rebuilt, QC pass, 4 before/after videos in craft/engine/samples_2026-12-18_cine/. No second roadmap item this run, so the machine stayed on one render at a time.
+C. Next run: Motion v2 secondary motion (Juno's bun, Ansel's coat tail), unless Sebastian gives the go-ahead to port CINE to the Gull Point episode cameras.
