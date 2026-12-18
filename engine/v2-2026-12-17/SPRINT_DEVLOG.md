@@ -143,5 +143,8 @@ mistChars(scene, r) collects up to 6 characters (userData.head) into mist unifor
 ## 02:00 ET — showcase rebuild
 showcase.sh adds 'interact 2.2 6.0'. bench_mix score gains .55/.9 -> .8 (1.0 eerie)/1.1 chase after music presence fell to 50%. 23/23 launch-grade. Backups showcase.sh.pre_interact, bench_mix.py.pre_eerie.
 
-## 02:30 ET — planner sliver rule
+## 02:17 ET — planner sliver rule
 motion2 bestAngle: others (visible userData.head, visible parents) projected bbox; 2-45% in frame = +2.5. fz .8 candidate. Plans: chaseB .4 -> .8 (pursuer in frame), ferry/night/interact same. Backup motion2.part.pre_sliver_2026-12-18.
+
+## 02:35 ET — audit + flinch snap
+audit.sh full run (/tmp/audit18) flagged ferry arms 621 rad/s2 @7.43. react(): hit = spring(onset(x,.08), .24, .55). Backup motion2.part.pre_reactonset_2026-12-18.

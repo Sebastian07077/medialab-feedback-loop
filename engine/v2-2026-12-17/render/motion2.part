@@ -350,7 +350,7 @@ const M2 = (() => {
   // reaction: kind 'flinch' (recoil, guard, small step back) | 'startle' (jolt up, freeze) | 'nod'
   function react(ch, t, t0, kind = 'flinch', amt = 1) {
     const u = ch.userData, x = t - t0; if (x < -.1) return {back: 0};
-    const hit = spring(x, .14, .5), rec = spring(x - .45, .9, .75), k = (hit - rec * .85) * amt;
+    const hit = spring(onset(x, .08), .24, .55), rec   /* eased onset: a bare .14 spring put the flinch at full speed in one frame (621 rad/s2) */ = spring(x - .45, .9, .75), k = (hit - rec * .85) * amt;
     if (kind === 'flinch') {
       if (u.chest) u.chest.rotation.x += -.2 * k; u.head.rotation.x += -.12 * k + ring(x, 3, .25) * .04 * amt; u.hips.rotation.x += -.05 * k;
       u.arms.forEach((a, i) => { a.rotation.x += (i ? -.75 : -.45) * k; a.rotation.z += (i ? 1 : -1) * .1 * k; }); if (u.elbows) u.elbows.forEach((e, i) => e.rotation.x += (i ? -1.1 : -.7) * k);
