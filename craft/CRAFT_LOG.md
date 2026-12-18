@@ -101,6 +101,6 @@ B. Engine: CINE ported to the episode engine as a separate build (render/build_c
 C. Next: Sebastian's review of Part 2 v2; then Motion v2 secondary motion.
 
 ## 4:42 PM Dec 18 — craft review run (engine frozen)
-A. Review: two new renders from the format-redesign thread (gull-point/poc/gullpoint_bellecam_poc.mp4, gull-point/bellecam/day02/gullpoint_d02_bellecam.mp4). bellecam POC: -14.9 LUFS, realness .95, music 86%, sync 75%; earshot's one major flag is sparse audio (0.6 onsets/s vs refs 2.5–8.2): UI foley on on-screen actions would help. No blockers. Dec 14 rank_f renders predate the db and were left alone.
+A. Review: two new renders from the format-redesign thread (gull-point/poc/gullpoint_bellecam_poc.mp4, gull-point/bellecam/day02/gullpoint_d02_bellecam.mp4). bellecam POC: -14.9 LUFS, realness .95, music 86%, sync 75%; earshot's one major flag is sparse audio (0.6 onsets/s vs refs 2.5–8.2): UI foley on on-screen actions would help. day02 bellecam: overall 89, hook 75, audio 59; two major earshot flags: loudness swings 21.2 LU (quietest 0:22.6–0:25.6 at -34.6 LUFS short-term, loudest ~0:13.4 at -11.6) and sparse audio (1.0 onsets/s); -16.2 LUFS integrated; 7 cuts, longest shot 13.2 s. No blockers. Dec 14 rank_f renders predate the db and were left alone.
 B. Blockers: none.
 C. Engine frozen: no engine work this run.
