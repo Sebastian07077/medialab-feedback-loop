@@ -200,6 +200,33 @@ def load_override(name, assets):
     return None
 
 
+def _sound_v2(story):
+    import os
+    return os.environ.get("SOUND_V2") == "1" or bool(story.get("sound_v2"))
+
+
+def _auto_pan(k):
+    return [-.35, .3, -.15, .4, .1, -.4][k % 6]   # effects without a screen position spread gently, never hard left/right
+
+
+def _decorrelate(x, seed):
+    """Short random-phase FIR (~15 ms): same spectrum, different phase, so two copies read as width, not as an echo."""
+    from scipy.signal import fftconvolve
+    rng = np.random.default_rng(seed); m = int(.015 * SR)
+    h = rng.standard_normal(m) * np.exp(-np.arange(m) / (.004 * SR)); h /= np.sqrt(np.sum(h ** 2))
+    return fftconvolve(x, h)[: len(x)]
+
+
+def _stereo(voice, bed, fx, fx_pans, n):
+    L, R = _decorrelate(bed, 1), _decorrelate(bed, 2)
+    mid = .5 * (L + R); side = .5 * (L - R); L, R = mid + .8 * side, mid - .8 * side      # width .8: folds back to mono safely
+    out = np.stack([voice + L, voice + R], axis=1)
+    for i, m, clip, pan in fx_pans:
+        gl, gr = np.sqrt(.5 * (1 - pan)), np.sqrt(.5 * (1 + pan))
+        out[i:i + m, 0] += .7 * clip * gl * np.sqrt(2); out[i:i + m, 1] += .7 * clip * gr * np.sqrt(2)
+    return out
+
+
 def run(story, work, assets="assets"):
     work = Path(work)
     tl = json.loads((work / "timeline.json").read_text())
@@ -216,7 +243,9 @@ def run(story, work, assets="assets"):
     bed *= 0.55 - 0.38 * talk
     fx = np.zeros(n)
 
-    def place(name, t0, gain=1.0):
+    fx_pans = []
+
+    def place(name, t0, gain=1.0, pan=None):
         clip = load_override(name, assets)
         if clip is None and name not in BUILTIN:      # free-text cue -> generated SFX
             clip = eleven_sfx(name, work / "sfx_cache")
@@ -224,6 +253,7 @@ def run(story, work, assets="assets"):
         i = int(max(t0, 0) * SR)
         clip = clip[: max(n - i, 0)]
         fx[i:i + len(clip)] += clip * gain
+        fx_pans.append((i, len(clip), clip * gain, pan if pan is not None else _auto_pan(len(fx_pans))))
 
     for sc, s in zip(story["scenes"], tl["scenes"]):
         # "sfx": "name" (at scene start) or [["name", seconds_into_scene, gain], ...]
@@ -232,7 +262,7 @@ def run(story, work, assets="assets"):
             place(cues, s["start"] - 0.1)
         elif isinstance(cues, list):
             for c in cues:
-                place(c[0], s["start"] + c[1], c[2] if len(c) > 2 else 1.0)
+                place(c[0], s["start"] + c[1], c[2] if len(c) > 2 else 1.0, c[3] if len(c) > 3 else None)   # optional 4th: pan -1..1
         # "silence": [[offset, dur], ...] = gravity cuts out: music drops to nothing, whoomp on return
         for off, dur in sc.get("silence", []):
             a, b = int((s["start"] + off) * SR), int((s["start"] + off + dur) * SR)
@@ -243,8 +273,12 @@ def run(story, work, assets="assets"):
         clip = sfx(story["outro_sfx"]) if clip is None else clip
         i = max(n - len(clip) - int(0.15 * SR), 0)
         fx[i:i + len(clip)] += clip[: n - i]
+        fx_pans.append((i, len(clip[: n - i]), clip[: n - i], 0.0))
         bed[i:] *= np.linspace(1, 0, n - i)   # music steps aside for the sting
-    mix = voice * 1.0 + bed + fx * 0.7
+    if _sound_v2(story):   # Sound v2 (off until approved): stereo. Voice centre, music decorrelated wide, effects panned.
+        mix = _stereo(voice, bed, fx, fx_pans, n)
+    else:
+        mix = voice * 1.0 + bed + fx * 0.7
     mix /= max(1.0, np.abs(mix).max() / 0.95)
     import os as _os   # loudgate: shared loudness stage (no spikes > +4 LU, de-harsh, -16 LUFS, -2 dBTP); off until approved
     if _os.environ.get("LOUDGATE") == "1" or story.get("loudgate"):
