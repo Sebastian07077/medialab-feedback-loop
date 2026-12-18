@@ -151,3 +151,6 @@ audit.sh full run (/tmp/audit18) flagged ferry arms 621 rad/s2 @7.43. react(): h
 
 ## 03:10 ET — gesture pad
 refit planning: pad = max over poses/subjects of |bbox corner . right - root . right| - .35 (visible opaque meshes only); SHOT_PLAN.pad = min(.3, pad/2); M2.frame o.pad widens xMin/xMax. Backups *.pre_pad_2026-12-18.
+
+## 03:35 ET — Sound v2 sub room
+scenemix _sub_room (SUB_UNDER env, default 14 LU) behind SOUND_V2. Backup scenemix.py.pre_sub_2026-12-18 (pre-change).

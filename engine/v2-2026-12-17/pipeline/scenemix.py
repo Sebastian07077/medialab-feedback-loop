@@ -8,6 +8,7 @@ Level plan (all set by measured loudness, never by peak):
 Master: loudgate (no moment > +4 LU, de-harsh, -16 LUFS, -2 dBTP).
 returns (final stereo, stems dict of stereo arrays before the master, info)
 """
+import os
 import numpy as np
 import pyloudnorm as pyln
 from scipy.signal import fftconvolve, sosfilt, butter
@@ -63,6 +64,16 @@ def speech_fit(voice, layer, talk, margin_db=18.0, sr=SR):
     return float(min(1.0, 10 ** ((v_db - margin_db - l_db) / 20)))
 
 
+SUB_UNDER = float(os.environ.get('SUB_UNDER', 14))   # sub room level, LU under the dialogue
+def _sub_room(n, sr):
+    p = os.path.join(os.path.dirname(__file__), '..', 'assets', 'audiolab_bank', 'sub_room.wav')
+    if not os.path.exists(p): return None
+    import soundfile as sf
+    x, r = sf.read(p); x = x.mean(axis=1) if x.ndim > 1 else x
+    if r != sr: x = np.interp(np.arange(int(len(x) * sr / r)) * r / sr, np.arange(len(x)), x)
+    return np.resize(x, n)
+
+
 def mix(n, lines, setting, bed, events=(), music=None, sr=SR, dialog_lufs=-20.0, bed_under=20.0, music_under=16.0, master=True):
     """lines: [{a: mono processed line, t: start s, pan, dist}]; bed: mono or stereo ambience (looped to length);
     events: [{a: mono, t, kind, pan, dist}]; music: mono or None."""
@@ -102,6 +113,9 @@ def mix(n, lines, setting, bed, events=(), music=None, sr=SR, dialog_lufs=-20.0,
     b = b * (10 ** (6 * (1 - talk) / 20))[:, None]                 # gaps breathe: +6 dB when nobody talks
     b = b - .7 * band_carve(b, sr) * talk[:, None]                   # speech pocket: the bed's 700 Hz-4 kHz drops ~10 dB under lines
     b = b * speech_fit(voice, b, talk, margin_db=18, sr=sr)          # dense beds (wind, rain) sit lower than sparse ones (room tone)
+    if os.environ.get('SOUND_V2') == '1':   # Sound v2 (off until approved): a code-rendered room rumble under 85 Hz (earshot-made, $0),
+        sub = _sub_room(n, sr)                  # so every scene has the low weight real rooms and streets have (earshot: sub share -29..-34 dB, refs -18..-3)
+        if sub is not None: b = b + _to(sub, dialog_lufs - SUB_UNDER)[:, None]
     stems['bed'] = b
     if music is not None:
         m = np.resize(np.asarray(music, dtype=np.float64), n)
