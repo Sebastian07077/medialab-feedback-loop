@@ -180,7 +180,7 @@ window.renderAt = (t, q = .9) => {
   if (BENCH.storm) { const L = WEATHER.lightning(t, BENCH.storm.flashes || [2.2, 7.3]); BENCH.flash.intensity = 9 * L; BENCH.rain.update(t, BCAM, 1); BENCH.flashK = L; }
   if (PLAN.keyOnly) { WORLD.scene.traverse(o => { if (o.isLight && !o.userData.fxKey) o.visible = false; }); WORLD.scene.environmentIntensity = 0; }
   if (BENCH.look >= 2) { const m = BENCH.scene === 'ferry' ? new THREE.Vector3().addVectors(P('kip').position, P('ansel').position).multiplyScalar(.5) : SCENES[BENCH.scene].focus(t);
-    FX.render(WORLD.scene, BCAM, {time: t, edge: 1, rust: .8, detail: 1, groundY: m.y, wet: BENCH.storm ? .9 : 0, wave: BENCH.storm ? 1.8 : 1, skinKnee: PLAN.skinKnee ?? .9, followShadow: m, shadowSize: BENCH.scene === 'aerial' ? 18 : 7}); }
+    FX.render(WORLD.scene, BCAM, {time: t, edge: PLAN.edge ?? 1, rust: .8, detail: 1, groundY: m.y, wet: BENCH.storm ? .9 : 0, wave: BENCH.storm ? 1.8 : 1, skinKnee: PLAN.skinKnee ?? .9, followShadow: m, shadowSize: BENCH.scene === 'aerial' ? 18 : 7}); }
   else FX.render(WORLD.scene, BCAM, {time: t});
   g.clearRect(0, 0, W, H); g.filter = 'saturate(0.72) contrast(1.16) brightness(0.97)'; g.drawImage(gl.domElement, 0, 0); g.filter = 'none';
   g.save(); g.globalCompositeOperation = 'soft-light'; g.fillStyle = 'rgba(20,60,80,0.45)'; g.fillRect(0, 0, W, H); g.restore();
@@ -214,3 +214,5 @@ window.footDebug = (id, ts) => ts.map(t => { if (BENCH.scene === 'ferry') benchP
   const f = v => v ? v.toArray().map(x => x.toFixed(3)).join(',') : '-'; return `${t} tgt0 ${f(u._ft && u._ft[0])} sole0 ${f(sole[0])} tgt1 ${f(u._ft && u._ft[1])} sole1 ${f(sole[1])} root ${f(ch.position)}`; }).join('\n');
 window.armTrace = (id, t0, t1, fps = 30) => { const out = []; for (let f = Math.round(t0 * fps); f <= Math.round(t1 * fps); f++) { const t = f / fps;
   if (BENCH.scene === 'ferry') benchPose(t); else SCENES[BENCH.scene].pose(t); const u = P(id).userData; out.push([+t.toFixed(3), ...u.arms.map(a => +a.rotation.x.toFixed(3)), +(u.chest ? u.chest.rotation.x : 0).toFixed(3), +u.head.rotation.x.toFixed(3)]); } return JSON.stringify(out); };
+// camTrace([t...]): camera/subject/prop positions per time, pose-only (no render). Debug for framing.
+window.camTrace = (ts, ids = ['kip']) => JSON.stringify(ts.map(t => { if (BENCH.scene === 'ferry') benchPose(t); else SCENES[BENCH.scene].pose(t); const f = v => [v.x, v.y, v.z].map(a => +a.toFixed(2)); return [t, BSHOT, f(BCAM.position), +BCAM.fov.toFixed(1), ...ids.map(i => f(P(i).position)), WORLD.tbox ? f(WORLD.tbox.position) : null]; }));

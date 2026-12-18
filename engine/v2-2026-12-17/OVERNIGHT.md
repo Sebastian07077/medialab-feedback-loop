@@ -12,3 +12,5 @@ alone 5:30-6:15 AM for the daily run; one batch/render at a time (two in paralle
 - [ ] Depth: depth-aware mist (mist that thins near the camera and around characters' legs)
 - [ ] Audio: harder audiolab round 3 (30 new HARD seeds) to make sure nothing regressed
 - [ ] Rebuild the showcase with everything and send before/after in the morning
+
+- [x] Camera + pose (found while testing edge wear): interact crouch shot B showed mostly the top/back of Kip's head filling half the frame. Two causes: camera 1.35 m above the box looking down, and a 'face-plant' crouch (torso 66 deg + head pitched down, face to the floor). Now: low three-quarter camera dollied by refit to fit him + box, and a lift-with-the-legs squat (hips drop .30, knees 1.9, torso 40 deg, head up). Face, hands and box read in one frame through crouch, grab and lift. Sample: samples_2026-12-18_overnight/crouch_shot_BEFORE_left_AFTER_mid_right.jpg. Backup scenes.part.pre_interactB_2026-12-18.
