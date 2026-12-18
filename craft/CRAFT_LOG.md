@@ -69,3 +69,8 @@ The production thread re-edited door_p3 with the new edit_ai.py (passed in 203 s
 ## 2026-12-17 7:42 PM ET: craft/engine run
 - Review: no new renders (the 3 dailies were re-reviewed at 4:42 PM). No new analytics rows.
 - Engine (Sound v2 row, "stereo panning of SFX"): video-pipeline/pipeline/audio.py gets a stereo path behind SOUND_V2=1 / story.sound_v2 (default off): voice centre, music decorrelated with two short random-phase FIRs (width .8), effects equal-power panned (optional 4th cue value = pan; otherwise a gentle fixed spread, never hard sides). Test on unauthorized_p2 voice/timeline: earshot stereo width -40.0 dB (mono, flagged) -> -14.6 dB (in range). Mono fold-down is 1.5 dB quieter in the music only; dialogue unaffected. Evidence: craft/engine/samples_2026-12-17_evening/daily_mix_*.wav. Backup: craft/backups/audio.py.pre_stereo_2026-12-17.
+
+## 2026-12-17 10:42 PM ET: craft/engine run
+- Review: no new renders.
+- Engine (Sound v2 row, "sub layer under reveals"): audio.music(sub=True) adds a sine an octave under the bass (root/4, soft attack); scenes with "reveal": true get soundstage.sub_hit on the cut. Both only under SOUND_V2 / story.sound_v2 (default off). Test on unauthorized_p2: earshot sub 20-60 Hz share -27.1 dB (flagged "thin bottom") -> -13.1 dB (in range); low 60-250 unchanged (-5.9); critique 15 -> 16 of 22. Backup: craft/backups/audio.py.pre_sub_2026-12-17.
+- Sound v2 status for the daily pipeline: end-card sting, stereo, sub layer all built and tested behind one switch. Remaining Sound v2 items: hit/whoosh on every cut, continuous bed under end card. Rollout waits on Sebastian's loudness decision.

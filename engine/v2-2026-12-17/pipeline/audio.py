@@ -32,7 +32,7 @@ def tone(freq, dur, kind="pluck"):
         return w * env(n, 0.002, 0.3)
 
 
-def music(dur, bpm=112, seed=4):
+def music(dur, bpm=112, seed=4, sub=False):
     """Bouncy pentatonic loop: bass on beats, marimba arpeggio on 8ths, soft hat."""
     rng = np.random.default_rng(seed)
     beat = 60 / bpm
@@ -46,6 +46,10 @@ def music(dur, bpm=112, seed=4):
         if b % 2 == 0:
             s = tone(root / 2, beat * 1.6, "bass") * 0.35
             out[i:i + len(s)] += s
+            if sub:   # Sound v2: a sine an octave under the bass, soft attack, so phones with real speakers get a floor
+                m = int(beat * 1.8 * SR); tt = np.arange(m) / SR
+                sb = np.sin(2 * np.pi * root / 4 * tt) * np.minimum(1, tt / .02) * np.exp(-tt / (beat * .9)) * 0.22
+                out[i:i + m] += sb[: len(out) - i]
         for h in range(2):
             j = i + int(h * beat / 2 * SR)
             f = root * pent[rng.integers(0, len(pent))] * (2 if rng.random() < 0.3 else 1)
@@ -233,7 +237,7 @@ def run(story, work, assets="assets"):
     voice, _ = sf.read(work / "voice.wav")
     n = len(voice)
     mp = story.get("music", {})
-    bed = np.resize(music(n / SR + 0.1, bpm=mp.get("bpm", 112), seed=mp.get("seed", 4)), n)
+    bed = np.resize(music(n / SR + 0.1, bpm=mp.get("bpm", 112), seed=mp.get("seed", 4), sub=_sound_v2(story)), n)
     # sidechain-style ducking: music drops ~10 dB while the narrator talks
     talk = np.zeros(n)
     for s in tl["scenes"]:
@@ -264,6 +268,10 @@ def run(story, work, assets="assets"):
             for c in cues:
                 place(c[0], s["start"] + c[1], c[2] if len(c) > 2 else 1.0, c[3] if len(c) > 3 else None)   # optional 4th: pan -1..1
         # "silence": [[offset, dur], ...] = gravity cuts out: music drops to nothing, whoomp on return
+        if _sound_v2(story) and sc.get("reveal"):   # "reveal": true -> a sub drop lands on the cut
+            import soundstage as _SS
+            hit = _SS.sub_hit(SR, 1.0) * 0.5; i = int(s["start"] * SR); m = min(len(hit), n - i)
+            if m > 0: fx[i:i + m] += hit[:m]; fx_pans.append((i, m, hit[:m], 0.0))
         for off, dur in sc.get("silence", []):
             a, b = int((s["start"] + off) * SR), int((s["start"] + off + dur) * SR)
             bed[a:b] = 0
