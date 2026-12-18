@@ -122,5 +122,8 @@ Measured skate, median m/s of grounded feet (v1 baseline → v2 now):
 ## 00:25 ET Dec 18 — chase stumble snap
 armTrace at 60 fps showed Juno's arms moving 30 rad/s for 3 frames at the stumble (5.13-5.18 s), on top of a ~14 rad/s run swing. Cause: stumble spring settle .16 with no onset. Now onset .1, settle .28, arms .7 + elbow .35. Peak accel 1584 -> 396 rad/s2, peak speed 30 -> 21.5. Backup scenes.part.pre_stumble2_2026-12-18.
 
-## 01:10 ET Dec 18 — interact crouch shot
+## 00:40 ET Dec 18 — interact crouch shot
 Before: half the frame was the back of Kip's head (camera above a forward-pitched head). New camTrace(ts) debug hook (pose-only positions). Crouch params now [.3,.3,1.3,1.9,.4,-.1] (was [.17,.4,1,1.55,.75,.25]); shot B camera low 3/4 + refit size full. PLAN.ib / PLAN.crouch / PLAN.edge are test overrides only.
+
+## 01:00 ET — chase B lamp wipe
+probeObj found base.part lamp (x 3.4, z 14) between lens and Juno. chaseB added to SHOT_MID/SHOT_SPAN; plan yaw .4 p .12 f1.5. Backup bench.part.pre_chaseB_2026-12-18.

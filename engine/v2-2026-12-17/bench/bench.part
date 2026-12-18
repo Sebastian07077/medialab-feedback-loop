@@ -62,7 +62,7 @@ const SHOT_T0 = {A: 0, B: 3.4, C: 6.6, D: 8.15};
 const SUBJ = (id, p) => typeof id === 'object' ? {obj: id, pos: p.clone(), h: typeof M2 !== 'undefined' && M2.standH ? M2.standH(id) : 2.4} : ({id, pos: p.clone ? p.clone() : V(p.x, p.y, p.z), h: typeof M2 !== 'undefined' && M2.standH ? M2.standH(P(id)) : 2.4});
 // best angles: before the first frame, each refit shot is posed at its middle and M2.bestAngle turns the camera to the nearest
 // heading with a clear view of its subjects (no crate, rail or other character in the way). Stored per shot, so it never jumps.
-const SHOT_PLAN = {}, SHOT_MID = {ferry: {A: 1.7, B: 5, C: 7.4, D: 9.1}, interact: {A: 1.2, C: 6.2}, night: {B: 6.3}}; let PLANNING = null, PLAN_INNER = false; const SHOT_SPAN = {ferry: {A: [.2, 3.3], B: [3.5, 6.5], C: [6.7, 8.1], D: [8.2, 9.9]}, interact: {A: [.1, 2.3], C: [4.7, 7.9]}, night: {B: [4.7, 7.9]}};
+const SHOT_PLAN = {}, SHOT_MID = {ferry: {A: 1.7, B: 5, C: 7.4, D: 9.1}, interact: {A: 1.2, C: 6.2}, night: {B: 6.3}, chase: {B: 5.8}}; let PLANNING = null, PLAN_INNER = false; const SHOT_SPAN = {ferry: {A: [.2, 3.3], B: [3.5, 6.5], C: [6.7, 8.1], D: [8.2, 9.9]}, interact: {A: [.1, 2.3], C: [4.7, 7.9]}, night: {B: [4.7, 7.9]}, chase: {B: [4.1, 7.6]}};
 function planShots() { if (BENCH._planned || !(BENCH.motion >= 2 && typeof M2 !== 'undefined' && M2.bestAngle && BENCH.framing !== false)) return; BENCH._planned = true;
   for (const [shot, tm] of Object.entries(SHOT_MID[BENCH.scene] || {})) { PLANNING = BENCH.scene + shot; if (BENCH.scene === 'ferry') benchPose(tm); else SCENES[BENCH.scene].pose(tm); }
   PLANNING = null; window.SHOT_PLAN = SHOT_PLAN; }
