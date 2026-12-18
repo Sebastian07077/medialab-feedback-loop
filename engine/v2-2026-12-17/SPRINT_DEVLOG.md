@@ -140,5 +140,8 @@ mistChars(scene, r) collects up to 6 characters (userData.head) into mist unifor
 ## 01:20 ET — audiolab HARD round 3
 30/30 judge pass (/tmp/al/h3). earshot: sub 20-60 Hz share is the one recurring miss; scenemix low-shelf on music tried and reverted (sub -28.8 -> -28.7).
 
-## 02:20 ET — showcase rebuild
+## 02:00 ET — showcase rebuild
 showcase.sh adds 'interact 2.2 6.0'. bench_mix score gains .55/.9 -> .8 (1.0 eerie)/1.1 chase after music presence fell to 50%. 23/23 launch-grade. Backups showcase.sh.pre_interact, bench_mix.py.pre_eerie.
+
+## 02:30 ET — planner sliver rule
+motion2 bestAngle: others (visible userData.head, visible parents) projected bbox; 2-45% in frame = +2.5. fz .8 candidate. Plans: chaseB .4 -> .8 (pursuer in frame), ferry/night/interact same. Backup motion2.part.pre_sliver_2026-12-18.
