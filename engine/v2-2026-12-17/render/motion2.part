@@ -404,7 +404,7 @@ const M2 = (() => {
     let dir; if (o.dir) dir = o.dir.clone().normalize(); else { const y = o.yaw ?? 0, p = o.pitch ?? -.08; dir = new THREE.Vector3(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)); }
     const flat = new THREE.Vector3(dir.x, 0, dir.z).normalize(), right = new THREE.Vector3(-flat.z, 0, flat.x);
     const top = Math.max(...items.map(i => i.pos.y + i.h)), h0 = items[0].h, span = S.part * h0;
-    let xs = items.map(i => i.pos.dot(right)); const xMin = Math.min(...xs) - .35, xMax = Math.max(...xs) + .35;   // shoulders
+    let xs = items.map(i => i.pos.dot(right)); const xMin = Math.min(...xs) - .35 - (o.pad ?? 0), xMax = Math.max(...xs) + .35 + (o.pad ?? 0);   // shoulders (+ o.pad: how far a lean or gesture reaches past them in this shot)
     const fh = span / S.fill;                                                                                            // frame height at the subject
     let D = fh / (2 * tn); D = Math.max(D, (xMax - xMin) / (o.fitW ?? .84) / (2 * tn * asp), o.dist ?? 0);
     const FH = 2 * D * tn, cy = top + S.head * FH - FH / 2;                                                            // frame centre height at the subject plane

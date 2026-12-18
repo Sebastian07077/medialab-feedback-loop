@@ -148,3 +148,6 @@ motion2 bestAngle: others (visible userData.head, visible parents) projected bbo
 
 ## 02:35 ET — audit + flinch snap
 audit.sh full run (/tmp/audit18) flagged ferry arms 621 rad/s2 @7.43. react(): hit = spring(onset(x,.08), .24, .55). Backup motion2.part.pre_reactonset_2026-12-18.
+
+## 03:10 ET — gesture pad
+refit planning: pad = max over poses/subjects of |bbox corner . right - root . right| - .35 (visible opaque meshes only); SHOT_PLAN.pad = min(.3, pad/2); M2.frame o.pad widens xMin/xMax. Backups *.pre_pad_2026-12-18.
