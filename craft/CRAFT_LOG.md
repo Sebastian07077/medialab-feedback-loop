@@ -77,3 +77,8 @@ The production thread re-edited door_p3 with the new edit_ai.py (passed in 203 s
 
 ## 04:05 AM Dec 18 — overnight engine sprint
 Fixed: chase stumble and ferry flinch arm snaps (eased onsets), interact crouch (camera + lift-with-legs pose), chase lamp-pole wipe and pursuer-in-frame (planner + new sliver rule), aerial opening crop, framer room for leans, pole edge-wear striping. Built: engine audit tool, box-edge wear and mist parting (off), Sound v2 sub room (off). Audio HARD round 3 30/30. Showcase 23/23. Open: ferry D staging (Kip's arm in Ansel's single).
+
+## 7:42 AM Dec 18 — craft run
+A. Review: no new renders since the Dec 17 dailies (all 30 files already in craft_db; no 2026-12-18 render folder). Nothing to score.
+B. Engine: the overnight sprint already covered this run's roadmap work (Motion v2 snaps, edge wear, mist parting, Sound v2 sub layer). Roadmap doc statuses updated: row 2 in progress, row 6 partly built, row 7 tested and kept off.
+C. Next run: Motion v2 secondary motion on accessories (Juno's bun, Ansel's coat tail), measured with armTrace-style lag traces.
