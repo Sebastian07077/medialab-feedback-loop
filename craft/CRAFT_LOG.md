@@ -108,3 +108,7 @@ C. Engine frozen: no engine work this run.
 ## 7:42 PM Dec 18 — craft review run (engine frozen)
 A. Review: gull-point/bellecam/day02/gullpoint_d02_bellecam_final.mp4 (Belle Cam thread). Overall 100 (audio 95); the earlier loudness-swing and sparse-audio flags are gone; one low flag: 30% of motion events have a sound. 11 cuts (2.9/10 s), longest shot 7.8 s. The kokoro/_v2 file is an intermediate; skipped.
 B. Blockers: none. C. No engine work.
+
+## 10:42 PM Dec 18 — craft review run (engine frozen)
+A. Review: murkwell-shorts/sneeze_money/renders/sneeze_money_final.mp4. Overall 98 (audio 83). Medium: dead air 38.5–40.0 s (fill with room tone or an SFX). Low: very high motion peaks (p90 26, check shake), pauses over 1.2 s at 29.9/38.2/47.6/53.5, 30% of motion events with a sound. 41 cuts (6.3/10 s), longest shot 3.6 s, -15.1 LUFS. _clean.mp4 is the no-caption variant; skipped.
+B. Blockers: none (dead air is a mix fix, not an engine limitation). C. No engine work.
