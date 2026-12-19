@@ -27,22 +27,27 @@ def client(cur, session=None):
         put_secret(cur, "ig_token_kind", "user", None)
         audit(cur, "setup", "token_bootstrapped", {})
     ig = Instagram(tok, session=session)
-    if tok.startswith("EAA") and os.environ.get("META_APP_SECRET") and get_secret(cur, "ig_token_kind") != "page":
-        # Turn a short-lived Facebook code into a 60-day one ourselves (no "Extend" step needed).
+    kind = get_secret(cur, "ig_token_kind")
+    # kinds: user (short-lived), user_long (60 days), page (from a short code: short), page_long (no expiry)
+    if boot.startswith("EAA") and os.environ.get("META_APP_SECRET") and kind in (None, "user", "page"):
+        # Turn the short-lived Facebook code into a 60-day one ourselves (no "Extend" step needed).
+        sec = os.environ["META_APP_SECRET"].strip()
         try:
             ig.base = ig.FB_BASE
-            app_id = ig._req("GET", "debug_token", input_token=tok)["data"]["app_id"]
+            ig.token = boot
+            app_id = ig._req("GET", "debug_token", input_token=boot)["data"]["app_id"]
             ll = ig._req("GET", "oauth/access_token", grant_type="fb_exchange_token", client_id=app_id,
-                         client_secret=os.environ["META_APP_SECRET"].strip(), fb_exchange_token=tok)["access_token"]
+                         client_secret=sec, fb_exchange_token=boot)["access_token"]
             ig.token = tok = ll
             put_secret(cur, "ig_token", ll, now() + timedelta(days=60))
-            audit(cur, "setup", "token_extended", {})
             put_secret(cur, "ig_token_kind", "user_long", None)
+            kind = "user_long"
+            audit(cur, "setup", "token_extended", {})
         except Exception as e:
-            audit(cur, "setup", "token_extend_failed",
-                  {"error": str(e).replace(os.environ["META_APP_SECRET"], "[REDACTED]")[:300]})
+            ig.token = tok
+            audit(cur, "setup", "token_extend_failed", {"error": str(e).replace(sec, "[REDACTED]")[:300]})
     audit(cur, "setup", "host_detected", {"log": ig.detect()})
-    if ig.base == ig.FB_BASE and get_secret(cur, "ig_token_kind") != "page":
+    if ig.base == ig.FB_BASE and kind in (None, "user", "user_long"):
         # A Page token made from a long-lived user token never expires, so swap to it once.
         try:
             pages = ig._req("GET", "me/accounts", fields="access_token,instagram_business_account{id}")
@@ -58,8 +63,8 @@ def client(cur, session=None):
                 if pg.get("access_token") and _reaches_ig(pg):
                     ig.token = pg["access_token"]
                     put_secret(cur, "ig_token", ig.token, None)
-                    put_secret(cur, "ig_token_kind", "page", None)
-                    audit(cur, "setup", "page_token_adopted", {"page_id": pg.get("id")})
+                    put_secret(cur, "ig_token_kind", "page_long" if kind == "user_long" else "page", None)
+                    audit(cur, "setup", "page_token_adopted", {"page_id": pg.get("id"), "permanent": kind == "user_long"})
                     break
             else:
                 audit(cur, "setup", "page_token_no_match",
