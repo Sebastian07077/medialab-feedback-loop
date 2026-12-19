@@ -1,0 +1,74 @@
+
+// ---------- 2D overlays ----------
+function faceDraw(g2, x, y, s, o = {}) {      // a quick cube-person portrait for screens (same design language as Max)
+  g2.save(); g2.translate(x, y); g2.fillStyle = o.shirt || '#3a7ad8'; g2.fillRect(-s * .75, s * .55, s * 1.5, s * .8);
+  g2.fillStyle = o.skin || '#e8c0a0'; g2.fillRect(-s * .5, -s * .5, s, s * .95); g2.fillStyle = o.hair || '#2a1a10'; g2.fillRect(-s * .54, -s * .64, s * 1.08, s * .3);
+  if (o.bun) { g2.beginPath(); g2.arc(0, -s * .72, s * .2, 0, 7); g2.fill(); }
+  g2.fillStyle = '#fff'; [-1, 1].forEach(d => g2.fillRect(d * s * .22 - s * .12, -s * .2, s * .24, s * .24)); g2.fillStyle = '#111'; [-1, 1].forEach(d => g2.fillRect(d * s * .22 - s * .05, -s * .16, s * .12, s * .16));
+  if (o.glasses) { g2.strokeStyle = '#111'; g2.lineWidth = s * .04; [-1, 1].forEach(d => g2.strokeRect(d * s * .22 - s * .15, -s * .23, s * .3, s * .3)); }
+  g2.fillStyle = '#6b2a2a'; const mo = o.mouth || 0; g2.fillRect(-s * .13 - mo * s * .05, s * .22, s * .26 + mo * s * .1, s * .06 + mo * s * .22); g2.restore();
+}
+function card8(t) { const x = t - K.s2; if (x > 1.25) return; const a = clamp(x * 10) * clamp((1.25 - x) * 5); g.save(); g.globalAlpha = a; g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, W, H);
+  if (x < .3) { g.globalAlpha = .35 * a; for (let y = (Math.floor(t * 900) % 12); y < H; y += 12) { g.fillStyle = '#fff'; g.fillRect(0, y, W, 2); } g.globalAlpha = a; }
+  g.textAlign = 'center'; g.lineWidth = 14; g.strokeStyle = '#000'; g.fillStyle = '#fff'; g.font = `900 104px ${FONT}`; g.strokeText('8 HOURS', W / 2, 860); g.fillText('8 HOURS', W / 2, 860); g.strokeText('EARLIER', W / 2, 975); g.fillText('EARLIER', W / 2, 975); g.restore(); }
+function ffOverlay(t) { g.save(); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, 0, W, H); g.textAlign = 'left'; g.font = `900 92px ${FONT}`; g.lineWidth = 12; g.strokeStyle = '#000'; g.fillStyle = '#fff'; const s = '▶▶ x8'; g.strokeText(s, 60, 640); g.fillText(s, 60, 640);
+  g.globalAlpha = .25; for (let y = (Math.floor(t * 1200) % 9); y < H; y += 9) { g.fillStyle = '#fff'; g.fillRect(0, y, W, 1); } g.restore(); }
+function appOverlay(t) {   // the clip goes viral on LOOPR (fictional app)
+  const x = t - K.s5; const pic = gl.domElement; g.fillStyle = '#0b0b10'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#ff3a6a'; g.font = `900 54px ${FONT}`; g.textAlign = 'left'; g.fillText('LOOPR', 60, 520); g.fillStyle = '#888'; g.font = `600 32px ${FONT}`; g.fillText('For You', 260, 518);
+  const vy = 560, vw = 960, vh = 860; g.save(); rr(60, vy, vw, vh, 30); g.clip(); g.drawImage(pic, 0, (1920 - 1080 * vh / vw) / 2 - 120, 1080, 1080 * vh / vw, 60, vy, vw, vh); g.restore();
+  const views = Math.round(1000 * Math.pow(1000, clamp(x / (K.s5b - K.s5 - .3)))); const vs = views >= 1e6 ? '1.0M' : views >= 1e5 ? Math.round(views / 1000) + 'K' : views.toLocaleString('en-US');
+  g.fillStyle = 'rgba(0,0,0,.55)'; rr(84, vy + 24, 360, 70, 35); g.fill(); g.fillStyle = '#fff'; g.font = `800 40px ${FONT}`; g.fillText('▶ ' + vs + ' views', 108, vy + 73);
+  g.textAlign = 'center'; [['♥', Math.round(views * .12)], ['↗', Math.round(views * .03)]].forEach(([ic, n], i) => { const y = vy + 480 + i * 150; g.fillStyle = '#fff'; g.font = `900 70px ${FONT}`; g.fillText(ic, W - 130, y); g.font = `800 30px ${FONT}`; g.fillText(n >= 1000 ? Math.round(n / 1000) + 'K' : n, W - 130, y + 44); });
+  const cm = [[.4, 'can he reach my top shelf'], [K.isthat - K.s5, 'Is that Max?'], [K.thats - K.s5, "That's Max!!"], [K.cm[0] - K.s5, 'MAX!'], [K.cm[1] - K.s5, 'MAX!!'], [K.cm[2] - K.s5, 'MAAAX']];
+  const shown = cm.filter(c => x > c[0]); shown.slice(-4).forEach((c, i, arr) => { const age = x - c[0], y = vy + vh - 230 - (arr.length - 1 - i) * 84, a = clamp(age * 8); g.save(); g.globalAlpha = a; g.translate(0, (1 - a) * 30);
+    g.fillStyle = 'rgba(20,20,28,.88)'; g.font = `800 38px ${FONT}`; const w2 = g.measureText(c[1]).width + 110; rr(90, y - 50, w2, 70, 35); g.fill(); g.fillStyle = ['#ffd23a', '#7ad8ff', '#ff8ab0', '#9aff8a'][i % 4]; g.beginPath(); g.arc(122, y - 15, 20, 0, 7); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText(c[1], 152, y); g.restore(); });
+}
+function newsOverlay(t) { const since = t - K.anchor; g.save(); const y = 1010, a = clamp(since * 4); g.globalAlpha = a;
+  g.fillStyle = '#c4161c'; g.fillRect(0, y, W, 76); g.fillStyle = '#ffffff'; g.font = `900 44px ${FONT}`; g.textAlign = 'left'; g.fillText('BREAKING NEWS', 40, y + 54);
+  g.fillStyle = '#0d1b33'; g.fillRect(0, y + 76, W, 88); g.fillStyle = '#fff'; g.font = `800 40px ${FONT}`; g.fillText('LOCAL MAN GETS TOO MUCH ATTENTION', 40, y + 134);
+  g.fillStyle = '#c4161c'; rr(W - 170, 470, 130, 60, 10); g.fill(); g.fillStyle = '#fff'; g.font = `900 40px ${FONT}`; g.textAlign = 'center'; g.fillText('LIVE', W - 105, 514);
+  g.fillStyle = '#2a5ad8'; rr(40, 470, 150, 60, 10); g.fill(); g.fillStyle = '#fff'; g.fillText('CH 9', 115, 514);
+  const px = W - 300, py = y - 330; g.fillStyle = '#fff'; g.fillRect(px - 6, py - 6, 272, 302); g.fillStyle = '#1a2a50'; g.fillRect(px, py, 260, 290); faceDraw(g, px + 130, py + 130, 130, {skin: '#f2d0b0', hair: '#d9b26a', shirt: '#7a1f3d', mouth: Math.abs(Math.sin(t * 15)) * (since < 2.6 ? 1 : 0)});
+  g.restore(); }
+function webScreen(t) {   // the ban backfires: headlines + livestreams
+  const x = t - K.s8; g.fillStyle = '#101018'; g.fillRect(0, 0, W, H);
+  const tiles = [['#e8c0a0', '#2a1a10', '#d84a3a'], ['#8d5a3c', '#111', '#3aa86a'], ['#f2d0b0', '#d9b26a', '#c86ad8', true], ['#c88a5e', '#3a2a1a', '#f2b81a'], ['#6a4030', '#111', '#3a7ad8', false, true], ['#e9b48e', '#8a6a3a', '#ff8a3a']];
+  const labels = ['SAYING IT ANYWAY', 'my grandma said it', 'DAY 1 OF SAYING IT', 'cant stop wont stop', 'HE IS LISTENING', 'ok one more time'];
+  tiles.forEach(([sk, hr, sh, bun, gl2], i) => { const c = i % 2, r = Math.floor(i / 2), tx = 60 + c * 490, ty = 470 + r * 440, ap = clamp((x - .15 - i * .12) * 6); if (ap <= 0) return; g.save(); g.globalAlpha = ap; g.translate(tx + 235, ty + 205); g.scale(.8 + .2 * ap, .8 + .2 * ap); g.translate(-235, -205);
+    g.fillStyle = ['#203048', '#30203a', '#1e3a2e', '#3a2a1e', '#202a3a', '#2e1e2e'][i]; rr(0, 0, 470, 410, 24); g.fill(); g.save(); rr(0, 0, 470, 410, 24); g.clip();
+    const talk = Math.abs(Math.sin((t + i) * 13)) * (Math.sin(t * 3 + i * 2) > -.2 ? 1 : 0); faceDraw(g, 235, 200, 190, {skin: sk, hair: hr, shirt: sh, bun, glasses: gl2, mouth: talk}); g.restore();
+    g.fillStyle = '#e8162a'; rr(16, 16, 108, 44, 10); g.fill(); g.fillStyle = '#fff'; g.font = `900 28px ${FONT}`; g.textAlign = 'left'; g.fillText('● LIVE', 26, 48);
+    g.fillStyle = 'rgba(0,0,0,.6)'; rr(16, 340, 438, 54, 12); g.fill(); g.fillStyle = '#fff'; g.font = `800 28px ${FONT}`; g.fillText(labels[i], 30, 377); g.restore(); });
+  const stamp = (txt, at, y, c, rot) => { const s = t - at; if (s < 0) return; const k = 1 + 2.2 * Math.exp(-s * 14); g.save(); g.translate(W / 2, y); g.rotate(rot); g.scale(k, k); g.globalAlpha = clamp(s * 10);
+    let fs = 78; g.font = `900 ${fs}px ${FONT}`; while (g.measureText(txt).width > W - 140) { fs -= 4; g.font = `900 ${fs}px ${FONT}`; } const w2 = g.measureText(txt).width + 60; g.fillStyle = c; rr(-w2 / 2, -66, w2, 100, 14); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(txt, 0, 10); g.restore(); };
+  stamp('GOVERNMENT BANS NAME', K.s8 + .05, 760, '#111', -.05); stamp('DO NOT SAY "MAX"', K.s8 + 1.0, 1080, '#d01818', .04);
+}
+const GRADE = {sky: 'saturate(1.1) contrast(1.06) brightness(1.04)', morning: 'saturate(1.12) contrast(1.04) sepia(0.08) brightness(1.04)', office: 'saturate(0.85) contrast(1.08) brightness(1.0)', town: 'saturate(1.12) contrast(1.06) brightness(1.03)', gov: 'saturate(0.9) contrast(1.12) brightness(0.98)', stadium: 'saturate(1.25) contrast(1.08) brightness(1.05)', space: 'saturate(1.15) contrast(1.1)'};
+const GRAIN = [0, 1, 2, 3].map(k => { const c = document.createElement('canvas'); c.width = 360; c.height = 640; const x = c.getContext('2d'), im = x.createImageData(360, 640), r = rnd(k * 31 + 7); for (let i = 0; i < im.data.length; i += 4) { const v = r() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } x.putImageData(im, 0, 0); return c; });
+function shotAt(t) { let i = SHOTS.findIndex(s => t >= s.a && t < s.b); if (i < 0) i = SHOTS.length - 1; return i; }
+window.setPlan = p => { PLAN = p; loadTimeline(p.timeline); ngWorld(); buildShots(); return SHOTS.length; };
+window.renderAt = (t, q = .9) => {
+  const i = shotAt(t), sh = SHOTS[i], s = SETS[sh.set];
+  if (sh.set !== 'black') { sh.f(t); s.updateMatrixWorld(true);
+    gl.toneMappingExposure = s.userData.exposure || 1.2; FX.cfg.rim = s.userData.cfgRim ?? .4; FX.cfg.rimColor = s.userData.rimColor ?? 0xffffff;
+    FX.render(s, CAM, {time: t, followShadow: sh.set === 'town' ? V(0, 0, 0) : undefined, shadowSize: sh.set === 'town' ? 60 : undefined});
+    g.clearRect(0, 0, W, H); g.filter = GRADE[sh.stage] || 'none'; g.drawImage(gl.domElement, 0, 0); g.filter = 'none';
+    if (sh.stage === 'office') { g.save(); g.globalCompositeOperation = 'soft-light'; g.fillStyle = 'rgba(60,110,120,0.25)'; g.fillRect(0, 0, W, H); g.restore(); }
+    if (sh.stage === 'morning') { g.save(); g.globalCompositeOperation = 'soft-light'; g.fillStyle = 'rgba(255,200,120,0.22)'; g.fillRect(0, 0, W, H); g.restore(); }
+    if (sh.stage === 'gov') { g.save(); g.globalCompositeOperation = 'soft-light'; g.fillStyle = 'rgba(40,60,110,0.3)'; g.fillRect(0, 0, W, H); g.restore(); }
+    g.save(); g.globalAlpha = .045; g.drawImage(GRAIN[Math.floor(t * 24) % GRAIN.length], 0, 0, W, H); g.restore();
+    const vg = g.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, H * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.4)'); g.fillStyle = vg; g.fillRect(0, 0, W, H); }
+  if (sh.app) appOverlay(t);
+  if (sh.web) webScreen(t);
+  if (sh.news) newsOverlay(t);
+  if (sh.ff) ffOverlay(t);
+  if (sh.card8) card8(t);
+  if (!sh.noHud) heightHud(t);
+  if (t > K.end - 1.4) { g.save(); g.globalAlpha = .6; g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `500 30px ${FONT}`; g.fillText('AI-assisted animation · AI voices', W / 2, 1860); g.restore(); }
+  if (PLAN && PLAN.label) { g.save(); g.fillStyle = '#ff0'; g.font = `900 40px ${FONT}`; g.textAlign = 'left'; g.fillText(`${PLAN.label} t=${t.toFixed(2)} #${i}`, 30, 1900); g.restore(); }
+  return out.toDataURL('image/jpeg', q);
+};
+window.NEW_DURATION = null;
+window.ready = true;
+</script></body></html>
