@@ -1,0 +1,68 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 0
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Cap,Inter Display,78,&H00FFFFFF,&H00FFFFFF,&H00000000,&H78000000,1,0,0,0,100,100,0,0,1,7,3,2,90,90,470,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.02,0:00:01.60,Cap,,0,0,0,,{\i1\fscx108\fscy108\t(0,80,\fscx100\fscy100)}"MAX... WHERE HAVE\N{\c&H002BE6FF&}YOU{\c&H00FFFFFF&} BEEN?"
+Dialogue: 0,0:00:01.60,0:00:02.15,Cap,,0,0,0,,{\i1\fscx108\fscy108\t(0,80,\fscx100\fscy100)}"AT WORK."
+Dialogue: 0,0:00:02.15,0:00:03.01,Cap,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}WHAT IF\NEVERY {\c&H002BE6FF&}LIE{\c&H00FFFFFF&}
+Dialogue: 0,0:00:03.01,0:00:04.54,Cap,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}CREATED {\c&H002BE6FF&}ANOTHER{\c&H00FFFFFF&}\N{\c&H002BE6FF&}YOU?{\c&H00FFFFFF&}
+Dialogue: 0,0:00:04.54,0:00:05.51,Cap,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}IT STARTED\NTHIS MORNING
+Dialogue: 0,0:00:05.51,0:00:06.30,Cap,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}WHEN YOUR\NMOM ASKED
+Dialogue: 0,0:00:06.30,0:00:06.95,Cap,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}IF YOU'D\NCLEANED
+Dialogue: 0,0:00:06.95,0:00:07.86,Cap,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}YOUR ROOM.
+Dialogue: 0,0:00:07.86,0:00:09.09,Cap,,0,0,0,,{\i1\fscx108\fscy108\t(0,80,\fscx100\fscy100)}"DID {\c&H002BE6FF&}YOU{\c&H00FFFFFF&} CLEAN\NYOUR ROOM?"
+Dialogue: 0,0:00:09.14,0:00:09.64,Cap,,0,0,0,,{\i1\fscx108\fscy108\t(0,80,\fscx100\fscy100)}"YEAH."
+Dialogue: 0,0:00:10.27,0:00:10.95,Cap,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}THEN {\c&H002BE6FF&}YOU{\c&H00FFFFFF&}\NREALIZE
+Dialogue: 0,0:00:10.95,0:00:11.59,Cap,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}YOU'VE DISCOVERED
+Dialogue: 0,0:00:11.59,0:00:12.33,Cap,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}THE ULTIMATE\NLIFE
+Dialogue: 0,0:00:12.33,0:00:13.01,Cap,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}HACK.
+Dialogue: 0,0:00:13.01,0:00:14.52,Cap,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}WHY DO\NANYTHING YOURSELF?
+Dialogue: 0,0:00:14.52,0:00:15.41,Cap,,0,0,0,,{\i1\fscx108\fscy108\t(0,80,\fscx100\fscy100)}"I LOVE\NCLEANING."
+Dialogue: 0,0:00:15.41,0:00:16.59,Cap,,0,0,0,,{\i1\fscx108\fscy108\t(0,80,\fscx100\fscy100)}"I LOVE\NDOING DISHES."
+Dialogue: 0,0:00:16.59,0:00:17.88,Cap,,0,0,0,,{\i1\fscx108\fscy108\t(0,80,\fscx100\fscy100)}"I LOVE GOING\NTO WORK!"
+Dialogue: 0,0:00:20.31,0:00:21.01,Cap,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}THERE'S JUST\NONE
+Dialogue: 0,0:00:21.01,0:00:21.61,Cap,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}PROBLEM.
+Dialogue: 0,0:00:21.61,0:00:22.55,Cap,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}THEY'RE EXACTLY\NLIKE
+Dialogue: 0,0:00:22.55,0:00:23.04,Cap,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}{\c&H002BE6FF&}YOU.{\c&H00FFFFFF&}
+Dialogue: 0,0:00:23.04,0:00:23.58,Cap,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}AND THEY\NDON'T WANT
+Dialogue: 0,0:00:23.58,0:00:24.56,Cap,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}TO WORK\NEITHER.
+Dialogue: 0,0:00:24.56,0:00:25.97,Cap,,0,0,0,,{\i1\fscx108\fscy108\t(0,80,\fscx100\fscy100)}"DID {\c&H002BE6FF&}YOU{\c&H00FFFFFF&} FINISH\NTHAT REPORT?"
+Dialogue: 0,0:00:25.97,0:00:26.83,Cap,,0,0,0,,{\i1\fscx108\fscy108\t(0,80,\fscx100\fscy100)}"OF COURSE."
+Dialogue: 0,0:00:27.03,0:00:28.11,Cap,,0,0,0,,{\i1\fscx108\fscy108\t(0,80,\fscx100\fscy100)}"ALREADY FINISHED."
+Dialogue: 0,0:00:28.41,0:00:29.63,Cap,,0,0,0,,{\i1\fscx108\fscy108\t(0,80,\fscx100\fscy100)}"I ALREADY\NCLEANED."
+Dialogue: 0,0:00:29.86,0:00:30.55,Cap,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}WITHIN AN\NHOUR,
+Dialogue: 0,0:00:30.55,0:00:31.38,Cap,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}YOU'VE GOT\NHUNDREDS
+Dialogue: 0,0:00:31.38,0:00:32.75,Cap,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}OF VERSIONS\NOF YOURSELF.
+Dialogue: 0,0:00:32.75,0:00:33.89,Cap,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}THEY ALL\NWANT FOOD,
+Dialogue: 0,0:00:33.89,0:00:34.69,Cap,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}THEY ALL\NWANT MONEY,
+Dialogue: 0,0:00:34.69,0:00:35.62,Cap,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}AND NOT\NONE OF
+Dialogue: 0,0:00:35.62,0:00:36.81,Cap,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}THEM WANTS\NA JOB.
+Dialogue: 0,0:00:36.81,0:00:37.86,Cap,,0,0,0,,{\i1\fscx108\fscy108\t(0,80,\fscx100\fscy100)}"DO {\c&H002BE6FF&}YOU{\c&H00FFFFFF&} HAVE\N{\c&H002BE6FF&}ANOTHER{\c&H00FFFFFF&} CARD?"
+Dialogue: 0,0:00:37.86,0:00:38.32,Cap,,0,0,0,,{\i1\fscx108\fscy108\t(0,80,\fscx100\fscy100)}"YEAH."
+Dialogue: 0,0:00:39.81,0:00:40.99,Cap,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}YOUR {\c&H002BE6FF&}POPULATION{\c&H00FFFFFF&}\NSTARTS
+Dialogue: 0,0:00:40.99,0:00:42.10,Cap,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}DOUBLING FASTER\NTHAN
+Dialogue: 0,0:00:42.10,0:00:43.52,Cap,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}ANYONE CAN\NCONTROL.
+Dialogue: 0,0:00:43.52,0:00:44.99,Cap,,0,0,0,,{\i1\fscx108\fscy108\t(0,80,\fscx100\fscy100)}"ARE {\c&H002BE6FF&}YOU{\c&H00FFFFFF&} RESPONSIBLE\NFOR THIS?"
+Dialogue: 0,0:00:44.99,0:00:45.49,Cap,,0,0,0,,{\i1\fscx108\fscy108\t(0,80,\fscx100\fscy100)}"NO."
+Dialogue: 0,0:00:47.64,0:00:49.32,Cap,,0,0,0,,{\i1\fscx108\fscy108\t(0,80,\fscx100\fscy100)}"MAX... WHERE HAVE\N{\c&H002BE6FF&}YOU{\c&H00FFFFFF&} BEEN?"
+Dialogue: 0,0:00:49.32,0:00:50.01,Cap,,0,0,0,,{\i1\fscx108\fscy108\t(0,80,\fscx100\fscy100)}"AT WORK."
+Dialogue: 0,0:00:50.31,0:00:51.25,Cap,,0,0,0,,{\i1\fscx108\fscy108\t(0,80,\fscx100\fscy100)}"SERIOUSLY?"
+Dialogue: 0,0:00:51.40,0:00:52.31,Cap,,0,0,0,,{\i1\fscx108\fscy108\t(0,80,\fscx100\fscy100)}"THAT'S THE\NONLY {\c&H002BE6FF&}LIE"{\c&H00FFFFFF&}
+Dialogue: 0,0:00:52.31,0:00:53.37,Cap,,0,0,0,,{\i1\fscx108\fscy108\t(0,80,\fscx100\fscy100)}"I'VE TOLD\NTODAY."
+Dialogue: 0,0:00:53.80,0:00:54.74,Cap,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}THE {\c&H002BE6FF&}GOVERNMENT{\c&H00FFFFFF&}\NFINALLY
+Dialogue: 0,0:00:54.74,0:00:55.59,Cap,,0,0,0,,{\fscx108\fscy108\t(0,80,\fscx100\fscy100)}STEPS IN.
+Dialogue: 0,0:00:55.59,0:00:56.62,Cap,,0,0,0,,{\i1\fscx108\fscy108\t(0,80,\fscx100\fscy100)}"WILL THE\N{\c&H002BE6FF&}ORIGINAL{\c&H00FFFFFF&} MAX"
+Dialogue: 0,0:00:56.62,0:00:57.79,Cap,,0,0,0,,{\i1\fscx108\fscy108\t(0,80,\fscx100\fscy100)}"PLEASE RAISE\NHIS HAND?"
+Dialogue: 0,0:00:58.04,0:00:59.42,Cap,,0,0,0,,{\i1\fscx108\fscy108\t(0,80,\fscx100\fscy100)}"ARE {\c&H002BE6FF&}YOU{\c&H00FFFFFF&} ALL\NTELLING THE TRUTH?"
+Dialogue: 0,0:00:59.48,0:01:00.25,Cap,,0,0,0,,{\i1\fscx108\fscy108\t(0,80,\fscx100\fscy100)}"YES!"
+Dialogue: 0,0:01:01.62,0:01:02.43,Cap,,0,0,0,,{\i1\fscx108\fscy108\t(0,80,\fscx100\fscy100)}"ARE {\c&H002BE6FF&}YOU{\c&H00FFFFFF&}\NEVER GOING"
+Dialogue: 0,0:01:02.43,0:01:03.33,Cap,,0,0,0,,{\i1\fscx108\fscy108\t(0,80,\fscx100\fscy100)}"TO {\c&H002BE6FF&}LIE{\c&H00FFFFFF&} TO\NME AGAIN?"
+Dialogue: 0,0:01:03.33,0:01:03.97,Cap,,0,0,0,,{\i1\fscx108\fscy108\t(0,80,\fscx100\fscy100)}"NEVER."
