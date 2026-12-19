@@ -33,10 +33,11 @@ def client(cur, session=None):
             ig.base = ig.FB_BASE
             app_id = ig._req("GET", "debug_token", input_token=tok)["data"]["app_id"]
             ll = ig._req("GET", "oauth/access_token", grant_type="fb_exchange_token", client_id=app_id,
-                         client_secret=os.environ["META_APP_SECRET"], fb_exchange_token=tok)["access_token"]
+                         client_secret=os.environ["META_APP_SECRET"].strip(), fb_exchange_token=tok)["access_token"]
             ig.token = tok = ll
             put_secret(cur, "ig_token", ll, now() + timedelta(days=60))
             audit(cur, "setup", "token_extended", {})
+            put_secret(cur, "ig_token_kind", "user_long", None)
         except Exception as e:
             audit(cur, "setup", "token_extend_failed",
                   {"error": str(e).replace(os.environ["META_APP_SECRET"], "[REDACTED]")[:300]})
@@ -45,8 +46,16 @@ def client(cur, session=None):
         # A Page token made from a long-lived user token never expires, so swap to it once.
         try:
             pages = ig._req("GET", "me/accounts", fields="access_token,instagram_business_account{id}")
+            def _reaches_ig(pg):
+                if (pg.get("instagram_business_account") or {}).get("id") == ig.ig_user_id:
+                    return True
+                try:   # the link may not show in that field: test the Page code directly
+                    probe = Instagram(pg["access_token"]); probe.base = probe.FB_BASE
+                    return probe._req("GET", ig.ig_user_id, fields="id").get("id") == ig.ig_user_id
+                except Exception:
+                    return False
             for pg in pages.get("data", []):
-                if (pg.get("instagram_business_account") or {}).get("id") == ig.ig_user_id and pg.get("access_token"):
+                if pg.get("access_token") and _reaches_ig(pg):
                     ig.token = pg["access_token"]
                     put_secret(cur, "ig_token", ig.token, None)
                     put_secret(cur, "ig_token_kind", "page", None)
