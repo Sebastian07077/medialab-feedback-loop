@@ -122,3 +122,6 @@ A. Review:
 - murkwell-shorts/name_growth/renders/name_growth_final.mp4: overall 88, hook 63. High: first 3 s move less than the rest and have no cut; medium: the picture barely changes in the first 2 s. Low: pause at 17.6 s, 21% of motion events with a sound. 27 cuts, -15.3 LUFS.
 - gull-point/bellecam/day03/gullpoint_d03_bellecam.mp4: overall 99 (audio 88). Medium: sound lags picture by 136 ms (shift SFX earlier). 12 cuts, longest 7.2 s, -14.4 LUFS.
 B. Blockers: none. C. No engine work.
+
+## 1:42 PM Dec 19 — craft review run (engine frozen)
+No new renders since 10:42 AM. No blockers, no engine work.
