@@ -22,7 +22,7 @@ function bankCard(t, big = false, enlargeAt = null) {
   g.restore();
 }
 function newsOverlay(t, since) {
-  g.save(); const y = 1150, a = clamp(since * 4); g.globalAlpha = a;
+  g.save(); const y = 980, a = clamp(since * 4); g.globalAlpha = a;
   g.fillStyle = '#c4161c'; g.fillRect(0, y, W, 84); g.fillStyle = '#ffffff'; g.font = `900 48px ${FONT}`; g.textAlign = 'left'; g.fillText('BREAKING NEWS', 40, y + 60);
   g.fillStyle = '#0d1b33'; g.fillRect(0, y + 84, W, 96); g.fillStyle = '#fff'; g.font = `800 42px ${FONT}`; g.fillText('LOCAL MAN SNEEZES, BREAKS ECONOMY', 40, y + 148);
   g.fillStyle = '#c4161c'; rr(W - 170, 140, 130, 60, 10); g.fill(); g.fillStyle = '#fff'; g.font = `900 40px ${FONT}`; g.textAlign = 'center'; g.fillText('LIVE', W - 105, 184);
@@ -54,11 +54,21 @@ function poseShot(t) {
   return {i, sh, s};
 }
 const FLOWER_SPOT = {l: null};
-window.renderAt = (t, q = .9) => {
+// ---------- edit decision list: consequence-first hook, rewind, then the story with dead air trimmed ----------
+const HOOK = 3.3, RW = .55;
+const CUTS = [[3.4, 3.8], [17.0, 17.2], [22.95, 23.4], [30.95, 31.3], [39.3, 40.3], [48.8, 49.0], [55.2, 55.5]], OLD_END = 63.9;
+function newToOld(tn) { if (tn < HOOK) return {t: 100 + tn, mode: 'hook'}; if (tn < HOOK + RW) { const u = (tn - HOOK) / RW; return {t: lerp(61.0, .25, Math.pow(u, .7)), mode: 'rewind', u}; }
+  let o = tn - HOOK - RW; for (const [a, b] of CUTS) if (o >= a) o += b - a; return {t: Math.min(o, OLD_END - .001), mode: 'story'}; }
+window.oldToNew = o => { let n = o; for (const [a, b] of CUTS) { if (o >= b) n -= b - a; else if (o > a) n -= o - a; } return n + HOOK + RW; };
+window.NEW_DURATION = OLD_END - CUTS.reduce((s, [a, b]) => s + b - a, 0) + HOOK + RW;
+window.renderAt = (tn, q = .9) => { const m = newToOld(tn); const url = renderOld(m.t, m, q); return url; };
+function renderOld(t, M, q) {
   const {i, sh, s} = poseShot(t), since = t - sh.a;
   gl.toneMappingExposure = s.userData.exposure || 1.2; FX.cfg.rim = s.userData.cfgRim ?? .4; FX.cfg.rimColor = s.userData.rimColor ?? 0xffffff;
   if (sh.set === 'apt') { if (!FLOWER_SPOT.l) { const l = new THREE.SpotLight(0xffe6a0, 0, 6, .22, .5, 1); l.castShadow = true; l.position.set(-1.2, 3.6, -1.6); SETS.apt.add(l, l.target); l.target.position.set(-2.2, 1.9, -2.75); FLOWER_SPOT.l = l; } FLOWER_SPOT.l.intensity = 60 * (s.userData.glow || 0); }
   const fo = {time: t}; if (sh.shadowFollow) { fo.followShadow = sh.shadowFollow === 'cam' ? CAM.position.clone().add(CAM.getWorldDirection(new THREE.Vector3()).multiplyScalar(14)).setY(0) : s.userData.max.position.clone(); fo.shadowSize = sh.shadowSize || 10; }
+  const pl = SETS.living.userData.pollen; if (sh.set === 'living' && pl.visible) { const tt = pl.userData.t, m4 = new THREE.Matrix4(), v = new THREE.Vector3(); for (let k = 0; k < pl.count; k++) { const ph = ((tt * .8 + hsh(k)) % 1); v.set(2.7 + (hsh(k + 1) - .5) * 1.6 - ph * (2.0 + hsh(k + 2) * 3), .6 + hsh(k + 3) * 3.4 + Math.sin(tt * 2 + k) * .15, -4.9 + ph * (5 + hsh(k + 4) * 4));
+    const sc = v.distanceTo(CAM.position) < 1.4 ? 0 : 1; m4.makeScale(sc, sc, sc).setPosition(v); pl.setMatrixAt(k, m4); } pl.instanceMatrix.needsUpdate = true; }
   if (sh.set === 'black') { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); }
   else {
     FX.render(s, CAM, fo);
@@ -77,8 +87,14 @@ window.renderAt = (t, q = .9) => {
   if (sh.endCard) endCard(t, since);
   if (sh.cardBig) bankCard(t, true);
   else if (sh.card !== false) { const cw = CARD.find(c => t >= c[0] && t < c[1]); if (cw) bankCard(t, false, cw[2]); }
+  if (sh.endText != null && t > sh.endText) { const a = clamp((t - sh.endText) * 5); g.save(); g.fillStyle = `rgba(0,0,0,${.55 * a})`; g.fillRect(0, 0, W, H); g.globalAlpha = a; g.textAlign = 'center'; g.font = `900 92px ${FONT}`; g.lineWidth = 14; g.strokeStyle = '#000'; g.fillStyle = '#fff';
+    [['Well,', 1180], ['there goes', 1290], ['the economy.', 1400]].forEach(([x, y]) => { g.strokeText(x, W / 2, y); g.fillText(x, W / 2, y); }); g.globalAlpha = a * .6; g.font = `500 30px ${FONT}`; g.fillText('AI-assisted animation · AI voices', W / 2, 1800); g.restore(); }
+  if (sh.coldOpen) { const n = 40, st = cardStyle(n); bankCard(41.8, false, null); const p = .5 + .5 * Math.sin(t * 14); g.save(); g.textAlign = 'center'; g.font = `900 46px ${FONT}`; g.fillStyle = `rgba(255,70,70,${.6 + .4 * p})`; g.fillText('NEXT SNEEZE: x2', W / 2, 520); g.restore(); }
+  if (M && M.mode === 'rewind') { g.save(); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, 0, W, H); g.globalAlpha = .35; for (let y = (Math.floor(t * 900) % 12); y < H; y += 12) { g.fillStyle = '#fff'; g.fillRect(0, y, W, 2); } g.globalAlpha = 1;
+    g.fillStyle = '#fff'; g.font = `900 120px ${FONT}`; g.textAlign = 'center'; g.fillText('◀◀', W / 2, 860); g.font = `900 64px ${FONT}`; g.lineWidth = 10; g.strokeStyle = '#000'; g.strokeText('EARLIER THAT DAY', W / 2, 980); g.fillText('EARLIER THAT DAY', W / 2, 980);
+    const y2 = (t * 4000) % H; g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(0, y2, W, 60); g.restore(); }
   if (PLAN && PLAN.label) { g.save(); g.fillStyle = '#ff0'; g.font = `900 40px ${FONT}`; g.fillText(`${PLAN.label} t=${t.toFixed(2)} #${i}`, 30, 1880); g.restore(); }
   return out.toDataURL('image/jpeg', q);
-};
+}
 window.ready = true;
 </script></body></html>

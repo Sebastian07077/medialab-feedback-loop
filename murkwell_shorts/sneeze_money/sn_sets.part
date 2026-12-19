@@ -49,7 +49,7 @@ function buildShop() {
   box(.4, .3, .3, 0x333a3f, .6, 1.2, 0, counter);   // register
   sign(empty, 'SOLD\nOUT', .8, .6, '#ffffff', '#c22', 0, 1.6, -2.56, {weight: 900});
   box(.05, .05, .05, 0x3f8a3a, .4, 1.43, -2.6, empty);   // one lonely leaf
-  const emp = person({skin: 0xc88a5e, shirt: 0xf0e6d0, pants: 0x3a3a3a, hair: 0x5a3018, apron: 0x2f6b4a, seed: 11}); s.add(emp); s.userData.emp = emp;
+  const emp = person({skin: 0xc88a5e, shirt: 0xf0e6d0, pants: 0x3a3a3a, hair: 0x5a3018, apron: 0x2f6b4a, seed: 11}); s.add(emp); s.userData.emp = emp; addPuff(emp);
   const max = makeMax('hoodie'); s.add(max); s.userData.max = max;
   s.userData.full = full; s.userData.empty = empty; SETS.shop = s;
 }
@@ -72,6 +72,7 @@ function buildStreet() {
   for (let i = 0; i < 9; i++) { lamp(s, -21 + i * 6, -3.6); }
   sign(s, 'PETAL & STEM', 2.4, .5, '#2f6b4a', '#fff3d6', -6, 3.1, -6.45);
   const max = makeMax('hoodie'); s.add(max); addPuff(max); s.userData.max = max; s.userData.cart = cart(s);
+  s.userData.trail = []; const tc = [0xff4f7d, 0xffc93a, 0xff7b3a, 0xc76bff, 0xffffff]; for (let i = 0; i < 16; i++) { const f = box(.16, .12, .16, tc[i % 5], -11 + i * .55 + hsh(i) * .3, .06, 1.2 + (hsh(i + 5) - .5) * .9, s); f.rotation.y = hsh(i) * 3; s.userData.trail.push(f); }
   SETS.street = s;
 }
 function buildOffice() {        // cold fluorescent office: cubicles, manager desk, the paperwork tower
@@ -85,7 +86,7 @@ function buildOffice() {        // cold fluorescent office: cubicles, manager de
   // manager's desk + paperwork tower
   const desk = new THREE.Group(); desk.position.set(0, 0, -9.2); s.add(desk);
   box(2.6, .08, 1.2, tex('wood', 0x6a4e34), 0, .8, 0, desk); box(2.5, .76, 1.1, tex('wood', 0x5a4128), 0, .38, -.05, desk);
-  for (let i = 0; i < 14; i++) { const p = box(.55, .1, .4, 0xf6f4ee, -.75 + (i % 2) * .05, .9 + i * .1, .1 + (i % 3) * .02, desk); p.rotation.y = (hsh(i) - .5) * .25; }
+  s.userData.tower = []; for (let i = 0; i < 14; i++) { const p = box(.55, .1, .4, 0xf6f4ee, -.75 + (i % 2) * .05, .9 + i * .1, .1 + (i % 3) * .02, desk); p.rotation.y = (hsh(i) - .5) * .25; p.userData.home = p.position.clone(); p.userData.ry = p.rotation.y; s.userData.tower.push(p); }
   for (let i = 0; i < 4; i++) { const p = box(.55, .1, .4, 0xf6f4ee, .75 + (i % 2) * .04, .9 + i * .1, .05, desk); p.rotation.y = (hsh(i + 30) - .5) * .25; }
   sign(desk, 'MANAGER', .7, .16, '#1f2a36', '#e6eef6', 0, .95, .62);
   const letter = new THREE.Group(); desk.add(letter); letter.position.set(0, .845, .25);
@@ -165,7 +166,7 @@ function buildCockpit() {
   for (let i = 0; i < 420; i++) { const m = new THREE.Mesh(geo, mats[Math.floor(hsh(i) * 6)]); m.position.set(-1.3 + (i % 42) * .063, -.38 + Math.floor(i / 42) * .08, .06); panel.add(m); m.userData.blink = hsh(i + 99); }
   [-.8, .8].forEach(x => { const sc = screenMesh(panel, .45, .3, x, .2, .07, (g, W2, H2) => { g.fillStyle = '#062010'; g.fillRect(0, 0, W2, H2); g.strokeStyle = '#3bff6a'; g.lineWidth = 3; g.beginPath(); for (let i = 0; i < W2; i += 4) g.lineTo(i, H2 / 2 + Math.sin(i * .08) * H2 * .3); g.stroke(); }); });
   const yoke = new THREE.Group(); yoke.position.set(-.55, .95, .95); s.add(yoke); box(.06, .06, .5, 0x111111, 0, 0, 0, yoke); box(.4, .06, .06, 0x111111, 0, 0, -.25, yoke);
-  s.userData.panel = panel; const cl = new THREE.PointLight(0xdfefff, 8, 6, 1.2); cl.position.set(.3, 2.3, .8); s.add(cl); const cl2 = new THREE.PointLight(0x7ab8ff, 4, 4, 1.5); cl2.position.set(-.5, 1.2, 1.2); s.add(cl2);
+  s.userData.panel = panel; const bag = new THREE.Mesh(new THREE.SphereGeometry(.45, 20, 14), new THREE.MeshStandardMaterial({color: 0xf4f4f0, roughness: .9})); bag.scale.set(.01, .01, .01); bag.position.set(-.55, 1.85, .25); bag.visible = false; s.add(bag); s.userData.bag = bag; const cl = new THREE.PointLight(0xdfefff, 8, 6, 1.2); cl.position.set(.3, 2.3, .8); s.add(cl); const cl2 = new THREE.PointLight(0x7ab8ff, 4, 4, 1.5); cl2.position.set(-.5, 1.2, 1.2); s.add(cl2);
   const seat = new THREE.Group(); seat.position.set(-.55, 0, -.2); s.add(seat); box(.75, .5, .7, 0xe8dcc6, 0, .25, 0, seat); box(.75, 1.1, .2, 0xe8dcc6, 0, .9, -.35, seat);
   const max = makeMax('suit'); s.add(max); s.userData.max = max;
   SETS.cockpit = s;

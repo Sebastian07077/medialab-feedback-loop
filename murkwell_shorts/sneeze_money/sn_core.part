@@ -194,3 +194,46 @@ function car(parent, x, z, c, ry = 0) {
   return g2;
 }
 function person(o) { const c = makeChar(o); return c; }
+
+// ---------- REACT: reusable comedy reactions for Max and the cast (all stateless, t0 = trigger time) ----------
+// Call after the base pose (stand/sit/gait) and expr(); each adds on top. Returns 0..1 progress where useful.
+const REACT = {
+  doubleTake(ch, t, t0, side = 1) {           // glance away, snap back, eyes pop
+    const u = ch.userData, x = t - t0; if (x < 0) return 0;
+    const away = bump(0, .12, .3, .38, x), back = M2.spring(clamp((x - .32) / .25), .2, .35);
+    u.head.rotation.y += side * (.7 * away - .15 * back * Math.exp(-(x - .32) * 4));
+    if (x > .35) { u.eyes.forEach(e => e.scale.set(1.25, 1.25, 1)); (u.lids || []).forEach(l => l.scale.y = .001); u.brows.forEach(b => b.position.y = .6); }
+    return clamp(x / .6);
+  },
+  jawDrop(ch, t, t0, k = 1) {                  // mouth falls open, brows fly up, tiny head pull-back
+    const u = ch.userData, x = t - t0; if (x < 0) return 0; const s = M2.spring(clamp(x / .3), .3, .45) * k;
+    u.mouth.scale.y = Math.max(u.mouth.scale.y, 1 + 4.5 * s); u.mouth.position.y = .2 - .05 * s; u.head.rotation.x -= .08 * s;
+    u.brows.forEach((b, i) => { b.position.y = .52 + .09 * s; b.rotation.z = (i ? 1 : -1) * .15 * s; }); (u.lids || []).forEach(l => l.scale.y = .001);
+    return s;
+  },
+  duck(ch, t, t0, t1 = 1e9, depth = 1.0) {     // seated character dives under the table, peeks back up at t1
+    const u = ch.userData, d = M2.spring(clamp((t - t0) / .14), .14, .5) * (1 - M2.spring(clamp((t - t1) / .4), .3, .7));
+    u.hips.position.y -= depth * d; if (u.chest) u.chest.rotation.x += .7 * d; u.head.rotation.x += .2 * d;
+    u.arms.forEach(a => { a.rotation.x += -2.6 * d; }); if (u.elbows) u.elbows.forEach(e => e.rotation.x += -1.4 * d);
+    return d;
+  },
+  faint(ch, t, t0) {                           // stiff-as-a-board fall backward (rotate the root about the feet)
+    const x = t - t0; if (x < 0) return 0; const u = clamp(x / .45), f = u * u * (1.4 - .4 * u);
+    ch.rotation.x = -1.45 * Math.min(1, f) + (u >= 1 ? .06 * Math.exp(-(x - .45) * 9) * Math.sin((x - .45) * 40) : 0);
+    (ch.userData.lids || []).forEach(l => l.scale.y = 1); return f;
+  },
+  fumble(prop, t, t0, base) {                  // a held prop leaps out of the hand and is caught again
+    const x = t - t0; if (x < 0 || x > .55) return 0; const u = x / .55;
+    prop.position.y = base.y + .3 * Math.sin(Math.PI * u); prop.position.z = base.z + .12 * Math.sin(Math.PI * u); prop.rotation.z = base.rz + Math.PI * 2 * mj(u); return u;
+  },
+  celebrate(ch, t, t0) {                       // arms up, jump loop
+    const u = ch.userData, x = t - t0; if (x < 0) return 0; const j = Math.abs(Math.sin(x * 4.4));
+    u.hips.position.y += .35 * j; u.arms.forEach((a, i) => { a.rotation.x = -2.8 + .2 * Math.sin(t * 9 + i); a.rotation.z = (i ? 1 : -1) * .3; });
+    if (u.elbows) u.elbows.forEach(el => el.rotation.x = -.2); if (u.knees) u.knees.forEach(kn => kn.rotation.x = .5 * (1 - j)); u.legs.forEach(l => l.rotation.x = -.25 * (1 - j)); u.head.rotation.x = -.25; return j;
+  },
+  flinch(ch, t, t0) { return M2.react(ch, t, t0, 'startle', 1.4); },
+  airbag(bag, t, t0) {                         // a white bag that inflates in someone's face
+    const x = t - t0; if (x < 0) { bag.visible = false; return 0; } bag.visible = true; const s = M2.spring(clamp(x / .12), .12, .35);
+    bag.scale.setScalar(Math.max(.01, s)); return s;
+  },
+};
