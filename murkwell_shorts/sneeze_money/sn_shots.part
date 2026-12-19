@@ -1,0 +1,237 @@
+
+// ---------- bank events: [time, count]. Ticks for off-screen sneezes run fast so the counter stays honest ----------
+const EV = []; const tick = (t0, t1, from, to) => { for (let n = from + 1; n <= to; n++) EV.push([t0 + (t1 - t0) * (n - from - 1) / Math.max(1, to - from - 1), n]); };
+EV.push([1.62, 1], [7.85, 2], [12.75, 3], [13.35, 4], [13.75, 5]); [14.3, 14.7, 15.1, 15.5, 15.9].forEach((t, i) => EV.push([t, 6 + i]));
+// every number lands on the narrator's word: 'Fifteen' 16.86, 'Twenty' 23.37, 'Thirty' (sneeze on screen) 31.7, 'Forty' 40.3
+tick(16.5, 16.9, 10, 15); EV.push([22.08, 16]); tick(23.0, 23.3, 16, 20); tick(30.9, 31.2, 20, 29); EV.push([31.7, 30]); tick(39.95, 40.25, 30, 40); EV.push([62.55, 41]);
+EV.sort((a, b) => a[0] - b[0]);
+const countAt = t => { let n = 0; for (const [te, c] of EV) if (t >= te) n = c; return n; };
+const lastEv = t => { let r = -9; for (const [te] of EV) if (t >= te) r = te; return r; };
+// card windows [t0, t1, enlarge-at]
+const CARD = [[0, 4.2], [5.9, 7.75], [14.0, 17.2, 15.9], [17.3, 19.6, 18.05], [21.5, 22.95], [23.6, 26.1, 24.8], [31.7, 33.6, 31.8], [35.4, 36.9], [40.35, 42.0, 40.75]];
+const MAX_SNZ = [[1.45, {long: .95}], [7.55, {long: .9}], [12.6, {short: true}], [14.25, {short: true}], [14.65, {short: true}], [15.05, {short: true}], [15.45, {short: true}], [15.85, {short: true}], [22.0, {long: .5}], [31.55, {long: .45}], [62.5, {long: 1.15, k: 1.25}]];
+function maxSneeze(ch, t) { let ev = null; for (const e of MAX_SNZ) { const A = e[1].short ? .32 : e[1].long; if (t > e[0] - A - .5) ev = e; } if (!ev) return {inh: 0, b: 0, x: -9}; return sneeze(ch, t, ev[0], ev[1]); }
+function noseTwitch(ch, t, k) { const u = ch.userData; if (!u.nose || k <= 0) return; u.nose.scale.set(1 + .3 * k * Math.abs(Math.sin(t * 37)), 1 + .25 * k * Math.abs(Math.sin(t * 29)), 1); u.nose.position.y = .29 + .02 * k * Math.sin(t * 31); u.head.rotation.z += .02 * k * Math.sin(t * 23); }
+
+// ---------- camera helpers ----------
+const CAM = new THREE.PerspectiveCamera(40, W / H, .05, 600);
+function camSet(p, l, fov = 40) { CAM.position.copy(p); CAM.up.set(0, 1, 0); CAM.lookAt(l); CAM.fov = fov; CAM.updateProjectionMatrix(); }
+function camMove(t, t0, t1, p0, l0, p1, l1, fov = 40, fov1) { const u = mj((t - t0) / (t1 - t0)); camSet(p0.clone().lerp(p1, u), l0.clone().lerp(l1, u), fov1 != null ? lerp(fov, fov1, u) : fov); }
+function F(tg, width, yawDeg, pitchDeg, fov = 40) { const hf = 2 * Math.atan(Math.tan(fov * Math.PI / 360) * W / H), d = width / (2 * Math.tan(hf / 2)), y = yawDeg * Math.PI / 180, p = pitchDeg * Math.PI / 180;
+  return tg.clone().add(V(Math.sin(y) * Math.cos(p) * d, Math.sin(p) * d, Math.cos(y) * Math.cos(p) * d)); }
+const camF = (tg, width, yaw, pitch, fov = 40) => camSet(F(tg, width, yaw, pitch, fov), tg, fov);
+function camFM(t, t0, t1, tg0, w0, tg1, w1, yaw, pitch, fov = 40, yaw1 = yaw, pitch1 = pitch) { const u = mj((t - t0) / (t1 - t0)); const tg = tg0.clone().lerp(tg1, u); camSet(F(tg, lerp(w0, w1, u), lerp(yaw, yaw1, u), lerp(pitch, pitch1, u), fov), tg, fov); }
+const wpos = o => { const v = new THREE.Vector3(); o.getWorldPosition(v); return v; };
+const headPos = ch => { ch.updateMatrixWorld(true); const v = wpos(ch.userData.head); v.y += .35; return v; };
+
+// ---------- shot list ----------
+const SHOTS = [];
+const S = (a, b, set, f, o = {}) => SHOTS.push({a, b, set, f, ...o});
+const keysY = (t, list, settle = .3) => M2.keys(t, list, settle, .7);
+
+// SCENE 01: cold open
+S(0, 2.25, 'apt', (t) => { const s = SETS.apt, m = s.userData.max; place(m, -.25, -1.75, 0); stand(m, t); sit(m, .56); holdPhone(m, 1);
+  m.userData.head.rotation.x += .32; const n = countAt(t); s.userData.phone.set(n);
+  const sn = maxSneeze(m, t); expr(m, t, t < 1.62 ? 'tired' : 'wide'); maxSneeze(m, t); const pg = s.userData.phone.g; pg.position.set(0, -.66, .02); pg.rotation.z = 0; REACT.fumble(pg, t, 1.47, {y: -.66, z: .02, rz: 0});
+  if (t > 1.62) { const r = M2.spring(clamp((t - 1.62) / .4), .25, .5); m.userData.head.rotation.x -= .1 * r; }
+  const ph = wpos(s.userData.phone.g), hp = headPos(m);
+  camFM(t, 1.62, 2.1, hp.clone().lerp(ph, .5), 1.75, ph, .6, 15, 6, 40, 8, 12); }, {stage: 1});
+S(2.25, 4.2, 'apt', (t) => { const s = SETS.apt, m = s.userData.max; place(m, -.25, -1.75, 0); stand(m, t); sit(m, .56); holdPhone(m, .7); s.userData.phone.set(countAt(t));
+  expr(m, t, 'wide'); const hp = headPos(m); camF(hp.clone().add(V(0, -.2, 0)), 1.1, 0, 3, 30);
+  const w = sstep(2.55, 3.3, t); lookAtCam(m, CAM, w); m.userData.brows.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * .25 * w; b.position.y = .56 + .03 * Math.sin(t * 3) * w; });
+  m.userData.mouth.scale.set(.6, 1.3, 1); }, {stage: 1});
+// SCENE 02: testing the theory
+S(4.2, 7.75, 'apt', (t) => { const s = SETS.apt, m = s.userData.max; place(m, -.25, -1.75, 0); stand(m, t, {energy: .5}); sit(m, .56); s.userData.phone.set(countAt(t));
+  const down = bump(5.75, 6.0, 6.55, 6.8, t); holdPhone(m, .45 + .55 * down);
+  const yaw = keysY(t, [[4.2, 0], [4.35, .75], [4.95, -.8], [5.6, 0], [6.7, .55], [7.0, -.4], [7.2, 0]], .22);
+  m.userData.head.rotation.y += yaw; m.userData.chest.rotation.y += yaw * .25; m.userData.head.rotation.x += .45 * down;
+  m.userData.eyes.forEach(e => e.position.x += clamp(yaw, -1, 1) * .04);
+  expr(m, t, down > .5 ? 'surprised' : 'worried'); maxSneeze(m, t);
+  camFM(t, 4.2, 7.75, V(-.25, 1.4, -1.75), 2.5, V(-.25, 1.5, -1.75), 2.0, 22, 6, 38); }, {stage: 1});
+S(7.75, 8.9, 'apt', (t) => { const s = SETS.apt, m = s.userData.max; place(m, -.25, -1.75, 0); stand(m, t, {energy: .3}); sit(m, .56); holdPhone(m, 1); s.userData.phone.set(countAt(t)); m.userData.head.rotation.x += .4; expr(m, t, 'wide');
+  const ph = wpos(s.userData.phone.g); camFM(t, 7.75, 8.9, ph, .55, ph, .46, 6, 10, 40); }, {stage: 1, card: false});
+S(8.9, 10.0, 'apt', (t) => { const s = SETS.apt, m = s.userData.max; m.visible = false; const f = s.userData.flower; f.userData.head.rotation.y = .4 * mj((t - 8.9) / 1.1);
+  const fp = wpos(f.userData.head).add(V(0, -.15, 0)); camFM(t, 8.9, 10.0, fp, 1.6, fp, .75, 45, 4, 36, 25, 8);
+  s.userData.glow = .6 * sstep(8.95, 9.2, t); }, {stage: 1, card: false, flowerGlow: true});
+S(10.0, 10.9, 'apt', (t) => { const s = SETS.apt, m = s.userData.max; place(m, -.25, -1.75, 0); stand(m, t); sit(m, .56); const u = m.userData;
+  [0, 1].forEach(i => { u.arms[i].rotation.x = -.75; u.arms[i].rotation.z = (i ? -1 : 1) * .35; u.elbows[i].rotation.x = -1.2 + .15 * Math.sin(t * 22 + i * 3); });
+  s.userData.phone.g.visible = false; const yaw = keysY(t, [[10.0, -.9], [10.25, -.2]], .3); u.head.rotation.y = yaw; u.head.rotation.x = .05;
+  expr(m, t, 'greedy'); u.brows.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * -.3; b.position.y = .49; });
+  const hp = headPos(m).add(V(0, -.2, 0)); camFM(t, 10.0, 10.9, hp, 1.4, hp, 1.15, -4, 3, 30);
+  }, {stage: 1, after: () => { SETS.apt.userData.phone.g.visible = true; }});
+// SCENE 03: the business model
+S(10.9, 11.9, 'shop', (t) => { const s = SETS.shop, m = s.userData.max, e = s.userData.emp; s.userData.full.visible = true; s.userData.empty.visible = false;
+  const u = clamp((t - 10.9) / .8); place(m, lerp(4.2, 1.3, mj(u)), lerp(2.4, .5, mj(u)), -2.3); gait(m, t, {kind: 'run'}); if (u >= 1) { stand(m, t); m.userData.arms.forEach(a => a.rotation.x = -1.4); }
+  expr(m, t, 'greedy');
+  place(e, 1.6, -1.35, 0); stand(e, t); const r = M2.react(e, t, 11.15, 'startle', 1.3); expr(e, t, t > 11.15 ? 'wide' : 'neutral');
+  camF(V(1.4, 1.3, -.2), 5.0, -32, 9, 44); }, {stage: 2, card: false});
+S(11.9, 13.1, 'street', (t) => { const s = SETS.street, m = s.userData.max, c = s.userData.cart; const x = -9 + (t - 11.9) * 5.2;
+  place(m, x, 1.2, Math.PI / 2); gait(m, t, {kind: 'run', speed: .95}); const u = m.userData; u.arms.forEach(a => { a.rotation.x = -1.25; a.rotation.z = 0; }); u.elbows.forEach(el => el.rotation.x = -.25); u.hips.rotation.x = .25;
+  expr(m, t, 'greedy'); maxSneeze(m, t);
+  s.userData.trail.forEach(f => f.visible = f.position.x < x - .3);
+  c.position.set(x + 1.25, 0, 1.2); c.rotation.y = Math.PI / 2; c.position.y = Math.abs(Math.sin(t * 25)) * .02;
+  camF(V(x + .5, 1.15, 1.2), 3.8, -6, 5, 40); }, {stage: 2, card: false, shadowFollow: 'max'});
+S(13.1, 14.0, 'shop', (t) => { const s = SETS.shop, e = s.userData.emp; s.userData.full.visible = false; s.userData.empty.visible = true; s.userData.max.visible = false;
+  place(e, -.4, -.9, -.35); stand(e, t, {energy: .4}); const u = e.userData; expr(e, t, t < 13.62 ? 'worried' : 'calm'); sneeze(e, t, 13.45, {short: true});
+  if (t > 13.62) { const k = sstep(13.62, 13.75, t); u.arms.forEach((a, i) => { a.rotation.x = -1.1 * k; a.rotation.z = (i ? -1 : 1) * .3 * k; }); u.elbows.forEach(el => el.rotation.x = -1.2 * k); u.head.rotation.x += .45 * k; u.chest.rotation.x += .15 * k; u.brows.forEach((b, i) => { b.rotation.z = (i ? -1 : 1) * .3 * k; }); }
+  camFM(t, 13.1, 14.0, V(-.3, 1.4, -1.4), 3.0, V(-.3, 1.5, -1.3), 2.6, -18, 6, 40); }, {stage: 2, card: false});
+S(14.0, 16.3, 'apt', (t) => { const s = SETS.apt, m = s.userData.max; s.userData.flood.visible = true; s.userData.phone.g.visible = false; place(m, .3, -.1, 0); stand(m, t); expr(m, t, 'greedy'); const sn = maxSneeze(m, t);
+  const u = m.userData; const k = sstep(15.95, 16.2, t); u.arms.forEach((a, i) => { a.rotation.x = lerp(a.rotation.x, -2.7, k); a.rotation.z = (i ? 1 : -1) * .35 * k; }); u.hips.position.y += .25 * Math.sin(clamp((t - 15.95) / .45) * Math.PI) * k;
+  camF(V(.3, 1.25, -.1), 3.3, 0, 5, 44); }, {stage: 2, after: () => { SETS.apt.userData.phone.g.visible = true; }});
+S(16.3, 17.2, 'apt', (t) => { const s = SETS.apt, m = s.userData.max; s.userData.flood.visible = true; s.userData.phone.g.visible = false; place(m, .3, -.1, 0); stand(m, t); expr(m, t, 'greedy'); const u = m.userData;
+  const j = Math.abs(Math.sin((t - 16.3) * 4.4)); u.hips.position.y += .35 * j; u.arms.forEach((a, i) => { a.rotation.x = -2.8 + .2 * Math.sin(t * 9 + i); a.rotation.z = (i ? 1 : -1) * .3; }); u.elbows.forEach(el => el.rotation.x = -.2); u.knees.forEach(kn => kn.rotation.x = .5 * (1 - j)); u.legs.forEach(l => l.rotation.x = -.25 * (1 - j));
+  u.head.rotation.x = -.25; camFM(t, 16.3, 17.2, V(.3, 1.7, -.1), 3.0, V(.3, 1.8, -.1), 2.6, 15, -24, 50); }, {stage: 2, after: () => { SETS.apt.userData.phone.g.visible = true; SETS.apt.userData.flood.visible = false; }});
+// SCENE 04: quitting your job
+function officeExtras(t, s) { const c1 = s.userData.co1, c2 = s.userData.co2; place(c1, -3.0, -3.3, Math.PI / 2); stand(c1, t); expr(c1, t, 'neutral');
+  place(c2, 2.6, -4.6, -Math.PI / 2 + .4); stand(c2, t); const u = c2.userData; u.arms.forEach((a, i) => { a.rotation.x = -1.5; a.rotation.z = (i ? 1 : -1) * -.15; }); u.elbows.forEach(el => el.rotation.x = -.6); expr(c2, t, 'worried');
+  const sg = s.userData.co2sign; sg.position.set(0, 1.45, .62); }
+S(17.2, 19.6, 'office', (t) => { const s = SETS.office, m = s.userData.max; const u = (t - 17.2) / 2.4, z = lerp(-2.6, -7.4, u); place(m, 0, z, Math.PI); gait(m, t, {kind: 'walk', speed: 1.05}); expr(m, t, 'smug'); m.userData.shades.visible = true;
+  officeExtras(t, s); place(s.userData.mgr, 0, -10.1, 0); stand(s.userData.mgr, t); expr(s.userData.mgr, t, 'angry'); s.userData.letter.visible = false;
+  camF(V(0, 1.4, z - 1.2), 3.2, 22, 8, 44); }, {stage: 2, shadowFollow: 'max'});
+S(19.6, 20.6, 'office', (t) => { const s = SETS.office, m = s.userData.max, g2 = s.userData.mgr; place(m, 0, -7.85, Math.PI); stand(m, t); expr(m, t, 'smug'); m.userData.shades.visible = true;
+  place(g2, 0, -10.1, 0); stand(g2, t); const ug = g2.userData; const gw = bump(19.65, 19.85, 20.2, 20.4, t); ug.arms[0].rotation.x = -1.2 * gw; ug.arms[0].rotation.z = .9 * gw; ug.head.rotation.y = .4 * gw; expr(g2, t, 'angry', {talk: [[19.7, 20.3]]});
+  const um = m.userData, sl = sstep(20.1, 20.32, t) * (1 - sstep(20.45, 20.6, t)); um.arms[1].rotation.x = -1.3 * sl - .2; um.elbows[1].rotation.x = -.3 * sl; um.chest.rotation.x = .2 * sl;
+  s.userData.letter.visible = t > 20.32;
+  camSet(V(.75, 2.75, -11.6), V(0, 1.55, -7.85), 40); }, {stage: 2, card: false});
+S(20.6, 21.5, 'office', (t) => { const s = SETS.office; s.userData.letter.visible = true; s.userData.max.visible = false; s.userData.mgr.visible = false;
+  camMove(t, 20.6, 21.5, V(.02, 2.45, -8.82), V(0, .84, -8.95), V(.02, 2.2, -8.84), V(0, .84, -8.95), 40); }, {stage: 2, card: false});
+S(21.5, 22.4, 'office', (t) => { const s = SETS.office, m = s.userData.max, g2 = s.userData.mgr; place(m, 0, -7.85, Math.PI); stand(m, t); m.userData.shades.visible = true; expr(m, t, 'smug'); maxSneeze(m, t);
+  place(g2, 0, -10.1, 0); stand(g2, t); const ug = g2.userData; const fz = t > 22.08; ug.arms.forEach((a, i) => { a.rotation.x = fz ? -.2 : -1.0 + .35 * Math.sin(t * 15 + i * 2); a.rotation.z = (i ? 1 : -1) * (fz ? .1 : .35); }); ug.elbows.forEach(el => el.rotation.x = fz ? -.1 : -1.3);
+  expr(g2, t, fz ? 'wide' : 'furious'); if (fz) ug.mouth.scale.set(.8, 3.2, 1); else ug.head.rotation.z = .06 * Math.sin(t * 19);
+  s.userData.letter.visible = true; blowTower(s, t); if (t > 22.25) REACT.jawDrop(g2, t, 22.25); camSet(V(2.6, 1.95, -6.2), V(0, 1.45, -9.0), 50); }, {stage: 2});
+S(22.4, 23.4, 'office', (t) => { const s = SETS.office, m = s.userData.max, g2 = s.userData.mgr; const sm = t - 22.4; const tt = 22.4 + sm * .45;   // slow motion exit
+  const turnU = mj(clamp(sm / .45)); const z = -7.85 + Math.max(0, sm - .35) * .55; place(m, 0, z, Math.PI + Math.PI * turnU);
+  if (sm > .35) gait(m, tt, {kind: 'walk', speed: .9}); else stand(m, tt); m.userData.shades.visible = true; expr(m, tt, 'smug');
+  const um = m.userData, bw = bump(0, .12, .25, .35, sm); um.arms[1].rotation.x += -1.6 * bw; um.elbows[1].rotation.x += -1.3 * bw; um.badge.visible = sm < .3;
+  place(g2, 0, -10.1, 0); stand(g2, tt); expr(g2, tt, 'wide'); g2.userData.mouth.scale.set(.8, 3.2, 1);
+  officeExtras(tt, s); s.userData.co2.visible = false; s.userData.letter.visible = true; blowTower(s, 30); g2.userData.head.rotation.x = .25; g2.userData.arms.forEach(a => a.rotation.x = -.3);
+  camSet(V(2.3, 1.75, -4.4), V(-.2, 1.35, -8.4), 46); }, {stage: 2, card: false});
+// SCENE 05: ridiculously wealthy
+S(23.4, 26.1, 'mansion', (t) => { const s = SETS.mansion, m = s.userData.max; const z = lerp(-.3, 2.4, clamp((t - 23.4) / 1.4)); place(m, 0, z, 0); if (t < 24.8) gait(m, t, {kind: 'walk'}); else stand(m, t); expr(m, t, 'smug'); m.userData.shades.visible = true;
+  place(s.userData.butler, 1.6, z - 1.2, 0); if (t < 24.8) gait(s.userData.butler, t + .3, {kind: 'walk'}); else stand(s.userData.butler, t); s.userData.butler.userData.arms[1].rotation.x = -1.1; s.userData.butler.userData.elbows[1].rotation.x = -.6; expr(s.userData.butler, t, 'neutral');
+  ['rep', 'offs'].forEach(k => [].concat(s.userData[k]).forEach(o => o.visible = false)); s.userData.blackCars.forEach(c => c.visible = false);
+  camMove(t, 24.3, 26.1, V(0, 1.6, 9.5), V(0, 1.6, 0), V(10, 24, 36), V(5, 0, 0), 40, 46); }, {stage: 3, shadowFollow: 'cam', shadowSize: 30});
+S(26.1, 28.1, 'mansion', (t) => { const s = SETS.mansion, m = s.userData.max, b = s.userData.butler; const x = lerp(25.5, 21.8, (t - 26.1) / 2.0); place(m, x, 2.4, -Math.PI / 2); gait(m, t, {kind: 'walk'}); m.userData.shades.visible = true; expr(m, t, 'smug');
+  place(b, x + 1.3, 3.1, -Math.PI / 2); gait(b, t + .25, {kind: 'walk'}); b.userData.arms[1].rotation.x = -1.1; b.userData.elbows[1].rotation.x = -.6; expr(b, t, 'neutral');
+  ['rep', 'offs'].forEach(k => [].concat(s.userData[k]).forEach(o => o.visible = false)); s.userData.blackCars.forEach(c => c.visible = false);
+  camMove(t, 26.1, 28.1, V(16.6, 1.5, 8.2), V(25, .7, 1.4), V(15.8, 1.5, 7.9), V(23.5, .8, 1.3), 46); }, {stage: 3, shadowFollow: 'max', shadowSize: 16});
+S(28.1, 31.3, 'cockpit', (t) => { const s = SETS.cockpit, m = s.userData.max; const back = 0; place(m, -.55, -.2 - mj(back) * 1.0, 0); stand(m, t, {energy: .3});
+  sit(m, lerp(.55, .55, 0)); const u = m.userData; if (back > 0) { const k = 1 - mj(back); u.legs.forEach(l => l.rotation.x *= k); u.knees.forEach(kn => kn.rotation.x *= k); u.hips.position.y = lerp(u.hips.position.y, 0, mj(back)); }
+  m.userData.shades.visible = false; const look = sstep(29.85, 30.15, t);
+  const dart = t < 29.85 ? keysY(t, [[28.1, 0], [28.5, .5], [28.9, -.6], [29.2, .3], [29.45, -.45], [29.65, .1]], .12) : 0; u.head.rotation.y += dart; u.head.rotation.x += .25 * (1 - look);
+  expr(m, t, look > .5 ? 'worried' : 'wide'); lookAtCam(m, CAM, look * .9);
+  const poke = bump(30.3, 30.48, 30.6, 30.8, t); u.arms[1].rotation.x += -1.3 * poke; u.elbows[1].rotation.x += -.2 * poke; const bg = REACT.airbag(s.userData.bag, t, 30.5); if (bg > 0) { u.head.rotation.x -= .35 * bg; u.chest.rotation.x -= .2 * bg; REACT.jawDrop(m, t, 30.5); }
+  s.userData.panel.children.forEach(b2 => { if (b2.userData.blink != null) b2.visible = ((t * 3 + b2.userData.blink * 7) % 1) > .2; });
+  camSet(V(.6, 1.85, 1.9), V(-.5, 1.3, -.1), 58); }, {stage: 3, card: false});
+// SCENE 06: the billionaire problem
+function seatAdvisors(t, s, react = 0) { s.userData.advs.forEach((a, i) => { const sd = i % 2 ? 1 : -1, z = -5.6 + Math.floor(i / 2) * 2; place(a, sd * 1.55, z, -sd * Math.PI / 2); stand(a, t, {energy: .3}); sit(a, .5); expr(a, t, react > .5 ? 'wide' : 'worried');
+  if (react > 0) a.userData.head.rotation.y += (i % 2 ? 1 : -1) * .7 * Math.sin(t * 3 + i) * react; }); }
+function maxAtHead(t, s, o = {}) { const m = s.userData.max; place(m, 0, -7.1, 0); stand(m, t, {energy: .4}); sit(m, .5); m.userData.shades.visible = false; return m; }
+S(31.3, 33.6, 'conf', (t) => { const s = SETS.conf; const m = maxAtHead(t, s); expr(m, t, 'smug'); maxSneeze(m, t); seatAdvisors(t, s, sstep(31.75, 31.9, t) * .6); s.userData.laptops.forEach(l => l.userData.set(countAt(t))); s.userData.screen.userData.set(countAt(t)); s.userData.calc.visible = false; s.userData.resume.visible = false;
+  camMove(t, 31.3, 33.6, V(0, 2.2, .6), V(0, 1.7, -6.8), V(0, 2.1, -1.4), V(0, 1.8, -6.8), 38); }, {stage: 3});
+S(33.6, 34.6, 'conf', (t) => { const s = SETS.conf; maxAtHead(t, s); seatAdvisors(t, s); const a = s.userData.advs[0]; const u = a.userData; u.arms[1].rotation.x = -2.3; u.elbows[1].rotation.x = -1.7; u.head.rotation.z = .1 * Math.sin(t * 6); expr(a, t, 'afraid');
+  s.userData.drops.forEach((d, i) => { const p = ((t * .9 + i * .37) % 1); d.position.set(.36 + (i % 2) * .02, .55 - p * .4, .1 - i * .12); d.visible = true; });
+  const hp = headPos(a).add(V(0, -.22, 0)); camFM(t, 33.6, 34.6, hp, 1.2, hp, 1.0, 68, 0, 30); }, {stage: 3, card: false, after: () => SETS.conf.userData.drops.forEach(d => d.visible = false)});
+S(34.6, 35.4, 'conf', (t) => { const s = SETS.conf; maxAtHead(t, s); seatAdvisors(t, s); const c = s.userData.calc; c.visible = true; const x = t - 34.65;
+  const y = x < 0 ? .95 : Math.max(.03, .95 - 4.9 * x * x * 1.6); c.position.set(1.15, y, -3.3 + Math.max(0, x) * .2); c.rotation.set(Math.max(0, Math.min(x, .44)) * 5, 0, Math.max(0, Math.min(x, .44)) * 3);
+  if (y <= .031) { c.rotation.set(0, .4, Math.PI * 0); }
+  const a = s.userData.advs[3]; a.userData.arms[0].rotation.x = -1.0; expr(a, t, 'wide');
+  camSet(V(.35, .75, -2.1), V(1.15, .35, -3.3), 44); }, {stage: 3, card: false});
+S(35.4, 36.9, 'conf', (t) => { const s = SETS.conf; const m = maxAtHead(t, s); expr(m, t, 'calm'); const n = countAt(t); s.userData.screen.userData.set(n); s.userData.laptops.forEach(l => l.userData.set(n));
+  // GAG: Max just reaches for a tissue and the whole board dives under the table
+  const u = m.userData, r = bump(35.55, 35.8, 36.55, 36.8, t); u.arms[0].rotation.x = -1.2 * r - .2; u.elbows[0].rotation.x = -1.5 * r; u.arms[0].rotation.z = .2 * r; u.head.rotation.x += .1 * r;
+  seatAdvisors(t, s, 0); s.userData.advs.forEach((a, i) => { REACT.duck(a, t, 35.78 + i * .03, 36.45 + i * .05, 1.05); if (t > 35.78) expr(a, t, 'terror'); });
+  s.userData.calc.visible = false; camSet(V(0, 2.35, -.8), V(0, 1.3, -6.6), 50); }, {stage: 3});
+S(36.9, 38.3, 'conf', (t) => { const s = SETS.conf; maxAtHead(t, s); seatAdvisors(t, s, 1); const r = s.userData.resume; r.visible = true; const u = mj((t - 36.95) / 1.0); r.position.set(lerp(-.75, -.1, u), .895, lerp(-4.6, -6.35, u)); r.rotation.set(-Math.PI / 2, 0, lerp(.5, .05, u));
+  camF(r.position.clone(), 1.0, 25, 48, 40); }, {stage: 3, card: false});
+S(38.3, 40.3, 'conf', (t) => { const s = SETS.conf; const m = maxAtHead(t, s); seatAdvisors(t, s, .3); const r = s.userData.resume; r.visible = true; r.position.set(-.1, .895, -6.35);
+  const u = m.userData; const gl2 = bump(38.6, 38.8, 39.2, 39.4, t); u.head.rotation.x += .35 * gl2; u.head.rotation.y = -.25 * gl2 + .15; expr(m, t, 'calm'); (u.lids || []).forEach(l => { l.scale.y = Math.max(l.scale.y, .45); l.position.y = .485 - .085 * l.scale.y; });
+  u.arms[0].rotation.x = -.9; u.elbows[0].rotation.x = -1.2 + .1 * Math.sin(t * 2);
+  const hp = headPos(m).add(V(0, -.22, 0)); camF(hp, 1.15, 8, 0, 30); }, {stage: 3, card: false});
+// SCENE 07: breaking the economy
+S(40.3, 42.0, 'city', (t) => { const s = SETS.city; s.userData.bb.userData.set(countAt(t), Math.floor(t * 4) % 2); s.userData.beacons.forEach((b, i) => b.visible = ((t * 2 + i * .13) % 1) < .5);
+  camMove(t, 40.3, 42.0, V(4, 40, 60), V(0, 22, -40), V(1, 28, 22), V(0, 22, -40), 40); }, {stage: 4, shadowFollow: 'cam', shadowSize: 40});
+S(42.0, 43.6, 'mansion', (t) => { const s = SETS.mansion, r = s.userData.rep; s.userData.max.visible = false; s.userData.butler.visible = false; s.userData.offs.forEach(o => o.visible = false); s.userData.blackCars.forEach(c => c.visible = false);
+  place(r, 2.4, 9.5, 0); stand(r, t); const u = r.userData; u.arms[1].rotation.x = -1.3; u.arms[1].rotation.z = .25; u.elbows[1].rotation.x = -1.3; expr(r, t, 'worried', {talk: [[42.05, 43.6]]}); u.arms[0].rotation.x = -.6 - .3 * Math.max(0, Math.sin(t * 5)); u.elbows[0].rotation.x = -1.0;
+  camSet(V(2.1, 1.75, 13.0), V(2.4, 1.55, 9.5), 40); }, {stage: 4, card: false, news: true, shadowFollow: 'cam', shadowSize: 14});
+S(43.6, 45.1, 'bank', (t) => { const s = SETS.bank; const k = Math.floor(t * 6) % 2; s.userData.wall.userData.set(k); s.userData.mons.forEach((m, i) => m.userData.set((Math.floor(t * 5) + i) % 2)); s.userData.alarm.intensity = 40 * Math.pow(Math.max(0, Math.sin(t * 9)), 2);
+  s.userData.runners.forEach((r, i) => { const dir = i % 2 ? 1 : -1, lane = -3.5 - (i % 5) * 2.4; const x = dir * (-7 + ((t - 43.6) * (4 + hsh(i) * 2.5) + hsh(i + 3) * 10) % 14); place(r, x, lane, dir * Math.PI / 2); gait(r, t + i, {kind: 'run'}); r.userData.arms.forEach((a, j) => { a.rotation.x -= .8 * (j === i % 2 ? 1 : 0); a.rotation.z += (j ? 1 : -1) * .5 * (i % 3 === 0); }); expr(r, t, 'afraid'); });
+  const z = lerp(-.5, -6.5, mj((t - 43.6) / 1.5)); camSet(V(1.6, 1.7, z), V(1.0, 1.5, z - 6), 44); }, {stage: 4, card: false});
+S(45.1, 47.6, 'meeting', (t) => { const s = SETS.meeting; s.userData.map.userData.set(Math.floor(t * 12) / 12);
+  s.userData.dels.forEach((d, i) => { const yaw = d.rotation.y; place(d, d.position.x, d.position.z, yaw); stand(d, t, {energy: .6}); const talk = (i === 2 || i === 5) ? [[45.1, 47.6]] : []; expr(d, t, i % 3 ? 'worried' : 'afraid', {talk}); if (i === 4) { d.userData.arms[1].rotation.x = -1.7; d.userData.elbows[1].rotation.x = -.1; } if (i === 1) { d.userData.arms.forEach(a => a.rotation.x = -2.5); } if (i === 7) { REACT.faint(d, t, 46.2); } });
+  camMove(t, 45.1, 47.6, V(0, 4.8, 7.6), V(0, 1.6, -5), V(0, 4.2, 6.0), V(0, 1.7, -5), 54); }, {stage: 4, card: false});
+S(47.6, 49.0, 'living', (t) => { const s = SETS.living, m = s.userData.max; livingBase(t, s, {field: false}); place(m, 0, -1.15, 0); stand(m, t, {energy: .3}); sit(m, .56); eatCereal(m, t, s); expr(m, t, 'calm');
+  const ph = s.userData.phone; const flip = mj((t - 48.25) / .3); ph.rotation.set(0, .2, Math.PI * flip); ph.position.set(.5 + Math.sin(t * 80) * .006 * (1 - flip), .5 + .02 * flip * (1 - flip) * 4, .1);
+  if (t > 48.05 && t < 48.6) { M2.reach(m, 1, wpos(ph).add(V(0, .05, 0)), bump(48.05, 48.2, 48.45, 48.6, t)); }
+  camSet(V(0, 1.6, 6.2), V(0, 1.3, -1.2), 36); }, {stage: 3, card: false});
+// SCENE 08: the intervention
+S(49.0, 50.4, 'mansion', (t) => { const s = SETS.mansion; s.userData.max.visible = false; s.userData.butler.visible = false; s.userData.rep.visible = false;
+  s.userData.blackCars.forEach((c, i) => { c.visible = true; const arr = 49.75 + i * .12, u = clamp((t - 49.0) / (arr - 49.0)); const z = lerp(32 + i * 6, 6.5 + i * 5.2, 1 - Math.pow(1 - u, 3)); c.position.set(i % 2 ? .9 : -.9, 0, z); c.rotation.y = Math.PI; });
+  s.userData.offs.forEach((o, i) => { const c = s.userData.blackCars[i]; if (t < 49.95 + i * .1) { o.visible = false; return; } place(o, c.position.x + 1.4 * (i % 2 ? 1 : -1), c.position.z - .5, Math.PI); gait(o, t + i, {kind: 'walk'}); o.position.z -= (t - 49.95) * 1.2; expr(o, t, 'neutral'); });
+  camSet(V(2.8, .35, 2.6), V(0, 1.6, 12), 46); }, {stage: 3, card: false, shadowFollow: 'cam', shadowSize: 20});
+S(50.4, 51.4, 'living', (t) => { const s = SETS.living; livingBase(t, s, {field: false}); s.userData.max.visible = false; const d = s.userData.doc; d.visible = true; const x = t - 50.45; d.position.y = .5 + (x < 0 ? .5 : Math.max(0, .5 - 6 * x * x));
+  camMove(t, 50.4, 51.4, V(.05, 2.5, .95), V(.05, .5, .64), V(.05, 2.25, .9), V(.05, .5, .64), 40); }, {stage: 3, card: false});
+S(51.4, 53.9, 'living', (t) => { const s = SETS.living, m = s.userData.max; livingBase(t, s, {field: false, purs: true}); place(m, 0, -1.15, 0); stand(m, t, {energy: .3}); sit(m, .56); expr(m, t, 'worried'); s.userData.bowl.visible = false; s.userData.spoon.visible = false; s.userData.doc.visible = true;
+  officials(t, s, 'watch');
+  camMove(t, 51.4, 53.9, V(0, 2.3, 6.3), V(0, 1.2, -1.0), V(0, 2.1, 5.2), V(0, 1.25, -1.0), 54); }, {stage: 3, card: false});
+S(53.9, 54.7, 'living', (t) => { const s = SETS.living, m = s.userData.max; livingBase(t, s, {field: false, purs: true}); place(m, 0, -1.15, 0); stand(m, t, {energy: .2}); sit(m, .56); expr(m, t, 'worried'); noseTwitch(m, t, sstep(53.95, 54.1, t)); s.userData.doc.visible = true;
+  officials(t, s, 'watch'); const hp = headPos(m).add(V(0, -.07, 0)); camF(hp, .7, 4, 2, 32); }, {stage: 3, card: false});
+S(54.7, 55.5, 'living', (t) => { const s = SETS.living, m = s.userData.max; livingBase(t, s, {field: false, purs: true}); place(m, 0, -1.15, 0); stand(m, t, {energy: .2}); sit(m, .56); expr(m, t, 'worried'); noseTwitch(m, t, 1); s.userData.doc.visible = true;
+  officials(t, s, 'freeze'); camSet(V(0, 2.1, 5.0), V(0, 1.5, -.3), 50); }, {stage: 3, card: false});
+// SCENE 09: the punchline
+S(55.5, 57.2, 'living', (t) => { const s = SETS.living, m = s.userData.max; livingBase(t, s, {field: false, purs: true}); place(m, 0, -1.15, 0); stand(m, t, {energy: .2}); sit(m, .56); s.userData.doc.visible = true; officials(t, s, 'freeze');
+  const u = m.userData, w = mj((t - 55.9) / 1.1); u.chest.rotation.y = .35 * w; u.head.rotation.y = .75 * w; u.head.rotation.x = -.05 * w; expr(m, t, 'worried'); noseTwitch(m, t, .5);
+  const hp = headPos(m).add(V(0, -.22, 0)); camF(hp, 1.3, 38, 0, 30); }, {stage: 3, card: false});
+S(57.2, 60.4, 'living', (t) => { const s = SETS.living, m = s.userData.max; livingBase(t, s, {field: true, purs: true, gust: sstep(59.7, 60.1, t)}); place(m, 0, -1.15, 0); stand(m, t, {energy: .2}); sit(m, .56); s.userData.doc.visible = true; officials(t, s, 'freeze');
+  const u = m.userData; u.chest.rotation.y = .55; u.head.rotation.y = 1.0; expr(m, t, 'afraid');
+  camMove(t, 57.2, 60.2, V(.9, 2.15, 1.3), V(.2, 1.95, -1.4), V(2.7, 2.25, -3.9), V(4.0, 1.7, -40), 40, 44); }, {stage: 5, card: false});
+S(60.4, 61.3, 'living', (t) => { const s = SETS.living, m = s.userData.max; const tt = 60.4 + (t - 60.4) * .35; livingBase(tt, s, {field: true, purs: true, gust: 1, pollen: true}); place(m, 0, -1.15, 0); stand(m, tt, {energy: .2}); sit(m, .56); s.userData.doc.visible = true; expr(m, tt, 'terror'); noseTwitch(m, t, 1);
+  officials(tt, s, 'dive', (t - 60.4) / .9); camSet(V(.2, 2.0, 6.2), V(.2, 1.2, -1.2), 52); }, {stage: 5, card: false});
+S(61.3, 62.5, 'living', (t) => { const s = SETS.living, m = s.userData.max; livingBase(t, s, {field: true, purs: true, gust: 1, pollen: true}); place(m, 0, -1.15, 0); stand(m, t, {energy: .1}); sit(m, .56); expr(m, t, 'terror'); maxSneeze(m, t); s.userData.doc.visible = true; officials(t, s, 'hold');
+  const hp = headPos(m).add(V(0, -.25, 0)); camFM(t, 61.3, 62.5, hp, 1.0, hp, .72, 0, 2, 30); }, {stage: 5, card: false});
+S(62.5, 63.9, 'living', (t) => { const s = SETS.living, m = s.userData.max; livingBase(t, s, {field: true, purs: true, gust: 1, pollen: true}); place(m, 0, -1.15, 0); stand(m, t, {energy: .1}); sit(m, .56); expr(m, t, 'wide'); maxSneeze(m, t); s.userData.doc.visible = true; officials(t, s, 'hold');
+  const sk = Math.max(0, 1 - (t - 62.5) / .35) * (t > 62.5 ? 1 : 0); camSet(V(.2 + .06 * sk * Math.sin(t * 70), 2.0 + .05 * sk * Math.cos(t * 83), 6.2), V(.2, 1.2, -1.2), 52); }, {stage: 5, cardBig: true, endText: 62.95});
+S(63.9, 70, 'black', (t) => { camSet(V(0, 0, 5), V(0, 0, 0), 40); }, {stage: 0, card: false, endCard: true});
+
+S(90, 91, 'mansion', (t) => { const s = SETS.mansion, m = s.userData.max; place(m, 0, 3.2, 0); stand(m, t, {energy: .2}); expr(m, t, 'terror'); m.userData.shades.visible = false; ['butler', 'rep'].forEach(k => s.userData[k].visible = false); s.userData.offs.forEach(o => o.visible = false); s.userData.blackCars.forEach(c => c.visible = false);
+  const u = m.userData; u.arms[1].rotation.x = -1.6; u.arms[1].rotation.z = -.2; u.elbows[1].rotation.x = -1.0; u.arms[0].rotation.x = -.9; u.arms[0].rotation.z = .5; u.elbows[0].rotation.x = -1.2; u.head.rotation.x = -.08;
+  if (!s.userData.coverTissue) { const tb = new THREE.Group(); tb.position.set(0, -.55, .18); u.elbows[1].add(tb); box(.22, .28, .02, 0xffffff, 0, 0, 0, tb); s.userData.coverTissue = tb; } s.userData.coverTissue.visible = true;
+  camSet(V(.0, 1.2, 8.6), V(0, 2.9, 0), 44); }, {stage: 3, card: false, cover: true, shadowFollow: 'cam', shadowSize: 14});
+// COLD OPEN (consequence first): the climax, frozen on the brink. old-time 100..103.3
+S(100, 103.4, 'living', (t) => { const s = SETS.living, m = s.userData.max; const tt = 60.6 + (t - 100) * .12; livingBase(tt, s, {field: true, purs: true, gust: 1, pollen: true}); place(m, 0, -1.15, 0); stand(m, tt, {energy: .1}); sit(m, .56); s.userData.doc.visible = true;
+  expr(m, t, 'terror'); const inh = sstep(100.2, 102.7, t); m.userData.head.rotation.x -= .32 * inh; m.userData.chest.scale.y *= 1 + .07 * inh; noseTwitch(m, t, .4 + .6 * sstep(102.3, 102.6, t)); (m.userData.lids || []).forEach(l => { l.scale.y = .6 * inh; l.position.y = .485 - .085 * l.scale.y; }); m.userData.mouth.scale.y = 1 + 2.5 * inh;
+  officials(tt, s, 'dive', .12 + (t - 100) * .03);
+  const hp = headPos(m).add(V(0, -.25, 0)); camMove(t, 100, 103.3, V(.3, 2.2, 6.0), V(.1, 1.25, -1.2), F(hp, 1.3, 0, 4, 40), hp, 50, 40); }, {stage: 5, card: false, coldOpen: true});
+function blowTower(s, t) { const x = t - 22.04; s.userData.tower.forEach((p, i) => { if (x <= 0) { p.position.copy(p.userData.home); p.rotation.set(0, p.userData.ry, 0); return; } const k = Math.min(x, .9), v = 2.2 + hsh(i) * 2.5;
+  p.position.set(p.userData.home.x + (hsh(i + 3) - .5) * 1.6 * k, Math.max(.05, p.userData.home.y + (1.5 + hsh(i + 7)) * k - 4.9 * k * k), p.userData.home.z - v * k); p.rotation.set(k * (4 + i), p.userData.ry + k * 3, k * (2 + hsh(i) * 4)); }); }
+// ---------- living-room helpers ----------
+function livingBase(t, s, o) {
+  s.userData.purs.forEach(p => p.visible = !!o.purs); s.userData.bowl.visible = true; s.userData.spoon.visible = true; s.userData.doc.visible = false; s.userData.offTissue.visible = false;
+  s.children.forEach(c => { if (c.isGroup && c.children.some(x => x.isInstancedMesh)) c.children.forEach(x => { if (x.isInstancedMesh) x.visible = !!o.field; }); });
+  const g = o.gust || 0; s.userData.pane.rotation.y = -1.2 * g; s.userData.pane.position.x = 2.7 + .8 * g; s.userData.pane.position.z = -5 + .7 * g;
+  s.userData.curts.forEach((c, k) => { const p = c.geometry.attributes.position, b = c.userData.base; for (let i = 0; i < p.count; i++) { const y = b[i * 3 + 1], x = b[i * 3]; const hang = (1.95 - y) / 3.9; p.array[i * 3 + 2] = b[i * 3 + 2] + (g * (1.4 + .4 * Math.sin(t * 9 + x * 3 + y * 2)) + .03 * Math.sin(t * 2 + y)) * hang; p.array[i * 3] = x + g * .25 * Math.sin(t * 7 + y * 3) * hang; } p.needsUpdate = true; c.geometry.computeVertexNormals(); });
+  const pl = s.userData.pollen; pl.visible = !!o.pollen; pl.userData.t = t; if (false) { const m4 = new THREE.Matrix4(); for (let i = 0; i < pl.count; i++) { const life = 2.2, ph = ((t * .8 + hsh(i)) % 1); const x = 2.7 + (hsh(i + 1) - .5) * 1.6 - ph * (2.0 + hsh(i + 2) * 3), y = .6 + hsh(i + 3) * 3.4 + Math.sin(t * 2 + i) * .15, z = -4.9 + ph * (5 + hsh(i + 4) * 4); m4.makeTranslation(x, y, z); pl.setMatrixAt(i, m4); } pl.instanceMatrix.needsUpdate = true; }
+  const f = s.userData.flower; f.visible = true; f.position.set(-.55, .49, 0); const ph = s.userData.phone; ph.rotation.set(0, .2, Math.PI); ph.position.set(.5, .5, .1);
+}
+function officials(t, s, mode, u = 0) {
+  const [a, b, c] = s.userData.offs; const f = s.userData.flower;
+  if (mode === 'watch') {
+    place(a, -1.55, .35, .7); stand(a, t, {energy: .4}); expr(a, t, 'worried'); place(c, 1.6, .45, -.75); stand(c, t, {energy: .4}); expr(c, t, 'worried');
+    // b carefully takes THE flower away
+    const k = clamp((t - 51.6) / 1.6); place(b, lerp(-1.0, -3.2, sstep(.45, 1, k)), lerp(1.3, 1.9, sstep(.45, 1, k)), lerp(Math.PI * .85, -Math.PI / 2, sstep(.4, .6, k))); if (k > .45 && k < 1) gait(b, t, {kind: 'walk', speed: .5}); else stand(b, t, {energy: .3}); expr(b, t, 'worried');
+    if (k > .25) { const hand = wpos(b.userData.elbows[0]); b.userData.arms[0].rotation.x = -1.1; b.userData.elbows[0].rotation.x = -.6; b.updateMatrixWorld(true); const hp = wpos(b.userData.elbows[0]).add(new THREE.Vector3(0, -.45, 0)); f.parent.worldToLocal(hp); f.position.copy(hp).add(V(0, -.2, 0)); }
+    else if (k > 0) { M2.reach(b, 0, wpos(f).add(V(0, .25, 0)), sstep(0, .25, k)); }
+    if (k >= .95) f.visible = false;
+  } else if (mode === 'freeze') {
+    f.visible = false; place(a, -2.1, .2, .7); stand(a, 50, {energy: 0}); expr(a, 50, 'wide'); place(b, -1.0, 1.6, -.4); stand(b, 50, {energy: 0}); b.userData.legs[0].rotation.x = -.5; b.userData.knees[0].rotation.x = .6; expr(b, 50, 'wide'); place(c, 2.3, .3, -.75); stand(c, 50, {energy: 0}); expr(c, 50, 'wide');
+    [a, b, c].forEach(o => { lookAtPoint(o, 0, -1.15, 1); });
+  } else {   // dive (slow motion) / hold
+    f.visible = false; const k = mode === 'hold' ? 1 : mj(u);
+    place(a, lerp(-2.1, -1.0, k), lerp(.2, -.35, k), .9, .35 * Math.sin(k * Math.PI * .9)); stand(a, 50, {energy: 0}); a.rotation.x = .9 * k; a.userData.arms.forEach(ar => ar.rotation.x = -2.6 * k); s.userData.offTissue.visible = true; expr(a, 50, 'terror');
+    place(b, lerp(-1.0, 1.2, k), lerp(1.6, -2.9, k), Math.PI * .9 + .1, .25 * Math.sin(k * Math.PI)); stand(b, 50, {energy: 0}); b.rotation.y = Math.PI + .5; b.rotation.x = .6 * k; b.userData.arms.forEach(ar => ar.rotation.x = -2.8 * k); expr(b, 50, 'terror');
+    place(c, lerp(2.3, 1.1, k), lerp(.3, -.4, k), -1.0, .3 * Math.sin(k * Math.PI * .9)); stand(c, 50, {energy: 0}); c.rotation.x = .8 * k; c.userData.arms.forEach(ar => ar.rotation.x = -2.5 * k); expr(c, 50, 'terror');
+  }
+}
+function eatCereal(m, t, s) { const u = m.userData; u.arms[0].rotation.x = -.7; u.arms[0].rotation.z = .3; u.elbows[0].rotation.x = -1.3;
+  const c = (t * 1.1) % 1, up = bump(0, .3, .45, .8, c); u.arms[1].rotation.x = -.6 - .9 * up; u.arms[1].rotation.z = -.3; u.elbows[1].rotation.x = -1.2 - .6 * up; u.head.rotation.x += .1 - .08 * up;
+  u.mouth.scale.y = 1 + 1.5 * Math.max(0, Math.sin((c - .55) * Math.PI * 4)) * (c > .55 ? 1 : 0); }

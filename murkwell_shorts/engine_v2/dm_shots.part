@@ -1,0 +1,70 @@
+// ===================== Technical demo: foundations check (no narration, no captions) =====================
+const DM = {};
+function foldArms(ch, k) { if (k <= 0) return; const u = ch.userData; u.arms.forEach((a, i) => { a.rotation.x = lerp(a.rotation.x, -1.05, k); a.rotation.z = lerp(a.rotation.z, (i ? -1 : 1) * -.62, k); }); if (u.elbows) u.elbows.forEach((e, i) => e.rotation.x = lerp(e.rotation.x, -1.75, k)); if (u.chest) u.chest.rotation.x -= .04 * k; }
+function buildDemo() {
+  const s = buildFlat();
+  const max = makeMax('hoodie'); max.name = 'Max'; s.add(max);
+  const gf = makeGF(); gf.name = 'Girlfriend'; s.add(gf); gf.userData.seed = 91;
+  const cl = makeMax('hoodie'); cl.name = 'Clone'; s.add(cl); cl.userData.seed = 17;
+  DM.max = max; DM.gf = gf; DM.cl = cl; DM.poof = makePoofs(s, 2);
+  const S = APT.S, sp = (keys, o = {acc: .25}) => STAGE.path(keys.map(([t, x, z]) => [t, x * S, z * S]), o), P2 = (x, z) => [x * S, z * S], C3 = (x, y, z) => [x * S, y, z * S];
+  // timeline (s)
+  const T = DM.T = {gfUp0: .9, gfUp1: 1.9, gfGo: 2.6, enter: 2.0, gfArrive: 5.6, arrive: 6.5, line1: 7.6, line1e: 9.06, lie: 9.5, liee: 9.95, pop: 10.1, fold: 11.0,
+    go: 11.9, clGo: 12.2, gfGo2: 13.2, clArrive: 14.6, sit0: 15.6, sit1: 16.5, fridge: 16.0, grab: 16.75, open0: 16.95, open1: 17.7, gfWin: 16.2, end: 20.0};
+  // ---- blocking (room units; the set is scaled by S) ----
+  const sfA = STAGE.seatFront(APT.seatA).map(v => v / S), sfB = STAGE.seatFront(APT.seatB);
+  const maxP = sp([[T.enter, 5.3, 1.1], [3.2, 3.6, 1.2], [4.9, 1.5, 1.5], [T.arrive, .1, 1.7], [T.go, .1, 1.7], [13.4, 1.3, .95], [14.8, 2.6, -.55], [T.fridge, 3.1, -1.5]]);
+  const gfP = sp([[T.gfGo, sfA[0], sfA[1]], [3.5, -2.75, -.15], [4.6, -2.3, .85], [T.gfArrive, -1.3, 1.55], [T.gfGo2, -1.3, 1.55], [14.0, -.75, .95], [15.2, -.65, -1.0], [T.gfWin, -1.35, -2.2]]);
+  // the clone appears behind and between the two of them: nearest free spot to that mark (never inside a person or furniture)
+  DM.spawn = STAGE.free(P2(-.6, .4), {t: T.pop, actors: [max, gf], r: STAGE.R, bounds: APT.bounds});
+  let clP = STAGE.path([[T.pop, ...DM.spawn], [T.clGo, ...DM.spawn], [13.4, -2.2 * S, .55 * S], [T.clArrive, sfB[0], sfB[1]]], {acc: .25});
+  max.userData._at = t => maxP.at(t); gf.userData._at = t => gfP.at(t);
+  const specs = [{name: 'Max', path: maxP}, {name: 'Clone', path: clP}, {name: 'Girlfriend', path: gfP}];
+  DM.planLog = STAGE.separate(specs, {from: T.pop, to: T.end}); clP = specs[1].path; const gfP2 = specs[2].path; cl.userData._at = t => clP.at(t); gf.userData._at = t => gfP2.at(t);
+  DM.pathCheck = [['Max', maxP], ['Girlfriend', gfP2], ['Clone', clP]].map(([n, Pp]) => [n, STAGE.pathClear(Pp, {r: .3})]);
+  DM.paths = {max: maxP, gf: gfP2, cl: clP};
+  const sitGF = t => 1 - sstep(T.gfUp0, T.gfUp1, t);
+  DM.A = {
+    max: {path: maxP, seed: 3, energy: .6, yaw0: -Math.PI / 2,
+      turns: [{t: T.arrive + .05, to: P2(-1.3, 2.25)}, {t: T.go - .9, to: P2(1.3, .95), dur: .85}, {t: T.fridge + .45, to: Math.PI, dur: .6}],
+      look: [[0, null], [4.4, gf], [5.4, null], [T.arrive - .6, gf], [T.lie - .35, P2(-.4, 4.5), .12], [T.lie + .3, gf], [T.pop + .12, cl], [10.8, gf], [11.3, P2(3.6, -2.4)], [T.go + .6, null], [T.grab - .3, P2(3.5, -2.2), .1], [T.open1 - .25, P2(3.85, -2.45), .3], [T.open1 + .45, cl], [T.open1 + 1.3, P2(3.85, -2.45), .25]],
+      talk: [[T.lie, T.liee]], gesture: false,
+      emotion: t => t < T.line1 ? 'neutral' : t < T.pop ? 'worried' : t < T.pop + 1.2 ? 'afraid' : t < T.go ? 'worried' : 'neutral',
+      posture: t => t > T.line1 && t < T.go ? {tense: .5} : null,
+      react: [[T.pop + .05, 'startle', 1]],
+      reach: {side: 1, at: t => t > T.grab - .35 ? handleWorld(t) : null, w: t => sstep(T.grab - .35, T.grab, t)}},
+    gf: {path: gfP2, seed: 91, energy: .5, seat: APT.seatA, sitK: t => 1 - sstep(T.gfUp0, T.gfUp1, t), yaw0: Math.PI / 2,
+      turns: [{t: T.gfUp1 + .03, to: P2(-2.75, -.15)}, {t: T.gfArrive + .4, to: P2(.1, 2.35)}, {t: T.gfGo2 - .7, to: P2(-.75, .95)}, {t: T.gfWin + .45, to: Math.PI, dur: .5}],
+      look: [[0, P2(-1.5, -3.5), -.05], [.5, P2(4.5, 1.1)], [T.gfGo - .2, null], [4.6, max], [T.pop + .2, cl], [10.9, max], [T.go + .3, max], [T.gfGo2 - .1, null], [T.gfWin, P2(-1.5, -3.6), -.08]],
+      talk: [[T.line1, T.line1e]], emotion: t => t > T.pop + .3 ? 'sly' : 'neutral', squint: 0,
+      pose: (ch, t) => foldArms(ch, sstep(T.fold, T.fold + .45, t) * (1 - sstep(T.gfGo2 - .4, T.gfGo2, t))),
+      react: [[T.pop + .1, 'startle', .5]]},
+    cl: {path: clP, seed: 17, energy: .7, seat: APT.seatB, sitK: t => sstep(T.sit0, T.sit1, t), yaw0: 0,
+      turns: [{t: T.clGo - .8, to: P2(-2.2, .55)}, {t: T.clArrive + .05, to: Math.PI / 2, dur: .8}],
+      look: [[T.pop, max], [T.pop + .9, gf], [11.3, max], [T.clGo - .2, null], [T.sit1, P2(1.0, 1.5), .05]],
+      emotion: t => t < T.pop + 1.5 ? 'worried' : 'neutral'}
+  };
+  QA.talkPairs = [[max, gf, T.line1, T.lie - .4]];   // Max deliberately looks away while he lies
+  // ---- shots: every camera keeps the whole body of whoever is acting in frame; moves only where the motion holds up ----
+  SHOTS.length = 0; const Sh = (a, b, f, o = {}) => SHOTS.push({a, b, set: 'flat', f, ...o});
+  const follow = (keys, P, w, y) => { const cp = STAGE.camPath(keys, {drift: false}); return t => { cp(CAM, t); const p = P.at(t), L = new THREE.Vector3(...(keys.length && DM._fl(keys, t))).lerp(V(p.x, y, p.z), w); CAM.lookAt(L); CAM.rotation.x += Math.sin(t * .9 + 1) * .0025; CAM.rotation.y += Math.sin(t * .7 + 2) * .0035; }; };
+  DM._fl = (keys, t) => { if (t <= keys[0][0]) return keys[0][2]; if (t >= keys[keys.length - 1][0]) return keys[keys.length - 1][2]; let i = 0; while (keys[i + 1][0] < t) i++; const u = M2.easeWalk((t - keys[i][0]) / (keys[i + 1][0] - keys[i][0])); return keys[i][2].map((v, k) => lerp(v, keys[i + 1][2][k], u)); };
+  const sh1 = STAGE.camPath([[0, C3(-1.0, 1.75, 2.6), C3(-3.4, 1.25, -.9), 45], [2.4, C3(-1.25, 1.75, 2.25), C3(-3.2, 1.3, -.7), 45]]);
+  const sh2 = follow([[2.4, C3(1.1, 1.9, 6.6), C3(2.5, 1.35, 1.2), 46], [T.arrive + .2, C3(.35, 1.9, 6.2), C3(-.3, 1.35, 1.6), 46]], maxP, .8, 1.35);
+  const sh3 = STAGE.camPath([[T.arrive + .2, C3(-2.3, 1.9, 6.4), C3(-.45, 1.3, 1.3), 50], [T.pop - .1, C3(-2.15, 1.88, 5.9), C3(-.45, 1.3, 1.3), 50], [T.pop + .8, C3(-2.35, 1.95, 6.5), C3(-.45, 1.3, 1.1), 52]]);
+  const sh4 = follow([[T.go, C3(4.0, 1.85, .35), C3(1.0, 1.35, 1.5), 46], [14.2, C3(4.2, 1.85, 1.3), C3(2.4, 1.35, -.2), 46]], maxP, .85, 1.35);
+  const sh5 = STAGE.camPath([[14.2, C3(.15, 1.95, 1.05), C3(3.2, 1.3, -1.7), 46], [T.open1 + .9, C3(.3, 1.95, .9), C3(3.3, 1.3, -1.75), 46], [T.end, C3(1.3, 3.3, 4.6), C3(-2.4, .95, -1.0), 56]]);
+  Sh(0, 2.4, t => { pose(t); sh1(CAM, t); });
+  Sh(2.4, T.arrive + .2, t => { pose(t); sh2(t); });
+  Sh(T.arrive + .2, T.go, t => { pose(t); sh3(CAM, t); });
+  Sh(T.go, 14.2, t => { pose(t); sh4(t); });
+  Sh(14.2, T.end + 1, t => { pose(t); sh5(CAM, t); });
+  return SHOTS.length;
+}
+function handleWorld(t) { const T = DM.T, th = .95 * M2.easeWalk(clamp((t - T.open0) / (T.open1 - T.open0))); APT.fridgeHinge.rotation.y = th; APT.fridgeHinge.updateMatrixWorld(true); const p = APT.handleLocal.clone(); APT.fridgeHinge.localToWorld(p); return p; }
+function pose(t) {
+  const T = DM.T; handleWorld(t); APT.fridgeLight.intensity = 3 * sstep(T.open0, T.open1, t);
+  STAGE.act(DM.max, t, DM.A.max); STAGE.act(DM.gf, t, DM.A.gf);
+  if (t >= T.pop) { DM.cl.visible = true; STAGE.act(DM.cl, t, DM.A.cl); popIn(DM.cl, t, T.pop); } else { DM.cl.visible = false; M2.hideBlobs(DM.cl); }
+  DM.poof.reset(); DM.poof.fire(V(DM.spawn[0], 0, DM.spawn[1]), t, T.pop);
+}

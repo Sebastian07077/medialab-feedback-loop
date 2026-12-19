@@ -1,0 +1,167 @@
+// ===================== STAGE: blocking layer for every Murkwell short (2026-12-19) =====================
+// Sits on top of motion v2 (M2). Episode code describes WHAT happens (paths, holds, turns, looks, lines, seats,
+// reaches); STAGE turns it into poses that keep feet planted, bodies apart and eyes on the right person.
+//   STAGE.path(keys, o)          keys [[t, x, z], ...]: repeated positions are holds. Runs between holds use a smooth
+//                                curve with an accel/decel speed profile. Returns an M2 path {at, t0, t1, kind}.
+//   STAGE.act(ch, t, A)          the per-frame actor update (see A fields below). Always grounded, always foot-planted.
+//   STAGE.free(pref, o)          nearest unoccupied floor spot (actors at time t, solid furniture, room bounds).
+//   STAGE.separate(specs, o)     path planner: delays later walkers until every pair keeps its personal space.
+//   STAGE.camPath(keys)          camera keys [[t, pos, look, fov]] with eased, low-passed motion.
+//   STAGE.solids                 furniture registry (Box3 footprints) used by free(), path checks and QA.
+const STAGE = (() => {
+  const R = .42;                                    // personal radius (body half-width + clearance)
+  const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const solids = [];
+  function solid(mesh, o = {}) { mesh.userData.solid = true; if (o.seat) mesh.userData.seat = true; mesh.name = mesh.name || o.name || 'solid'; solids.push(mesh); return mesh; }
+  // ---------- paths ----------
+  function path(keys, o = {}) {
+    const runs = []; let i = 0;
+    while (i < keys.length - 1) {
+      if (keys[i + 1][1] === keys[i][1] && keys[i + 1][2] === keys[i][2]) { i++; continue; }
+      let j = i + 1; while (j < keys.length - 1 && !(keys[j + 1][1] === keys[j][1] && keys[j + 1][2] === keys[j][2])) j++;
+      const pts = keys.slice(i, j + 1).map(k => new THREE.Vector3(k[1], 0, k[2]));
+      const curve = pts.length > 2 ? new THREE.CatmullRomCurve3(pts, false, 'centripetal', .5) : new THREE.LineCurve3(pts[0], pts[1]);
+      runs.push({t0: keys[i][0], t1: keys[j][0], curve, len: curve.getLength()}); i = j;
+    }
+    const first = keys[0], last = keys[keys.length - 1], acc = o.acc ?? .3;
+    const at = t => {
+      if (!runs.length || t <= runs[0].t0) return {x: first[1], z: first[2]};
+      for (let k = 0; k < runs.length; k++) { const r = runs[k];
+        if (t <= r.t1) { const p = r.curve.getPointAt(clamp(M2.trap((t - r.t0) / (r.t1 - r.t0), acc))); return {x: p.x, z: p.z}; }
+        if (k + 1 < runs.length && t < runs[k + 1].t0) { const p = r.curve.getPointAt(1); return {x: p.x, z: p.z}; } }
+      return {x: last[1], z: last[2]};
+    };
+    const P = {at, runs, t0: runs.length ? runs[0].t0 : first[0], t1: runs.length ? runs[runs.length - 1].t1 : first[0], kind: o.kind || 'walk', keys};
+    P.heading = t => { const a = at(t - .06), b = at(t + .06); return Math.hypot(b.x - a.x, b.z - a.z) > 1e-3 ? Math.atan2(b.x - a.x, b.z - a.z) : null; };
+    P.arriveYaw = t => { let y = null; for (const r of runs) { if (r.t0 > t) break; const a = r.curve.getPointAt(.97), b = r.curve.getPointAt(1); y = Math.atan2(b.x - a.x, b.z - a.z); } return y; };
+    P.moving = t => runs.some(r => t > r.t0 && t < r.t1);
+    return P;
+  }
+  const stand = (x, z) => path([[-100, x, z], [-99, x, z]]);
+  // ---------- yaw: path heading, then stepping turns during holds ----------
+  function targetYaw(ch, to, t, env) { if (typeof to === 'number') return to; const p = Array.isArray(to) ? {x: to[0], z: to[1]} : (to.userData && to.userData._at ? to.userData._at(t) : to.position); return Math.atan2(p.x - ch.position.x, p.z - ch.position.z); }
+  function yawPlan(ch, A) {                       // cached list of turns with resolved from/to yaws
+    if (A._turns) return A._turns; const P = A.path, out = []; let cur = A.yaw0 ?? 0;
+    (A.turns || []).slice().sort((a, b) => a.t - b.t).forEach(ev => {
+      const arrive = P && P.runs.length ? P.arriveYaw(ev.t) : null, lastRunEnd = P ? Math.max(-1e9, ...P.runs.filter(r => r.t1 <= ev.t).map(r => r.t1)) : -1e9;
+      const prevTurn = out.length ? out[out.length - 1] : null;
+      const from = prevTurn && prevTurn.t > lastRunEnd ? prevTurn.to : (arrive ?? cur);
+      const pos = P ? P.at(ev.t) : {x: ch.position.x, z: ch.position.z}, tp = Array.isArray(ev.to) ? {x: ev.to[0], z: ev.to[1]} : null;
+      const to = typeof ev.to === 'number' ? ev.to : tp ? Math.atan2(tp.x - pos.x, tp.z - pos.z) : (ev.to.userData._at ? (q => Math.atan2(q.x - pos.x, q.z - pos.z))(ev.to.userData._at(ev.t + .5)) : 0);
+      out.push({t: ev.t, from, to: from + wrap(to - from), dur: ev.dur ?? Math.max(.55, Math.abs(wrap(to - from)) * .45)}); cur = to; });
+    A._turns = out; return out;
+  }
+  // ---------- seat ----------
+  // seat: {x, z, yaw (facing direction of a seated person), h (seat height)}. k: 0 standing in front, 1 seated.
+  function seatPose(ch, seat, k, t) {
+    // phased like a real stand-up (read k from 1 to 0): lean forward over the feet with the hips still on the seat, push up
+    // with the hands on the knees, rise, then straighten. Sitting down is the same curve run backwards (controlled descent).
+    const u = ch.userData, fx = Math.sin(seat.yaw), fz = Math.cos(seat.yaw), g = 1 - clamp(k);                // g: 0 seated .. 1 standing
+    const rise = smooth01(clamp((g - .22) / .62)), lean = Math.sin(Math.PI * clamp(g / .85)) * (1 - .35 * rise), push = Math.sin(Math.PI * clamp((g - .1) / .6));
+    const out = .38 * smooth01(clamp((g - .12) / .7));
+    ch.position.set(seat.x + fx * out, seat.floor || 0, seat.z + fz * out); ch.rotation.y = seat.yaw;
+    const drop = (seat.h + .15 - .72) * (1 - rise), tr = lean;
+    u.hips.position.y += drop; u.hips.rotation.x += .42 * tr;
+    u.legs.forEach((l, i) => { l.rotation.x = -1.5 * (1 - rise); l.rotation.z = (i ? -1 : 1) * .05; });
+    if (u.chest) u.chest.rotation.x += .2 * tr - .04 * (1 - g);
+    u.head.rotation.x -= .25 * tr;                                    // eyes stay level while the torso pitches
+    u.arms.forEach((a, i) => { a.rotation.x += -.7 * push - .35 * (1 - g) * (1 - push); a.rotation.z += (i ? 1 : -1) * .05; }); if (u.elbows) u.elbows.forEach(e => e.rotation.x += -.25 * push - .5 * (1 - g) * (1 - push));
+    ch.updateMatrixWorld(true);
+    // feet planted on the floor in front of the seat (no sliding while the body rises)
+    const foot = i => { const s = i ? 1 : -1, p = new THREE.Vector3(s * (.16 + .01 * k), (seat.floor || 0), .38 + .06 * k)   /* k=0 matches the standing stance exactly */; p.applyAxisAngle(new THREE.Vector3(0, 1, 0), seat.yaw); return p.add(new THREE.Vector3(seat.x, 0, seat.z)); };
+    M2.legIK(ch, 0, foot(0), 1); M2.legIK(ch, 1, foot(1), 1); M2.flatFeet(ch, 1);
+    u.state = k > .02 ? 'sit' : 'stand';
+  }
+  // ---------- the actor ----------
+  // A: {path, yaw0, turns:[{t, to: yaw|[x,z]|actor, dur}], look:[[t, target|null, pitch]], talk:[[s,e]],
+  //     emotion: str | (t)=>str, posture: {...} | (t)=>{...}, energy, seed, floor, seat:{...}, sitK:(t)=>0..1,
+  //     reach:{side, at:(t)=>Vector3|null, w:(t)=>0..1}, react:[[t, kind, amt]], gesture:true}
+  function act(ch, t, A) {
+    const u = ch.userData, P = A.path || (A._stand || (A._stand = stand(ch.position.x, ch.position.z))), floor = A.floor ?? 0; u._at = tt => P.at(tt);
+    M2.begin(ch); ch.visible = true; ch.scale.setScalar(1);
+    const pos = P.at(t); ch.position.set(pos.x, floor, pos.z);
+    // body yaw: path heading while walking, turns during holds
+    const r = M2.locomote(ch, t, P, {face: false});
+    let headingNow = P.runs.length ? (() => { const a = P.at(t - .25), b = P.at(Math.min(t + .05, P.t1)); return Math.hypot(b.x - a.x, b.z - a.z) > .02 ? Math.atan2(b.x - a.x, b.z - a.z) : null; })() : null;
+    const turns = yawPlan(ch, A);
+    ch.rotation.y = headingNow ?? (P.runs.length && t > P.t0 ? P.arriveYaw(t) : (A.yaw0 ?? 0));
+    const runNow = P.runs.find(q => t >= q.t0 && t <= q.t1);
+    if (runNow && headingNow == null && t - runNow.t0 < (runNow.t1 - runNow.t0) / 2) headingNow = (() => { let pre = A.yaw0 ?? 0; const prevEnd = Math.max(-1e9, ...P.runs.filter(q => q.t1 <= runNow.t0).map(q => q.t1));
+      if (prevEnd > -1e9) pre = P.arriveYaw(runNow.t0); for (const ev of turns) if (ev.t < runNow.t0 && ev.t > prevEnd) pre = ev.to; return pre; })();   // creeping off the mark: keep the standing yaw, never the run's arrival yaw
+    if (headingNow != null) {                       // departure: turn into the path over the first steps instead of snapping
+      const run = runNow;
+      if (run && t - run.t0 < .55) { let pre = A.yaw0 ?? 0; const prevEnd = Math.max(-1e9, ...P.runs.filter(q => q.t1 <= run.t0).map(q => q.t1));
+        if (prevEnd > -1e9) pre = P.arriveYaw(run.t0); for (const ev of turns) if (ev.t < run.t0 && ev.t > prevEnd) pre = ev.to;
+        ch.rotation.y = pre + wrap(headingNow - pre) * smooth01((t - run.t0) / .55); }
+    }
+    const moving = r.on > .02; let lastTurn = null; for (const ev of turns) if (t >= ev.t - .02) lastTurn = ev;
+    const sitK = A.sitK ? clamp(A.sitK(t)) : 0;
+    // standing life: weight shifts and breathing when not walking
+    const still = clamp(1 - r.on);
+    if (still > 0 && sitK < .99) M2.idle2(ch, t, {seed: A.seed || 0, energy: (A.energy ?? .7) * still});
+    const post = typeof A.posture === 'function' ? A.posture(t) : A.posture; if (post) M2.posture(ch, post);
+    M2.breathe(ch, t, {seed: A.seed || 0, talk: A.talk || []});
+    if (A.talk && A.gesture !== false && !moving) M2.gesture(ch, t, {talk: A.talk, seed: A.seed || 0});
+    (A.react || []).forEach(([t0, kind, amt]) => M2.react(ch, t, t0, kind, amt ?? 1));
+    if (lastTurn && P.runs.some(q => q.t1 <= t && q.t1 > lastTurn.t)) lastTurn = null;   // a walk since that turn supersedes it
+    if (lastTurn && headingNow == null) ch.rotation.y = M2.turn(ch, t, lastTurn.t, lastTurn.from, lastTurn.to, {dur: lastTurn.dur});
+    // eyes, head, chest toward the current look target (actors resolve to their head position)
+    if (A.look && A.look.length) {
+      const keys = A.look.map(([tk, tg, pitch]) => { if (tg == null) return [tk, ch.position.x + Math.sin(ch.rotation.y) * 5, ch.position.z + Math.cos(ch.rotation.y) * 5, pitch || 0];
+        const p = Array.isArray(tg) ? {x: tg[0], z: tg[1]} : (tg.userData && tg.userData._at ? tg.userData._at(Math.max(t, tk)) : tg.position || tg); return [tk, p.x, p.z, pitch || 0]; });
+      M2.gaze(ch, t, keys, {headMax: 1.1, chestShare: .3});
+    }
+    const em = typeof A.emotion === 'function' ? A.emotion(t) : (A.emotion || 'neutral');
+    M2.face(ch, t, {talk: A.talk || [], emotion: em, seed: A.seed || 0, squint: A.squint || 0});
+    if (A.beats) STAGE.beats(ch, t, typeof A.beats === 'function' ? A.beats() : A.beats);
+    if (A.reach) { const tg = A.reach.at(t), w = A.reach.w ? A.reach.w(t) : 1; if (tg && w > 0) M2.reach(ch, A.reach.side, tg, w); }
+    if (A.pose) A.pose(ch, t);
+    // feet and floor contact
+    if (sitK > .001 && A.seat) { seatPose(ch, A.seat, sitK, t); }
+    else {
+      if (A.path && A.path.runs.length) M2.stepFeet(ch, t, A.path, {startYaw: A.yaw0, turns: turns.map(e => [e.t, e.t + e.dur, e.from, e.to])});
+      else M2.plantFeet(ch);
+      M2.ground(ch, floor, .12); u.state = moving ? 'walk' : 'stand';
+    }
+    u.floorY = floor;
+    if (A.blobs !== false) M2.blobs(ch, floor, .6);
+    return {moving, speed: r.speed};
+  }
+  // ---------- space ----------
+  function occupied(x, z, r, o = {}) {
+    for (const a of (o.actors || [])) { const p = a.userData && a.userData._at ? a.userData._at(o.t ?? 0) : a.position; if (Math.hypot(p.x - x, p.z - z) < r + R) return 'actor'; }
+    const b = new THREE.Box3();
+    for (const m of (o.solids || solids)) { m.updateWorldMatrix(true, false); b.setFromObject(m); if (x > b.min.x - r && x < b.max.x + r && z > b.min.z - r && z < b.max.z + r && b.max.y > .15) return m.name || 'solid'; }
+    if (o.bounds) { const [x0, x1, z0, z1] = o.bounds; if (x < x0 + r || x > x1 - r || z < z0 + r || z > z1 - r) return 'bounds'; }
+    return null;
+  }
+  function free(pref, o = {}) {                     // spiral search outward from the preferred spot
+    const r = o.r ?? R; if (!occupied(pref[0], pref[1], r, o)) return pref;
+    for (let rad = .1; rad < 4; rad += .1) for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2 + (o.bias || 0), x = pref[0] + Math.cos(a) * rad, z = pref[1] + Math.sin(a) * rad; if (!occupied(x, z, r, o)) return [x, z]; }
+    return null;
+  }
+  function pathClear(P, o = {}) {                   // furniture check along a path at 10 Hz; returns the first blocked sample
+    for (let t = P.t0; t <= P.t1; t += .1) { const p = P.at(t), why = occupied(p.x, p.z, o.r ?? .3, {solids: o.solids}); if (why) return {t, why, x: p.x, z: p.z}; } return null;
+  }
+  function minGap(Pa, Pb, ta, tb) { let m = 1e9, at = 0; for (let t = ta; t <= tb; t += 1 / 30) { const a = Pa.at(t), b = Pb.at(t), d = Math.hypot(a.x - b.x, a.z - b.z); if (d < m) { m = d; at = t; } } return {m, at}; }
+  function shift(P, dt) { return path(P.keys.map((k, i) => i === 0 ? k : [k[0] + dt, k[1], k[2]]), {kind: P.kind}); }
+  function separate(specs, o = {}) {                // specs: [{name, path}] in priority order; later ones wait
+    const ta = o.from ?? 0, tb = o.to ?? 30, need = o.gap ?? 2 * R, log = [];
+    for (let i = 1; i < specs.length; i++) { let tries = 0;
+      while (tries < 40) { let worst = null; for (let j = 0; j < i; j++) { const g = minGap(specs[i].path, specs[j].path, ta, tb); if (g.m < need && (!worst || g.m < worst.m)) worst = {...g, j}; }
+        if (!worst) break; specs[i].path = shift(specs[i].path, .1); tries++; }
+      if (tries) log.push(`${specs[i].name} waits ${(tries * .1).toFixed(1)} s`); }
+    return log;
+  }
+  // ---------- camera ----------
+  function camPath(keys, o = {}) {                  // keys [[t, [x,y,z], [lx,ly,lz], fov]]: eased between keys, held outside
+    const at = t => { if (t <= keys[0][0]) return keys[0]; if (t >= keys[keys.length - 1][0]) return keys[keys.length - 1];
+      let i = 0; while (keys[i + 1][0] < t) i++; const a = keys[i], b = keys[i + 1], u = (o.ease || M2.easeWalk)((t - a[0]) / (b[0] - a[0]));
+      return [t, a[1].map((v, k) => lerp(v, b[1][k], u)), a[2].map((v, k) => lerp(v, b[2][k], u)), lerp(a[3], b[3], u)]; };
+    return (cam, t) => { const k = at(t); cam.position.set(...k[1]); cam.up.set(0, 1, 0); cam.lookAt(...k[2]); if (cam.fov !== k[3]) { cam.fov = k[3]; cam.updateProjectionMatrix(); }
+      if (o.drift !== false) { cam.rotation.x += Math.sin(t * .9 + 1) * .0025; cam.rotation.y += Math.sin(t * .7 + 2) * .0035; } };
+  }
+  const seatFront = q => [q.x + Math.sin(q.yaw) * .38, q.z + Math.cos(q.yaw) * .38];
+  return {seatFront, R, path, stand, act, free, occupied, pathClear, separate, minGap, shift, camPath, solid, solids, seatPose};
+})();
+window.STAGE = STAGE;

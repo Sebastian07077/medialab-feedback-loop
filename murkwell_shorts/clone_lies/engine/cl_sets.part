@@ -1,0 +1,88 @@
+
+// ---------- Episode 003 sets (reusing the Ep 002 home, office and city) ----------
+function rigPool(scene, n, seed = 0) { const a = []; for (let i = 0; i < n; i++) { const m = makeMax('hoodie'); m.userData.seed = 100 + seed + i * 7; scene.add(m); m.visible = false; a.push(m); } return a; }
+function hideAll(arr) { arr.forEach(m => m.visible = false); }
+function clHome() {
+  bedroomKitchen(); const s = SETS.home;
+  [NG.table, NG.maxChair, NG.momChair].forEach(o => o.visible = false); NG.mark6.visible = true; NG.marker.visible = false;
+  // bedroom mess: clothes, pizza boxes, cans, TV + console, beanbag
+  const cc = [0x3a6ab0, 0xd84a3a, 0xf2f2f2, 0x2a2a2a, 0x7ab07a, 0xe0b040];
+  for (let i = 0; i < 22; i++) { const b = box(.4 + hsh(i) * .4, .05 + hsh(i + 1) * .08, .3 + hsh(i + 2) * .3, cc[i % 6], -8.3 + hsh(i + 3) * 6.5, .03, -2.4 + hsh(i + 4) * 4.5, s); b.rotation.y = hsh(i + 5) * 3; }
+  for (let i = 0; i < 4; i++) { const p = box(.6, .06, .6, 0xd8b88a, -6.2 + i * .9, .03 + (i % 2) * .07, .9 + (i % 3) * .3, s); p.rotation.y = i * .4; }
+  for (let i = 0; i < 6; i++) cyl(.05, .05, .14, [0xd82a2a, 0x2a8ad8, 0x3ad86a][i % 3], -3.4 + hsh(i + 30) * 1.2, .07, -.3 + hsh(i + 31) * 1.4, s, 8);
+  const tv = new THREE.Group(); tv.position.set(-4.8, 0, -2.85); s.add(tv); box(1.6, .9, .06, 0x111111, 0, 1.05, 0, tv);
+  NG.tvScreen = screenMesh(tv, 1.5, .82, 0, 1.05, .035, (g2, W2, H2, f = 0) => { g2.fillStyle = '#1a1040'; g2.fillRect(0, 0, W2, H2); g2.fillStyle = '#ff3a6a'; g2.fillRect(W2 * (.2 + .1 * Math.sin(f)), H2 * .6, W2 * .1, H2 * .1); g2.fillStyle = '#3aff9a'; g2.fillRect(W2 * (.6 - .1 * Math.cos(f * 1.3)), H2 * .5, W2 * .1, H2 * .2); g2.fillStyle = '#ffd23a'; g2.font = `900 ${H2 * .14}px ${FONT}`; g2.textAlign = 'center'; g2.fillText('BLOCK BRAWL 3', W2 / 2, H2 * .2); }, {res: 80});
+  box(1.8, .5, .45, tex('wood', 0x5a3a24), 0, .25, .15, tv); box(.4, .08, .3, 0xeeeeee, .5, .54, .15, tv);
+  NG.bean = cyl(.55, .6, .45, 0x3a6ab0, -4.8, .22, 1.4, s, 14); box(18, .1, 14, tex('wood', 0x9a7a58), 0, -.06, 9.5, s); box(18.2, 4, .1, tex('plaster', 0xc9d6e8), 0, 6, -3, s); box(.1, 4, 8, tex('plaster', 0xf0e2c4), 9, 2, -.5, s);
+  // living room (kitchen side): couch facing camera, TV off-screen; sink on the counter
+  const couch = new THREE.Group(); couch.position.set(4.7, 0, -.9); s.add(couch); NG.couch = couch;
+  box(3.4, .45, 1.0, tex('cloth', 0x6a4a8a), 0, .25, 0, couch); box(3.4, .8, .25, tex('cloth', 0x5e4080), 0, .75, -.42, couch); [-1.75, 1.75].forEach(x => box(.25, .65, 1.0, tex('cloth', 0x5a3c7a), x, .35, 0, couch));
+  box(.8, .1, .5, 0xdddddd, 3.2, .98, -2.6, s); NG.vac = new THREE.Group(); s.add(NG.vac); box(.3, .3, .5, 0xd82a2a, 0, .15, 0, NG.vac); cyl(.025, .025, 1.0, 0x999999, 0, .6, -.2, NG.vac, 6).rotation.x = .35;
+  NG.trash = box(.4, .5, .4, 0x2a2a2a, 0, -9, 0, s); NG.plate = cyl(.15, .15, .03, 0xffffff, 0, -9, 0, s, 12); NG.drink = cyl(.06, .06, .18, 0xff8a2a, 0, -9, 0, s, 10); NG.basket = box(.5, .3, .4, 0xd8b88a, 0, -9, 0, s);
+  NG.controllers = []; for (let i = 0; i < 6; i++) NG.controllers.push(box(.22, .05, .12, 0x222222, 0, -9, 0, s));
+  NG.wallet = box(.2, .03, .14, 0x5a3a20, 0, -9, 0, s); NG.cereal = box(.22, .32, .08, 0xf2b81a, 0, -9, 0, s);
+  NG.fridgeDoor = box(.98, 2.15, .06, std(0xf6f6f6, {map: null, roughness: .3}), 7.9, 1.1, -2.07, s);
+  sign(s, 'ORIGINAL\nMAX', .22, .14, '#ffffff', '#c22', 0, -9, 0);
+  NG.hRigs = rigPool(s, 18, 0); NG.hRigs.forEach(r => addPuff(r));
+  NG.hPoof = makePoofs(s, 6);
+  NG.hCrowd = makeCrowdC(s, 120);
+  const max = NG.homeMax; max.userData.seed = 3;
+}
+function clOffice() {
+  officeNG(); const s = SETS.office2; NG.up.visible = false; NG.debris.forEach(d => d.position.y = -9);
+  NG.paper = new THREE.Group(); s.add(NG.paper); for (let i = 0; i < 5; i++) box(.34, .03, .44, 0xf6f4ee, 0, i * .03, 0, NG.paper);
+  sign(s, 'RÉSUMÉS', .5, .14, '#ffffff', '#333', -3.4, 1.0, -2.5, {weight: 800});
+  for (let i = 0; i < 8; i++) box(.34, .02, .44, 0xf6f4ee, -3.4 + (i % 2) * .02, .79 + i * .02, -2.3, s);
+  NG.oRigs = rigPool(s, 6, 50); NG.oPoof = makePoofs(s, 4);
+}
+function clMarket() {
+  const s = sceneBase(0xdfe8ee, 'interior', {sunI: 1.4, amb: 1.3, preset: {exposure: 1.45, key: [0xf4f8ff, 1.3, [.1, .9, .3]]}});
+  box(30, .1, 40, std(0xe4e2da, {map: TX.grain}), 0, -.05, -10, s); box(30, 6, .1, tex('plaster', 0xe8eef0), 0, 3, -30, s); box(30, .1, 40, 0xf0f0ee, 0, 4.2, -10, s); [-15, 15].forEach(x => box(.1, 6, 40, tex('plaster', 0xe8eef0), x, 3, -10, s));
+  for (let z = -26; z < 6; z += 4) for (let x = -12; x <= 12; x += 6) box(.9, .03, 3, std(0xffffff, {map: null, emissive: 0xffffff, emissiveIntensity: 1.2}), x, 4.15, z, s);
+  [[-6, -8], [6, -8], [0, -14]].forEach(([x, z]) => { const p = new THREE.PointLight(0xffffff, 10, 16, 1.2); p.position.set(x, 3.6, z); s.add(p); });
+  const pc = [0xd82a2a, 0xf2b81a, 0x2a8ad8, 0x3ad86a, 0xffffff, 0xff8a2a, 0x8a3ad8]; const pg = new THREE.BoxGeometry(.3, .4, .3); const NP = 2200; const prod = new THREE.InstancedMesh(pg, new THREE.MeshStandardMaterial({roughness: .6}), NP); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color(); let k = 0;
+  for (let r = 0; r < 6; r++) { const x0 = -11 + r * 4.4; for (const side of [-1, 1]) { box(.08, 2.4, 16, 0xb8bcc0, x0 + side * .5, 1.2, -16, s); for (let lv = 0; lv < 4; lv++) { box(.55, .04, 16, 0xc8ccd0, x0 + side * .3, .3 + lv * .55, -16, s); for (let i = 0; i < 40 && k < NP; i++) { m4.compose(V(x0 + side * .3, .5 + lv * .55, -23.6 + i * .38), q, V(1, .8 + hsh(k) * .5, 1)); prod.setMatrixAt(k, m4); prod.setColorAt(k, c.set(pc[(k * 3 + lv) % 7])); k++; } } } }
+  prod.count = k; s.add(prod);
+  sign(s, 'LIMIT ONE PER CUSTOMER', 3.6, .5, '#c41616', '#ffffff', 2.6, 3.2, -3.2, {lit: true});
+  sign(s, 'GROCERWAY', 4, .8, '#2a7a3a', '#ffffff', -4, 3.4, -29.9, {lit: true});
+  // checkout lane at the origin: counter along z, cashier at +x, queue extends -z
+  const ck = new THREE.Group(); s.add(ck); box(.9, .9, 3.4, 0x3a4a5a, 1.0, .45, 0, ck); box(.7, .04, 3.2, 0x222222, 1.0, .92, 0, ck); box(.5, .4, .4, 0x333a3f, 1.1, 1.15, 1.2, ck);
+  NG.term = screenMesh(ck, .22, .16, .62, 1.14, 1.3, (g2, W2, H2, st = 0) => { g2.fillStyle = st ? '#c41616' : '#1a2a3a'; g2.fillRect(0, 0, W2, H2); g2.fillStyle = '#fff'; g2.font = `900 ${H2 * .32}px ${FONT}`; g2.textAlign = 'center'; g2.fillText(st ? 'DECLINED' : 'INSERT CARD', W2 / 2, H2 * .62); }, {ry: -Math.PI / 2, res: 600});
+  box(.14, .25, .1, 0x222222, .66, 1.0, 1.3, ck);
+  for (let i = 0; i < 6; i++) box(.2, .2, .2, pc[i], 1.0, 1.04, -1.2 + i * .35, ck);
+  const cash = person({skin: 0x8d5a3c, shirt: 0x2a7a3a, sleeve: 0x2a7a3a, pants: 0x2a2a2a, hair: 0x111111, bun: 0x111111, seed: 141}); s.add(cash); NG.cashier = cash;
+  NG.mRigs = rigPool(s, 8, 80); NG.mPoof = makePoofs(s, 2); NG.mCrowd = makeCrowdC(s, 400);
+  NG.card = box(.12, .01, .08, 0x2a5ad8, 0, -9, 0, s);
+  SETS.market = s;
+}
+function clTown() {
+  TOWN_CLEAR = (x, z) => z < -8 && z > -420 && Math.abs(x) < 120; buildTown(); const s = SETS.town; NG.crowd.visible = false; NG.clouds.visible = false;
+  NG.bus.visible = false; NG.cityHall.position.set(-60, 0, -150);
+  // apartment building on the right of the confrontation
+  const ap = new THREE.Group(); ap.position.set(-13, 0, 3); ap.rotation.y = Math.PI / 2; s.add(ap);
+  box(16, 14, 8, tex('brick', 0xb86a4a), 0, 7, -4, ap); box(3, .3, 2, 0x9a9a9a, 0, .15, 1, ap); box(2.6, .3, 1.4, 0x9a9a9a, 0, .45, .7, ap); box(1.6, 2.6, .1, 0x4a2a1a, 0, 1.6, .02, ap);
+  sign(ap, 'MAPLE COURT APTS', 4, .5, '#1f2a36', '#e6eef6', 0, 3.3, .03, {weight: 800});
+  for (let r = 0; r < 4; r++) for (let c2 = -3; c2 <= 3; c2++) if (c2) box(1.2, 1.4, .06, std(0x8ab0d0, {map: null, roughness: .1, metalness: .4}), c2 * 2, 4.5 + r * 2.6, .02, ap);
+  // the main cast on the street
+  NG.tMax = makeMax('hoodie'); s.add(NG.tMax); NG.tMax.userData.seed = 3; NG.gf = makeGF(); s.add(NG.gf);
+  NG.tRigs = rigPool(s, 16, 200); NG.tPoof = makePoofs(s, 8);
+  NG.reporter = person({skin: 0xf2d0b0, shirt: 0x7a1f3d, sleeve: 0x7a1f3d, pants: 0x2a2a2a, hair: 0xd9b26a, seed: 151}); s.add(NG.reporter);
+  const mic = new THREE.Group(); NG.reporter.userData.elbows[1].add(mic); mic.position.set(0, -.5, .1); cyl(.03, .03, .3, 0x222222, 0, .1, 0, mic, 6); box(.07, .09, .07, 0x444444, 0, .26, 0, mic); NG.mic = mic;
+  sign(mic, 'CH 9', .1, .06, '#2a5ad8', '#fff', 0, .2, .04, {weight: 900});
+  NG.camOp = person({skin: 0xc88a5e, shirt: 0x333333, sleeve: 0x333333, pants: 0x2a2a2a, hair: 0x222222, seed: 161}); s.add(NG.camOp); box(.3, .3, .6, 0x222222, 0, .45, .2, NG.camOp.userData.chest);
+  // government stage + barriers + officials
+  const st = new THREE.Group(); st.position.set(0, 0, -40); st.rotation.y = Math.PI; s.add(st); NG.stage = st;
+  box(14, 1.6, 6, 0x3a3f4a, 0, .8, 0, st); box(14.4, .12, 6.4, 0x2a2e36, 0, 1.62, 0, st); sign(st, 'CITY EMERGENCY RESPONSE', 6, .7, '#1a3a6a', '#ffffff', 0, 4.6, -2.6, {lit: true}); box(6.4, 1.0, .2, 0x1a3a6a, 0, 4.6, -2.75, st); cyl(.1, .1, 4, 0x555555, -3, 2.4, -2.7, st); cyl(.1, .1, 4, 0x555555, 3, 2.4, -2.7, st);
+  for (let i = 0; i < 14; i++) box(1.8, .9, .2, i % 2 ? 0xf2f2f2 : 0xd82a2a, -13 + i * 2, .45, -45.5 + (i % 2) * .1, s);
+  NG.offs3 = [0, 1, 2].map(i => { const p = person({skin: [0xe8c0a0, 0x8d5a3c, 0xf2d0b0][i], shirt: 0x22262e, sleeve: 0x22262e, pants: 0x22262e, collar: 0xffffff, tie: [0x8a1010, 0x1a4ad6, 0x22aa55][i], hair: [0x2a1a10, 0x111111, 0xb8b8b8][i], glasses: i === 2, badge: true, seed: 171 + i * 3}); st.add(p); return p; });
+  const mg = new THREE.Group(); NG.offs3[0].userData.elbows[1].add(mg); mg.position.set(0, -.5, .1); cyl(.08, .16, .3, 0xf2f2f2, 0, .1, .1, mg, 10).rotation.x = -Math.PI / 2; NG.mega = mg;
+  const ps = new THREE.Group(); NG.offs3[2].userData.elbows[0].add(ps); ps.position.set(0, -.55, .12); ps.rotation.x = 2.2; box(.03, .4, .03, 0x8a6a4a, 0, .1, 0, ps); sign(ps, 'PLEASE\nSTOP LYING', .8, .45, '#ffffff', '#c41616', 0, .45, .02, {weight: 900}); NG.stopSign = ps;
+  for (let i = 0; i < 3; i++) { const v = car(s, 9 + i * 5, -31, [0xffffff, 0x1a3a6a, 0xffffff][i], .3); v.scale.setScalar(1.6); }
+  // bus with clear windows (Max-filled)
+  const bus = new THREE.Group(); s.add(bus); NG.bus3 = bus; bus.position.set(20, 0, 30); box(3.2, 1.2, 15, std(0xf2b81a, {map: null, roughness: .4}), 0, 1.0, 0, bus); box(3.2, .5, 15, std(0xf2b81a, {map: null, roughness: .4}), 0, 3.55, 0, bus);
+  box(3.22, 1.7, 14.6, std(0x9fd0ff, {map: null, transparent: true, opacity: .25, roughness: .05}), 0, 2.45, 0, bus); [[-1.6, 5], [1.6, 5], [-1.6, -5], [1.6, -5]].forEach(([x, z]) => { const w = cyl(.65, .65, .5, 0x151515, x, .65, z, bus, 14); w.rotation.z = Math.PI / 2; });
+  sign(bus, 'ROUTE 7', 2.2, .5, '#111', '#ffd23a', 0, 3.6, 7.52, {weight: 900}); NG.busRigs = rigPool(bus, 1, 300);
+  NG.tCrowd = makeCrowdC(s, 7000);
+  SETS.town = s;
+}
+function clWorld() { clHome(); clOffice(); clMarket(); clTown(); SETS.black = new THREE.Scene(); for (const k in SETS) FX.prepare(SETS[k]); }

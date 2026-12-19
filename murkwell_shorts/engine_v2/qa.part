@@ -1,0 +1,86 @@
+// ===================== QA validator: spatial + motion checks per frame (no rendering) =====================
+// Characters = visible rigs (userData.legs + knees). Each frame: body overlap, ground contact, foot slide,
+// root teleport, camera inside a body or below the floor, furniture penetration (meshes tagged userData.solid),
+// conversation facing (pairs registered in QA.talkPairs), crowd spacing (instanced crowds registered in QA.crowds).
+const QA = (() => {
+  const st = {prev: new Map(), issues: [], frames: 0, shotFrames: {}, counts: {}};
+  const _b = new THREE.Box3(), _c = new THREE.Vector3(), _v = new THREE.Vector3();
+  const visibleDeep = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+  function rigs(scene) { const out = []; scene.traverse(o => { if (o.userData && o.userData.legs && o.userData.knees && o.userData.chest && visibleDeep(o) && o.scale.x > .5) out.push(o); }); return out; }
+  function bodyBox(ch) {   // torso + head + hips (arms and legs excluded: hands may touch things on purpose)
+    const u = ch.userData, b = new THREE.Box3(); ch.updateMatrixWorld(true);
+    u.chest.children.forEach(c => { if (c.isMesh && !u.arms.includes(c)) { _b.setFromObject(c); b.union(_b); } });
+    _b.setFromObject(u.head); b.union(_b); return b; }
+  // oriented boxes (yaw-only rotations): an AABB of a turned character is up to 40% wider than the body and made false hits
+  const _m = new THREE.Matrix4(), _q = new THREE.Vector3();
+  function obbFrom(meshes, ref) { ref.updateWorldMatrix(true, false); _m.copy(ref.matrixWorld).invert(); const lb = new THREE.Box3(); let y0 = 1e9, y1 = -1e9;
+    meshes.forEach(ms => { if (!ms.geometry) return; if (!ms.geometry.boundingBox) ms.geometry.computeBoundingBox(); const g = ms.geometry.boundingBox; ms.updateWorldMatrix(true, false);
+      for (let k = 0; k < 8; k++) { _q.set(k & 1 ? g.max.x : g.min.x, k & 2 ? g.max.y : g.min.y, k & 4 ? g.max.z : g.min.z).applyMatrix4(ms.matrixWorld); y0 = Math.min(y0, _q.y); y1 = Math.max(y1, _q.y); _q.applyMatrix4(_m); lb.expandByPoint(_q); } });
+    const e = ref.matrixWorld.elements, ux = new THREE.Vector2(e[0], e[2]), uz = new THREE.Vector2(e[8], e[10]), sx = ux.length(), sz = uz.length(); ux.normalize(); uz.normalize();
+    const c = lb.getCenter(new THREE.Vector3()).applyMatrix4(ref.matrixWorld), sz3 = lb.getSize(new THREE.Vector3());
+    return {c: new THREE.Vector2(c.x, c.z), u: [ux, uz], h: [sz3.x / 2 * sx, sz3.z / 2 * sz], y0, y1}; }
+  function obbDepth(A, B) { if (A.y1 <= B.y0 || B.y1 <= A.y0) return -1; const d = B.c.clone().sub(A.c); let best = 1e9;
+    for (const L of [...A.u, ...B.u]) { const rA = A.h[0] * Math.abs(A.u[0].dot(L)) + A.h[1] * Math.abs(A.u[1].dot(L)), rB = B.h[0] * Math.abs(B.u[0].dot(L)) + B.h[1] * Math.abs(B.u[1].dot(L)); best = Math.min(best, rA + rB - Math.abs(d.dot(L))); }
+    return Math.min(best, Math.min(A.y1, B.y1) - Math.max(A.y0, B.y0)); }
+  function parts(ch) { const u = ch.userData, torso = [], head = []; u.chest.children.forEach(c => { if (c.isMesh && !u.arms.includes(c)) torso.push(c); }); u.head.traverse(o => { if (o.isMesh) head.push(o); });
+    return [obbFrom(torso, ch), obbFrom(head, ch)]; }
+  function obbContains(A, p) { if (p.y < A.y0 || p.y > A.y1) return false; const d = new THREE.Vector2(p.x, p.z).sub(A.c); return Math.abs(d.dot(A.u[0])) < A.h[0] && Math.abs(d.dot(A.u[1])) < A.h[1]; }
+  // contact point = mean of the shoe's bottom corners within 1.5 cm of the lowest one: a flat foot gives the sole centre, a rolling foot the toe edge (pivoting on the toe is not sliding)
+  function shoeInfo(ch) { return (ch.userData.knees || []).map(j => { const s = j.children[j.children.length - 1]; if (!s.geometry.boundingBox) s.geometry.computeBoundingBox(); const bb = s.geometry.boundingBox; s.updateWorldMatrix(true, false);
+    const cs = []; for (let i = 0; i < 8; i++) cs.push(new THREE.Vector3(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).applyMatrix4(s.matrixWorld));
+    const y = Math.min(...cs.map(c => c.y)), lo = cs.filter(c => c.y < y + .015); return {y, cs, x: lo.reduce((a, c) => a + c.x, 0) / lo.length, z: lo.reduce((a, c) => a + c.z, 0) / lo.length}; }); }
+  const seated = ch => ch.userData.state === 'sit' || ch.userData.legs.some(l => l.rotation.x < -1.0);
+  function add(kind, t, shot, detail) { st.counts[kind] = (st.counts[kind] || 0) + 1; if (st.issues.length < 4000) st.issues.push({kind, t: +t.toFixed(3), shot, detail}); }
+  function frame(scene, cam, t, shot, o = {}) {
+    st.frames++; st.shotFrames[shot] = (st.shotFrames[shot] || 0) + 1; const floor = o.floor ?? 0;
+    const R = rigs(scene), boxes = R.map(bodyBox);
+    // 1. bodies sharing space (shrink 4 cm so touching shoulders do not count)
+    const P = R.map(parts);
+    for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) { let dep = -1; for (const a of P[i]) for (const b of P[j]) dep = Math.max(dep, obbDepth(a, b));
+      if (dep > .04) add('body_overlap', t, shot, `${R[i].name || i}×${R[j].name || j} ${(dep * 100).toFixed(0)}cm`); }
+    // props: resting ones sit on their surface and never move; held ones stay in the hand, outside bodies, above surfaces
+    (QA.props || []).forEach(pr => { const o = pr.obj; if (!visibleDeep(o)) return; o.updateWorldMatrix(true, false); const p = o.getWorldPosition(new THREE.Vector3()), held = pr.held(), key = 'prop_' + pr.name, q = st.prev.get(key);
+      if (!held) { if (Math.abs(p.y - pr.surfaceY) > .01 && p.y > .01) add('prop_float', t, shot, `${pr.name} ${((p.y - pr.surfaceY) * 100).toFixed(1)}cm`); if (q && q.shot === shot && !q.held && p.distanceTo(q.p) > .005) add('prop_jump', t, shot, `${pr.name} moved ${(p.distanceTo(q.p) * 100).toFixed(1)}cm while resting`); }
+      else { const h = pr.hand(), d = h.distanceTo(p.clone().setY(p.y + pr.h / 2)); if (d > pr.r + .1) add('prop_detached', t, shot, `${pr.name} centre ${(d * 100).toFixed(0)}cm from the palm`);
+        R.forEach((ch, i) => { const c = p.clone().setY(p.y + pr.h / 2); if (obbContains(parts(ch)[0], c) || obbContains(parts(ch)[1], c)) add('prop_clip', t, shot, `${pr.name} inside ${ch.name}`); }); }
+      if (q && q.shot === shot && p.distanceTo(q.p) > .12) add('prop_jump', t, shot, `${pr.name} ${(p.distanceTo(q.p) * 100).toFixed(0)}cm in one frame`);
+      st.prev.set(key, {p, held, shot}); });
+    R.forEach(ch => { const q = ch.userData.head.getWorldQuaternion(new THREE.Quaternion()), k = 'head_' + ch.uuid, pq = st.prev.get(k); if (pq && pq.shot === shot) { const a = q.angleTo(pq.q); if (a > .3) add('head_whip', t, shot, `${ch.name} ${(a * 30).toFixed(0)}rad/s`); } st.prev.set(k, {q, shot}); });
+    R.forEach((ch, i) => { const sh = shoeInfo(ch), lo = Math.min(...sh.map(s => s.y)), id = ch.uuid, sit = seated(ch);
+      // 2. ground contact (standing/walking only): lowest shoe within 3 cm of the floor
+      const fy = ch.userData.floorY ?? floor;
+      if (!sit && !ch.userData.airborne) { if (lo - fy > .03) add('float', t, shot, `${ch.name || i} +${((lo - fy) * 100).toFixed(0)}cm`); if (lo - fy < -.03) add('sink', t, shot, `${ch.name || i} ${((lo - fy) * 100).toFixed(0)}cm`); }
+      const p = st.prev.get(id);
+      if (p && p.shot === shot) {
+        // 3. foot slide: a shoe on the floor in both frames must not move more than 1.2 cm
+        if (!sit) sh.forEach((s, k) => { const q = p.sh[k]; if (s.y - fy < .02 && q.y - fy < .02) { /* a heel or toe pivot changes which corners are lowest and moves their mean without any sliding: when the set changes, compare only the corners low in both frames */ const lowS = c => c.map((v, j) => v.y < Math.min(...c.map(w => w.y)) + .015 ? j : -1).filter(j => j >= 0), A = lowS(s.cs), B = lowS(q.cs), com = A.filter(j => B.includes(j)), mean = (c, J) => J.reduce((m, j) => [m[0] + c[j].x / J.length, m[1] + c[j].z / J.length], [0, 0]), d = !com.length ? 0 : com.length === A.length && com.length === B.length ? Math.hypot(s.x - q.x, s.z - q.z) : (([x1, z1], [x0, z0]) => Math.hypot(x1 - x0, z1 - z0))(mean(s.cs, com), mean(q.cs, com)); if (d > .012) add('foot_slide', t, shot, `${ch.name || i} ${(d * 100).toFixed(1)}cm/frame`); } });
+        // 4. root teleport (> 6 m/s inside one shot)
+        const d = Math.hypot(ch.position.x - p.x, ch.position.z - p.z); if (d > 6 / 30) add('teleport', t, shot, `${ch.name || i} ${(d * 30).toFixed(1)}m/s`);
+        // 5. body spin (> 9 rad/s) without stepping
+        const dy = Math.abs(Math.atan2(Math.sin(ch.rotation.y - p.yaw), Math.cos(ch.rotation.y - p.yaw))); if (dy > .3) add('snap_turn', t, shot, `${ch.name || i} ${(dy * 30).toFixed(0)}rad/s`);
+      }
+      st.prev.set(id, {shot, x: ch.position.x, z: ch.position.z, yaw: ch.rotation.y, sh});
+      // 6. furniture penetration: body box vs solids
+      (o.solids || []).forEach(m => { if (!visibleDeep(m)) return; const F = m._obb || obbFrom([m], m); if (!m.userData.moves) m._obb = F; if (Math.max(...P[i].map(a => obbDepth(a, F))) > .03 && !(sit && m.userData.seat)) add('furniture_clip', t, shot, `${ch.name || i}×${m.name || 'solid'}`); });
+      // 7. camera inside a body
+      if (boxes[i].clone().expandByScalar(.15).containsPoint(cam.position)) add('camera_in_body', t, shot, ch.name || i);
+    });
+    if (cam.position.y < floor + .05) add('camera_below_floor', t, shot, cam.position.y.toFixed(2));
+    // 8. conversation facing: listener and speaker within 35 degrees of each other's direction
+    (QA.talkPairs || []).forEach(([a, b, t0, t1]) => { if (t < t0 || t > t1 || !visibleDeep(a) || !visibleDeep(b)) return; [[a, b], [b, a]].forEach(([x, y]) => {
+      const want = Math.atan2(y.position.x - x.position.x, y.position.z - x.position.z), have = x.rotation.y + x.userData.chest.rotation.y * .5 + x.userData.head.rotation.y * .5, e = Math.abs(Math.atan2(Math.sin(want - have), Math.cos(want - have)));
+      if (e > .61) add('not_facing', t, shot, `${x.name}→${y.name} ${(e * 57).toFixed(0)}°`);
+      const dist = Math.hypot(y.position.x - x.position.x, y.position.z - x.position.z); if (dist < .9 || dist > 2.2) add('talk_distance', t, shot, `${dist.toFixed(2)}m`); }); });
+    // 9. instanced crowds: spacing between live instances (grid hash) and walkers whose legs do not step
+    (QA.crowds || []).forEach(C => { if (!C.isVisible || !C.isVisible()) return; const pts = C.points ? C.points(t) : []; const cell = new Map(), mind = C.minGap ?? .75; let close = 0;
+      pts.forEach((p, k) => { const kx = Math.floor(p[0] / mind), kz = Math.floor(p[1] / mind); for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const L = cell.get((kx + dx) + ',' + (kz + dz)); if (L) L.forEach(q => { if (Math.hypot(p[0] - q[0], p[1] - q[1]) < mind) close++; }); }
+        const key = kx + ',' + kz; if (!cell.has(key)) cell.set(key, []); cell.get(key).push(p); });
+      if (close) add('crowd_spacing', t, shot, `${C.name}: ${close} pairs < ${mind}m`);
+      if (C.slidingWalkers) { const n = C.slidingWalkers(t); if (n) add('crowd_slide', t, shot, `${C.name}: ${n} walkers without steps`); } });
+  }
+  function report() { const byShot = {}; st.issues.forEach(i => { const k = i.shot + ':' + i.kind; byShot[k] = (byShot[k] || 0) + 1; });
+    const framesWith = {}; const seen = new Set(); st.issues.forEach(i => { const k = i.kind + '@' + i.t; if (!seen.has(k)) { seen.add(k); framesWith[i.kind] = (framesWith[i.kind] || 0) + 1; } });
+    return {frames: st.frames, counts: st.counts, framesWith, byShot, all: st.issues.slice(0, 400).map(i => [i.kind, i.t, i.detail]), sample: Object.fromEntries(Object.keys(st.counts).map(k => [k, st.issues.filter(i => i.kind === k).slice(0, 6)]))}; }
+  return {frame, report, rigs, bodyBox, st, talkPairs: [], crowds: []};
+})();
+window.QA = QA;
