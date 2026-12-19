@@ -2,7 +2,9 @@
 // Room: x -4.5..4.5, z -3..3.4 (front open to camera), floor y 0, ceiling 3. Living area left, kitchen right, door in the right wall.
 // Every piece of furniture a body could hit is registered with STAGE.solid (QA checks bodies against them).
 const APT = {};
-function buildFlat() {
+function buildFlat(opt = {}) {
+  APT.chairs = [];
+  const DX = (opt.dining || [3.1, 5.6]);
   const s = sceneBase(0xcfd8e2, 'interior', {sunI: 1.2, amb: .8, preset: {exposure: 1.5, hemi: .42, envK: .55, key: [0xffd6a8, 2.3, [-.45, .62, -.64]], rim: .45}});
   const n0 = s.children.length;   // everything below is built in room units and scaled by APT.S at the end (characters are 2.6 tall)
   const W = (w, h, d, m, x, y, z) => box(w, h, d, m, x, y, z, s);
@@ -85,17 +87,17 @@ function buildFlat() {
   W(.7, .02, 1.0, tex('cloth', 0x4a3a2a), 3.95, .01, 1.1); [[3.95, .5], [4.1, .55]].forEach(([x, z], i) => box(.14, .1, .3, [0xd8463a, 0x222222][i], x, .05, z + 1.6, s));
   // daylight shafts help depth: a faint warm haze plane in the window beam is cheap and readable
   // ---- front of the room (behind the conversation, in front of the lens): dining nook and reading chair give foreground depth ----
-  const dt = new THREE.Group(); dt.position.set(3.1, 0, 5.6); s.add(dt); APT.dining = STAGE.solid(box(1.3, .06, .85, tex('wood', 0x7a5232), 0, .76, 0, dt), {name: 'dining table'});
+  const dt = new THREE.Group(); dt.position.set(DX[0], 0, DX[1]); s.add(dt); APT.dining = STAGE.solid(box(1.3, .06, .85, tex('wood', 0x7a5232), 0, .76, 0, dt), {name: 'dining table'});
   [[-.58, -.36], [.58, -.36], [-.58, .36], [.58, .36]].forEach(([x, z]) => box(.06, .74, .06, 0x3a2414, x, .37, z, dt));
   const lap = box(.4, .02, .28, 0x2a2a2e, -.2, .8, .05, dt); const scr = box(.4, .26, .015, std(0x1a2a3a, {emissive: 0x3a6a9a, emissiveIntensity: .5, map: null}), -.2, .93, -.08, dt); scr.rotation.x = -.25;
   box(.09, .1, .09, 0xd84a3a, .35, .84, .1, dt); flowerPot(dt, .2, .79, -.2, 0xff7aa0, .45);
-  [[-.95, 0, Math.PI / 2], [.95, 0, -Math.PI / 2]].forEach(([x, z, ry]) => { const c = new THREE.Group(); c.position.set(3.1 + x, 0, 5.6 + z); c.rotation.y = ry; s.add(c); box(.45, .05, .45, tex('wood', 0x8a5a36), 0, .46, 0, c); box(.45, .5, .05, tex('wood', 0x8a5a36), 0, .72, -.2, c); [[-.19, -.19], [.19, -.19], [-.19, .19], [.19, .19]].forEach(([a, b]) => box(.04, .45, .04, 0x3a2414, a, .22, b, c)); STAGE.solid(c.children[0], {name: 'chair'}); });
+  [[-.95, 0, Math.PI / 2], [.95, 0, -Math.PI / 2]].forEach(([x, z, ry]) => { const c = new THREE.Group(); c.position.set(DX[0] + x, 0, DX[1] + z); c.rotation.y = ry; s.add(c); (APT.chairs = APT.chairs || []).push(c); box(.45, .05, .45, tex('wood', 0x8a5a36), 0, .46, 0, c); box(.45, .5, .05, tex('wood', 0x8a5a36), 0, .72, -.2, c); [[-.19, -.19], [.19, -.19], [-.19, .19], [.19, .19]].forEach(([a, b]) => box(.04, .45, .04, 0x3a2414, a, .22, b, c)); STAGE.solid(c.children[0], {name: 'chair'}); });
   const ac = new THREE.Group(); ac.position.set(-3.4, 0, 4.4); ac.rotation.y = 2.3; s.add(ac); const acM = tex('cloth', 0xc86a3a);
   box(.95, .4, .85, acM, 0, .22, 0, ac); box(.95, .6, .2, acM, 0, .7, -.34, ac); [-.42, .42].forEach(x => box(.16, .55, .85, acM, x, .4, 0, ac)); STAGE.solid(ac.children[0], {name: 'armchair'});
   const st2 = new THREE.Group(); st2.position.set(-4.05, 0, 3.3); s.add(st2); cyl(.25, .25, .04, tex('wood', 0x6a4428), 0, .6, 0, st2, 18); cyl(.03, .03, .6, 0x2a2a2a, 0, .3, 0, st2, 8); box(.16, .2, .14, 0x3a6a8a, .05, .72, 0, st2); STAGE.solid(st2.children[0], {name: 'side table'});
   W(1.6, .02, 2.4, tex('cloth', 0x5a6a4a), -3.3, .011, 4.3).receiveShadow = true;
   art(-4.47, 1.8, 3.8, Math.PI / 2, .8, 1.0, 6); art(4.47, 1.9, 3.9, -Math.PI / 2, 1.1, .7, 7);
-  const pl2 = new THREE.PointLight(0xffd8a8, 4, 6, 1.6); pl2.position.set(3.1, 2.2, 5.6); s.add(pl2);
+  const pl2 = new THREE.PointLight(0xffd8a8, 4, 6, 1.6); pl2.position.set(DX[0], 2.2, DX[1]); s.add(pl2);
   const S = APT.S = 1.3, room = new THREE.Group(); s.children.slice(n0).forEach(c => room.add(c)); room.scale.setScalar(S); s.add(room);
   room.traverse(o => { if (o.isPointLight) { o.distance *= S; o.intensity *= S * S; } });
   [APT.seatA, APT.seatB].forEach(q => { q.x *= S; q.z *= S; }); APT.sofa.parent.scale.y = 1 / S;   // seat height follows the short legs, not the body height
