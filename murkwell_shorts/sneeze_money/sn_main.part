@@ -1,0 +1,84 @@
+
+// ---------- 2D overlay: the recurring bank card ----------
+function cardStyle(n) { return n >= 35 ? {bg: '#2a0505', edge: '#ff3b3b', top: '#ff3b3b', txt: '#ffffff', acc: '#ffd23a'} : n >= 20 ? {bg: '#1e1606', edge: '#e8b830', top: '#e8b830', txt: '#fff6dc', acc: '#ffe27a'} : n >= 10 ? {bg: '#05261a', edge: '#2bd889', top: '#2bd889', txt: '#ffffff', acc: '#8dffc4'} : {bg: '#0b1f18', edge: '#20c27a', top: '#20c27a', txt: '#ffffff', acc: '#9fd8bf'}; }
+function bankCard(t, big = false, enlargeAt = null) {
+  const n = countAt(t), te = lastEv(t), since = t - te, st = cardStyle(n);
+  let sc = 1 + .16 * Math.exp(-since * 7) * Math.cos(since * 22) * (since < .8 ? 1 : 0);
+  if (enlargeAt != null) sc *= 1 + .32 * bump(enlargeAt - .1, enlargeAt + .05, enlargeAt + .75, enlargeAt + 1.0, t);
+  if (big) sc *= 1.5;
+  const cx = W / 2, cy = big ? 760 : 330, w = 760, h = n >= 15 ? 250 : 210;
+  g.save(); g.translate(cx, cy); g.scale(sc, sc);
+  if (n >= 35) { g.translate(Math.sin(t * 60) * 3, Math.cos(t * 53) * 2); }
+  g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 30; g.shadowOffsetY = 10; g.fillStyle = st.bg; rr(-w / 2, -h / 2, w, h, 36); g.fill(); g.shadowColor = 'transparent';
+  g.lineWidth = 6; g.strokeStyle = st.edge; rr(-w / 2, -h / 2, w, h, 36); g.stroke();
+  if (since < .5) { g.globalAlpha = .5 * (1 - since / .5); g.lineWidth = 6 + 40 * since; rr(-w / 2, -h / 2, w, h, 36); g.stroke(); g.globalAlpha = 1; }
+  g.fillStyle = st.top; g.font = `800 30px ${FONT}`; g.textAlign = 'left'; g.fillText('MURKWELL BANK', -w / 2 + 36, -h / 2 + 50);
+  g.textAlign = 'right'; g.fillStyle = st.acc; g.font = `800 30px ${FONT}`; g.fillText(`SNEEZES: ${n}`, w / 2 - 36, -h / 2 + 50);
+  const s = n < 8 ? '$' + BAL(n).toLocaleString('en-US') + '.00' : n < 15 ? '$' + BAL(n).toLocaleString('en-US') : shortMoney(n);
+  g.textAlign = 'center'; g.fillStyle = st.txt; let fs = 112; g.font = `900 ${fs}px ${FONT}`; while (g.measureText(s).width > w - 80) { fs -= 4; g.font = `900 ${fs}px ${FONT}`; }
+  g.fillText(s, 0, -h / 2 + 160);
+  if (n >= 15) { g.fillStyle = st.acc; g.font = `700 30px ${FONT}`; g.fillText(fullMoney(n), 0, -h / 2 + 215); }
+  if (since < .9 && n > 0) { const a = clamp(1 - since / .9); g.globalAlpha = a; g.fillStyle = '#20e08a'; g.font = `900 54px ${FONT}`; g.fillText('x2', w / 2 - 20, -h / 2 - 10 - since * 60); g.globalAlpha = 1; }
+  g.restore();
+}
+function newsOverlay(t, since) {
+  g.save(); const y = 1150, a = clamp(since * 4); g.globalAlpha = a;
+  g.fillStyle = '#c4161c'; g.fillRect(0, y, W, 84); g.fillStyle = '#ffffff'; g.font = `900 48px ${FONT}`; g.textAlign = 'left'; g.fillText('BREAKING NEWS', 40, y + 60);
+  g.fillStyle = '#0d1b33'; g.fillRect(0, y + 84, W, 96); g.fillStyle = '#fff'; g.font = `800 42px ${FONT}`; g.fillText('LOCAL MAN SNEEZES, BREAKS ECONOMY', 40, y + 148);
+  g.fillStyle = '#c4161c'; rr(W - 170, 140, 130, 60, 10); g.fill(); g.fillStyle = '#fff'; g.font = `900 40px ${FONT}`; g.textAlign = 'center'; g.fillText('LIVE', W - 105, 184);
+  // picture-in-picture: Max
+  const pw = 300, ph = 340, px = W - pw - 40, py = y - ph - 30; g.save(); g.translate(px, py); g.fillStyle = '#fff'; g.fillRect(-6, -6, pw + 12, ph + 12); if (!NEWS_FACE) { NEWS_FACE = document.createElement('canvas'); NEWS_FACE.width = pw; NEWS_FACE.height = ph; maxFaceDraw(NEWS_FACE.getContext('2d'), pw, ph); } g.drawImage(NEWS_FACE, 0, 0); g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(0, ph - 50, pw, 50); g.fillStyle = '#fff'; g.font = `800 30px ${FONT}`; g.fillText('"MAX"', pw / 2, ph - 14); g.restore();
+  g.restore();
+}
+let NEWS_FACE = null;
+function endCard(t, since) {
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  const a = clamp((since - .25) * 3); g.save(); g.globalAlpha = a; g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = `800 84px ${FONT}`;
+  g.fillText('Well,', W / 2, 870); g.fillText('there goes', W / 2, 980); g.fillText('the economy.', W / 2, 1090);
+  g.globalAlpha = a * .55; g.font = `500 30px ${FONT}`; g.fillText('AI-assisted animation · AI voices', W / 2, 1780); g.restore();
+}
+const GRADE = {0: 'none', 1: 'saturate(0.72) contrast(1.05) brightness(0.98)', 2: 'saturate(1.08) contrast(1.06) brightness(1.03)', 3: 'saturate(1.12) contrast(1.08) sepia(0.06) brightness(1.03)', 4: 'saturate(0.95) contrast(1.15) hue-rotate(-6deg) brightness(0.97)', 5: 'saturate(1.25) contrast(1.06) brightness(1.06)'};
+const GRAIN = [0, 1, 2, 3].map(k => { const c = document.createElement('canvas'); c.width = 360; c.height = 640; const x = c.getContext('2d'), im = x.createImageData(360, 640), r = rnd(k * 31 + 7); for (let i = 0; i < im.data.length; i += 4) { const v = r() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } x.putImageData(im, 0, 0); return c; });
+
+function shotAt(t) { let i = SHOTS.findIndex(s => t >= s.a && t < s.b); if (i < 0) i = SHOTS.length - 1; return i; }
+window.setPlan = p => { PLAN = p; buildWorld();
+  const conf = SETS.conf; conf.userData.drops = [0, 1, 2].map(() => { const d = new THREE.Mesh(new THREE.SphereGeometry(.035, 8, 6), new THREE.MeshStandardMaterial({color: 0x9fd8ff, roughness: .05, metalness: .2, transparent: true, opacity: .85})); d.visible = false; conf.userData.advs[0].userData.head.add(d); return d; });
+  return SHOTS.length; };
+function poseShot(t) {
+  const i = shotAt(t), sh = SHOTS[i], s = SETS[sh.set];
+  SHOTS.forEach(x => x.after && x.after()); if (SETS.conf.userData.drops) SETS.conf.userData.drops.forEach(d => d.visible = false); SETS.apt.userData.phone.g.visible = true; SETS.office.userData.max.userData.badge.visible = true;
+  s.traverse(o => { if (o.userData && o.userData.puff) o.userData.puff.visible = false; });
+  s.traverse(o => { if (o.userData && o.userData.head && o.parent === s) o.visible = false; });
+  if (sh.set === 'apt') { SETS.apt.userData.flood.visible = false; SETS.apt.userData.glow = 0; }
+  sh.f(t, t - sh.a); s.updateMatrixWorld(true);
+  return {i, sh, s};
+}
+const FLOWER_SPOT = {l: null};
+window.renderAt = (t, q = .9) => {
+  const {i, sh, s} = poseShot(t), since = t - sh.a;
+  gl.toneMappingExposure = s.userData.exposure || 1.2; FX.cfg.rim = s.userData.cfgRim ?? .4; FX.cfg.rimColor = s.userData.rimColor ?? 0xffffff;
+  if (sh.set === 'apt') { if (!FLOWER_SPOT.l) { const l = new THREE.SpotLight(0xffe6a0, 0, 6, .22, .5, 1); l.castShadow = true; l.position.set(-1.2, 3.6, -1.6); SETS.apt.add(l, l.target); l.target.position.set(-2.2, 1.9, -2.75); FLOWER_SPOT.l = l; } FLOWER_SPOT.l.intensity = 60 * (s.userData.glow || 0); }
+  const fo = {time: t}; if (sh.shadowFollow) { fo.followShadow = sh.shadowFollow === 'cam' ? CAM.position.clone().add(CAM.getWorldDirection(new THREE.Vector3()).multiplyScalar(14)).setY(0) : s.userData.max.position.clone(); fo.shadowSize = sh.shadowSize || 10; }
+  if (sh.set === 'black') { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); }
+  else {
+    FX.render(s, CAM, fo);
+    g.clearRect(0, 0, W, H); g.filter = GRADE[sh.stage] || 'none'; g.drawImage(gl.domElement, 0, 0); g.filter = 'none';
+    if (sh.stage === 4) { g.save(); g.globalCompositeOperation = 'soft-light'; g.fillStyle = 'rgba(160,20,30,0.35)'; g.fillRect(0, 0, W, H); g.restore(); }
+    if (sh.stage === 1) { g.save(); g.globalCompositeOperation = 'soft-light'; g.fillStyle = 'rgba(40,70,90,0.3)'; g.fillRect(0, 0, W, H); g.restore(); }
+    if (sh.stage === 3) { g.save(); g.globalCompositeOperation = 'soft-light'; g.fillStyle = 'rgba(255,190,90,0.22)'; g.fillRect(0, 0, W, H); g.restore(); }
+    g.save(); g.globalAlpha = .05; g.drawImage(GRAIN[Math.floor(t * 24) % GRAIN.length], 0, 0, W, H); g.restore();
+    const vg = g.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, H * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.45)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+    if (sh.flowerGlow) { const a = s.userData.glow || 0; g.save(); g.globalCompositeOperation = 'screen'; const rg = g.createRadialGradient(W / 2, H * .45, 10, W / 2, H * .45, 600); rg.addColorStop(0, `rgba(255,230,150,${.45 * a})`); rg.addColorStop(1, 'rgba(255,230,150,0)'); g.fillStyle = rg; g.fillRect(0, 0, W, H); g.restore(); }
+  }
+  if (sh.cover) { g.save(); g.textAlign = 'center'; const st = cardStyle(41); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, W, 760);
+    g.font = `900 64px ${FONT}`; g.fillStyle = st.acc; g.fillText('$219,902,325,555,200', W / 2, 610);
+    g.lineWidth = 16; g.strokeStyle = '#000'; g.font = `900 132px ${FONT}`; g.fillStyle = '#fff'; [['ONE SNEEZE', 250], ['= DOUBLE', 390], ['YOUR MONEY', 530]].forEach(([x, y], i) => { g.strokeText(x, W / 2, y); g.fillStyle = i === 1 ? '#ffd23a' : '#fff'; g.fillText(x, W / 2, y); }); g.restore(); }
+  if (sh.news) newsOverlay(t, since);
+  if (sh.endCard) endCard(t, since);
+  if (sh.cardBig) bankCard(t, true);
+  else if (sh.card !== false) { const cw = CARD.find(c => t >= c[0] && t < c[1]); if (cw) bankCard(t, false, cw[2]); }
+  if (PLAN && PLAN.label) { g.save(); g.fillStyle = '#ff0'; g.font = `900 40px ${FONT}`; g.fillText(`${PLAN.label} t=${t.toFixed(2)} #${i}`, 30, 1880); g.restore(); }
+  return out.toDataURL('image/jpeg', q);
+};
+window.ready = true;
+</script></body></html>
