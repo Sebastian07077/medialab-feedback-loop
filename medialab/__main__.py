@@ -318,6 +318,20 @@ def main(argv=None):
             print(json.dumps(tick(cur, client(cur), acct, a.out, a.publish or os.environ.get("PUBLISH_ENABLED") == "1"),
                              default=str))
         elif a.cmd == "probe":
+            sec = os.environ.get("META_APP_SECRET", "")
+            import re as _re
+            print("secret shape: length", len(sec), "stripped", len(sec.strip()),
+                  "hex32", bool(_re.fullmatch(r"[0-9a-f]{32}", sec.strip())),
+                  "has_bullets", "\u2022" in sec or "*" in sec)
+            if sec:
+                try:
+                    p_ = Instagram(os.environ["IG_ACCESS_TOKEN"]); p_.base = p_.FB_BASE
+                    aid = p_._req("GET", "debug_token", input_token=os.environ["IG_ACCESS_TOKEN"])["data"]["app_id"]
+                    p_._req("GET", "oauth/access_token", client_id=aid, client_secret=sec.strip(),
+                            grant_type="client_credentials")
+                    print("secret check: valid for the code's app")
+                except Exception as e:
+                    print("secret check: FAILED", str(e).replace(sec.strip(), "[R]")[:200])
             ig = Instagram(os.environ["IG_ACCESS_TOKEN"]); ig.base = ig.FB_BASE
             for path, kw in (("me", {"fields": "id,name"}), ("me/permissions", {}),
                              ("me/accounts", {"fields": "name,instagram_business_account{id,username}"}),
