@@ -26,9 +26,10 @@ def mus(f, at, s, e, gain, fin=.3, fout=.4): clips.append(dict(kind='mus', f=f, 
 words_all = []
 # S1 cold open: ten miles tall above the clouds
 K['s1'] = 0; MEV.append([0, 633530])
-end, wa = nar(1, .05, key='L1'); words_all += wa
-end = dlg('pilot_hear_2', 2.74, [.05], [633531], key='pilot')
-K['s1_sigh'] = end + .02; K['s2'] = end + .28
+end = dlg('pilot_hear_2', .05, [.05], [633531], key='pilot')     # premise first: his name is said, he grows
+K['s1_sigh'] = end + .02
+end, wa = nar(1, end + .08, key='L1'); words_all += wa
+K['s2'] = 4.38; assert end < 4.3, end
 # S2 bedroom: 8 hours earlier
 MEV.append([K['s2'], 0, 'set'])
 end, wa = nar(2, K['s2'] + .12, 0, 15, key='L2a'); words_all += wa

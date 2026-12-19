@@ -11,6 +11,9 @@ function faceDraw(g2, x, y, s, o = {}) {      // a quick cube-person portrait fo
 function card8(t) { const x = t - K.s2; if (x > 1.25) return; const a = clamp(x * 10) * clamp((1.25 - x) * 5); g.save(); g.globalAlpha = a; g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, W, H);
   if (x < .3) { g.globalAlpha = .35 * a; for (let y = (Math.floor(t * 900) % 12); y < H; y += 12) { g.fillStyle = '#fff'; g.fillRect(0, y, W, 2); } g.globalAlpha = a; }
   g.textAlign = 'center'; g.lineWidth = 14; g.strokeStyle = '#000'; g.fillStyle = '#fff'; g.font = `900 104px ${FONT}`; g.strokeText('8 HOURS', W / 2, 860); g.fillText('8 HOURS', W / 2, 860); g.strokeText('EARLIER', W / 2, 975); g.fillText('EARLIER', W / 2, 975); g.restore(); }
+function premiseCard(t) {   // the rule, said in the first second: name -> +1 inch
+  const x = t - .25, a = clamp(x * 7) * clamp((K.L1 + 1.2 - t) * 5), k = 1 + .5 * Math.exp(-x * 12); g.save(); g.translate(W / 2, 1090); g.scale(k, k); g.globalAlpha = a;
+  g.fillStyle = 'rgba(10,10,20,.82)'; rr(-450, -70, 900, 170, 30); g.fill(); g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = `900 52px ${FONT}`; g.fillText('SAY HIS NAME =', 0, -6); g.fillStyle = '#3aff9a'; g.font = `900 64px ${FONT}`; g.fillText('HE GROWS 1 INCH', 0, 70); g.restore(); }
 function ffOverlay(t) { g.save(); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, 0, W, H); g.textAlign = 'left'; g.font = `900 92px ${FONT}`; g.lineWidth = 12; g.strokeStyle = '#000'; g.fillStyle = '#fff'; const s = '▶▶ x8'; g.strokeText(s, 60, 640); g.fillText(s, 60, 640);
   g.globalAlpha = .25; for (let y = (Math.floor(t * 1200) % 9); y < H; y += 9) { g.fillStyle = '#fff'; g.fillRect(0, y, W, 1); } g.restore(); }
 function appOverlay(t) {   // the clip goes viral on LOOPR (fictional app)
@@ -62,6 +65,7 @@ window.renderAt = (t, q = .9) => {
   if (sh.app) appOverlay(t);
   if (sh.web) webScreen(t);
   if (sh.news) newsOverlay(t);
+  if (sh.premise || (t < K.L1 + 1.2 && t > .25)) premiseCard(t);
   if (sh.ff) ffOverlay(t);
   if (sh.card8) card8(t);
   if (!sh.noHud) heightHud(t);

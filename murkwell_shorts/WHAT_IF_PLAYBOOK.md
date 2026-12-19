@@ -76,3 +76,12 @@ Pull frames every 2 s from the final MP4 and check:
 - ending length
 
 Then measure loudness (-14 LUFS, true peak ≤ -1.5).
+### What If: owner direction after Episode 002 (2026-12-19)
+These are permanent rules. Build them up gradually in each new episode; there will be no engine overhaul.
+1. **Living environments.** Every set needs purposeful background motion: pedestrians and vehicles (instanced and cheap), atmosphere (clouds, dust, steam, birds), and at least one background character reacting on their own each scene. No static sets.
+2. **Cinematic scale.** Show anything enormous with a continuous or matched pullback past recognisable reference points (door, desk, bus, City Hall, skyline, clouds, Earth). Let the viewer feel the scale grow, not just see the end result. Reuse the world-shrink trick: keep Max at a fixed visual scale and shrink the world group.
+3. **Physical comedy.** Each scene needs one visual joke that works on mute, with setup, anticipation and payoff. Reactions are exaggerated and include environmental interaction (props, furniture, architecture).
+4. **Max's performance.** Add to the REACT library with each episode: hesitation, frustration, deadpan, a look to camera, and the exhausted sigh. Max should be recognisable from his body language alone.
+5. **Lighting and depth.** Keep a clear foreground, midground and background in every shot. Use atmospheric haze on distance, readable contact shadows, and contrast between each subject and its background.
+6. **Retention.** Get the premise across in the first 3 s: the rule plus the consequence, shown and said. After that, every scene must add a new consequence, a joke, a twist or a step up in scale. Use a cut or a new development every 2–4 s.
+7. **Efficiency.** Keep and reuse sets, characters, camera helpers (F/camFM), HUD and overlay systems, the timeline-driven mix and captions, and segment re-renders (re-render only the changed seconds and splice by frame).

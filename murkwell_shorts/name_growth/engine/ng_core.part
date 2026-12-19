@@ -26,7 +26,7 @@ function fmtHeight(inch) {
   inch = Math.round(inch);
   if (inch < 1200) { const f = Math.floor(inch / 12), i = inch % 12; return `${f}'${i}"`; }
   if (inch < 63360) return Math.floor(inch / 12).toLocaleString('en-US') + ' FT';
-  const mi = inch / 63360; if (mi < 100) return (Math.floor(mi * 10) / 10).toFixed(1) + (mi < 2 ? ' MILE' : ' MILES'); return Math.floor(mi).toLocaleString('en-US') + ' MILES';
+  const mi = inch / 63360; if (mi < 100) return (Math.floor(mi * 10) / 10).toFixed(1) + (mi < 2 ? ' MILE' : ' MILES'); return Math.round(mi).toLocaleString('en-US') + ' MILES';
 }
 const MILESTONES = [[72, 'SIX FEET!'], [84, '7 FEET'], [120, '10 FEET'], [1200, '100 FEET'], [63360, '1 MILE'], [633600, '10 MILES'], [1e9, 'BIGGER THAN EARTH']];
 function hudTier(inch) { return inch >= 633600 ? {bg: '#1a0b2e', edge: '#b46bff', acc: '#e2c2ff'} : inch >= 63360 ? {bg: '#2a0707', edge: '#ff4a3a', acc: '#ffb0a0'} : inch >= 1200 ? {bg: '#2a1605', edge: '#ff9a2a', acc: '#ffd29a'} : inch >= 84 ? {bg: '#262006', edge: '#ffd23a', acc: '#fff0a8'} : {bg: '#06222a', edge: '#3ad8ff', acc: '#b8f2ff'}; }
