@@ -27,6 +27,19 @@ def client(cur, session=None):
         put_secret(cur, "ig_token_kind", "user", None)
         audit(cur, "setup", "token_bootstrapped", {})
     ig = Instagram(tok, session=session)
+    if tok.startswith("EAA") and os.environ.get("META_APP_SECRET") and get_secret(cur, "ig_token_kind") != "page":
+        # Turn a short-lived Facebook code into a 60-day one ourselves (no "Extend" step needed).
+        try:
+            ig.base = ig.FB_BASE
+            app_id = ig._req("GET", "debug_token", input_token=tok)["data"]["app_id"]
+            ll = ig._req("GET", "oauth/access_token", grant_type="fb_exchange_token", client_id=app_id,
+                         client_secret=os.environ["META_APP_SECRET"], fb_exchange_token=tok)["access_token"]
+            ig.token = tok = ll
+            put_secret(cur, "ig_token", ll, now() + timedelta(days=60))
+            audit(cur, "setup", "token_extended", {})
+        except Exception as e:
+            audit(cur, "setup", "token_extend_failed",
+                  {"error": str(e).replace(os.environ["META_APP_SECRET"], "[REDACTED]")[:300]})
     audit(cur, "setup", "host_detected", {"log": ig.detect()})
     if ig.base == ig.FB_BASE and get_secret(cur, "ig_token_kind") != "page":
         # A Page token made from a long-lived user token never expires, so swap to it once.
@@ -345,8 +358,9 @@ def _main_with_diagnostics():
         import traceback
         msg = traceback.format_exc()
         tok = os.environ.get("IG_ACCESS_TOKEN")
-        if tok:
-            msg = msg.replace(tok, "[REDACTED]")
+        for secret in (tok, os.environ.get("META_APP_SECRET")):
+            if secret:
+                msg = msg.replace(secret, "[REDACTED]")
         Path("reports").mkdir(exist_ok=True)
         (Path("reports") / "last_error.md").write_text(f"# Run failed {now():%Y-%m-%d %H:%M} UTC\n\n```\n{msg[-4000:]}\n```\n")
         from .graph import GraphError
