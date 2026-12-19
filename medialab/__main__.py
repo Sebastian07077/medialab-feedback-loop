@@ -52,6 +52,10 @@ def client(cur, session=None):
                     put_secret(cur, "ig_token_kind", "page", None)
                     audit(cur, "setup", "page_token_adopted", {"page_id": pg.get("id")})
                     break
+            else:
+                audit(cur, "setup", "page_token_no_match",
+                      {"pages": [[p_.get("id"), (p_.get("instagram_business_account") or {}).get("id"),
+                                  bool(p_.get("access_token"))] for p_ in pages.get("data", [])]})
         except Exception as e:
             audit(cur, "setup", "page_token_failed", {"error": str(e)[:300]})
     return ig
