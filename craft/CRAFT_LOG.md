@@ -116,3 +116,9 @@ B. Blockers: none (dead air is a mix fix, not an engine limitation). C. No engin
 ## 7:42 AM Dec 19 — craft review run (engine frozen)
 A. Review: murkwell-shorts/sneeze_money/renders/sneeze_money_v2_final.mp4. Overall 97. The v1 dead air is gone. Medium: one 8.8 s shot (break it or keep it if the hold is the joke). Low: motion peaks p90 32, pauses at 49.1/54.8, 20% of motion events with a sound. 36 cuts, -15.2 LUFS. _clean variant skipped.
 B. Blockers: none. C. No engine work.
+
+## 10:42 AM Dec 19 — craft review run (engine frozen)
+A. Review:
+- murkwell-shorts/name_growth/renders/name_growth_final.mp4: overall 88, hook 63. High: first 3 s move less than the rest and have no cut; medium: the picture barely changes in the first 2 s. Low: pause at 17.6 s, 21% of motion events with a sound. 27 cuts, -15.3 LUFS.
+- gull-point/bellecam/day03/gullpoint_d03_bellecam.mp4: overall 99 (audio 88). Medium: sound lags picture by 136 ms (shift SFX earlier). 12 cuts, longest 7.2 s, -14.4 LUFS.
+B. Blockers: none. C. No engine work.
