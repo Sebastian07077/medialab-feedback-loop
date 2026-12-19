@@ -125,3 +125,7 @@ B. Blockers: none. C. No engine work.
 
 ## 1:42 PM Dec 19 — craft review run (engine frozen)
 No new renders since 10:42 AM. No blockers, no engine work.
+
+## 4:42 PM Dec 19 — craft review run (engine frozen)
+A. Review: murkwell-shorts/clone_lies/renders/final.mp4: overall 100 (audio 95, low flag: 21% of motion events with a sound). 28 cuts, longest 5.6 s, -14.9 LUFS. animation_overhaul tech demos and before/after are internal comparisons; not scored.
+B. Blockers: none. C. No engine work.
