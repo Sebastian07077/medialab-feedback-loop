@@ -37,20 +37,30 @@ ambl('showroom_amb', 0, K['earlier'], -12); put(fx, S('keys_jingle'), K['three1'
 put(fx, S('hit_black'), K['earlier'] - .02, -6, fo=.3)
 # S2 the apartment: ordinary bed, phone taps; the monitor
 ambl('apartment_amb', K['s2'], K['mon'], -13); put(fx, S('phone_taps'), K['s2'] + .05, -11, length=1.0, fo=.2)
-put(music, S('bed_ordinary'), K['s2'], -9, end=K['mon'] + .3, fi=.2, fo=.4)
+
 put(fx, S('monitor_beep'), K['mon'], -12, end=K['s3'] + .2, fo=.2)
 # S3 the coma: hospital room, the photo, she leaves; the street, the car
 ambl('hospital_amb', K['s3'], K['ext'], 2)
 put(fx, S('monitor_beep'), K['s3'], -14, end=K['ext'], fo=.2)
 put(fx, S('paper_rustle'), K['photo'] - .1, -10, fo=.2)
 # v5: no drive-off in the street shot (static two-shot), so no car door / drive sfx
-put(music, S('bed_ordinary'), K['ext'], -12, off=8, end=K['s4'], fi=.3, fo=.4)
+
 # S4 he wakes: beep, quicken, the bill (silence), "Five cents?"
 ambl('hospital_amb', K['s4'], K['s7'], 0)
 put(fx, S('monitor_beep'), K['s4'], -11, end=K['eyes'] + .2, fo=.1); put(fx, S('monitor_quicken'), K['eyes'] - .05, -10, end=K['doc'] + .5, fo=.4)
 put(fx, S('paper_rustle'), K['bill'] - .05, -8, fo=.2)
 # S5 the reset: the reveal bed starts, a ding per price card, the news sting
-put(music, S('bed_reveal'), K['s5'], -9, end=K['s8'] + .2, fi=.4, fo=.6)
+# one continuous score: the ordinary bed (looped) from the first frame to the reset, the reveal bed (looped) from the reset to the black, ringing out under the card
+put(music, loop(S('bed_ordinary'), K['s5']), 0, -10, fi=.05, fo=.6)
+put(music, loop(S('bed_reveal'), K['black'] + 1.4 - K['s5']), K['s5'] - .3, -9, fi=.4, fo=1.2)
+# room tone through the lot / post / smile (was dead air)
+ambl('showroom_amb', K['lot'], K['rest'] + .1, -14)
+# a soft whoosh into each picture cut (peak on the cut)
+_rng = np.random.default_rng(11); _n = int(.28 * SR); _w = _rng.standard_normal((_n, 2)).astype(np.float32)
+_w = np.stack([box(_w[:, 0], 40), box(_w[:, 1], 40)], 1) - np.stack([box(_w[:, 0], 400), box(_w[:, 1], 400)], 1)
+_w *= (np.linspace(0, 1, _n) ** 2.2)[:, None]; _w /= np.abs(_w).max() + 1e-9
+for _a in json.load(open('/tmp/e5/shots_v6.json')):
+    if _a[1] > .5 and _a[1] < K['black'] - .1: put(fx, _w, _a[1] - .26, -24, fi=.01, fo=.03)
 for i in range(4): put(fx, S('cash_ding'), K['prices'] + i * (K['news'] - K['prices']) / 4 + .08, -12)
 put(fx, S('news_sting'), K['news'], -9, fo=.3)
 # S6 the balance: taps, refresh ding; TV / phone / TV
@@ -67,6 +77,12 @@ fl = box(np.random.default_rng(5).standard_normal(N), 24).astype(np.float32); fl
 env = box(np.abs(voice).mean(1), int(.25 * SR)); env = np.clip(env / .02, 0, 1); duck = db(-9) * env + (1 - env)
 mix = voice * db(3) + music * duck[:, None] * db(-3) + fx * db(-2) * (.6 + .4 * (1 - env))[:, None] + amb * duck[:, None] * db(1)
 lim = lambda x: np.where(np.abs(x) > .6, np.sign(x) * (.6 + .35 * np.tanh((np.abs(x) - .6) / .35)), x)
-sf.write('/tmp/e5/out/mix.wav', lim(mix).astype(np.float32), SR)
+sf.write('/tmp/e5/out/mix_pre.wav', lim(mix).astype(np.float32), SR)
+# v6 audio pass: master to -14 LUFS / -1 dBTP, 2 dB cut at 2 kHz (craft review)
+import subprocess, re as _re
+r = subprocess.run(['ffmpeg', '-i', '/tmp/e5/out/mix_pre.wav', '-af', 'equalizer=f=2000:t=q:w=1.2:g=-2,loudnorm=I=-14:TP=-1.0:LRA=11:print_format=json', '-f', 'null', '-'], capture_output=True, text=True).stderr
+m = json.loads(r[r.rfind('{'):r.rfind('}') + 1])
+af = f"equalizer=f=2000:t=q:w=1.2:g=-2,loudnorm=I=-14:TP=-1.0:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true"
+subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', '/tmp/e5/out/mix_pre.wav', '-af', af, '-ar', '48000', '/tmp/e5/out/mix.wav'], check=True)
 r = lambda x, a, b: 20 * np.log10(np.sqrt((x[int(a * SR):int(b * SR)] ** 2).mean()) + 1e-9)
 for a in range(0, int(DUR), 6): print(a, 'voice %.0f music %.0f fx %.0f amb %.0f' % (r(voice * db(3), a, a + 6), r(music * duck[:, None] * db(-3), a, a + 6), r(fx * db(-2), a, a + 6), r(amb, a, a + 6)))

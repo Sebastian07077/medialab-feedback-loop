@@ -6,6 +6,7 @@ Status: **v6 ready for Sebastian to watch. Not posted. Not at the 8.0 bar (indep
 - **v6/ep005_v6_final.mp4** (captions burned in) and **v6/ep005_v6_clean.mp4**: 71.8 s, 1080x1920, 30 fps.
 - **v6/DEFECT_REPORT.md**: timestamped list of what was fixed and what is still open. **v6/before_after.jpg**: eight v4 → v6 pairs.
 - Reviews: **review_v6/REVIEW_v4.md, REVIEW_v5.md, REVIEW_v6.md** (fresh reviewer each time, stills only).
+- **Audio remaster (Dec 20, after the craft review):** one continuous music bed under the whole film (ducked under voice), room tone over the dead air at 65–67 s, a soft whoosh on each cut, a 2 dB cut at 2 kHz, mastered to −14.1 LUFS integrated, about −1 dBTP. Picture unchanged; the v6 files were replaced with the remastered audio.
 - The AI disclosure now sits on the end card. Captions and the platform AI label still apply.
 
 
