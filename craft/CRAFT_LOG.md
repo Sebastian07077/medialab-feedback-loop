@@ -143,3 +143,7 @@ B. Blockers: none. C. No engine work.
 ## 7:42 AM Dec 20 — craft review run (engine frozen)
 A. Review: murkwell-shorts/evil_child/v4/evil_child_v4_final.mp4: overall 99, same low flags as v3 (five pauses over 1.2 s, 11% of motion events with a sound). 40 cuts, longest 6.9 s, -14.4 LUFS. evil_child/final.mp4 re-touched; same scores as 10:42 PM.
 B. Blockers: none. C. No engine work.
+
+## 10:42 AM Dec 20 — craft review run (engine frozen)
+A. Review: murkwell-shorts/evil_child/v7/evil_child_v7_final.mp4: overall 99, same low flags as v4. 41 cuts, -14.4 LUFS.
+B. Blockers: none. C. No engine work.
