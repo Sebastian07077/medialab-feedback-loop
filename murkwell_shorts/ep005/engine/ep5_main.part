@@ -1,0 +1,132 @@
+// ---------- Episode 005 overlays, graphics inserts, grade and render loop ----------
+const GRADE = {
+  dealer: 'saturate(1.05) contrast(1.08) brightness(1.03)', rich: 'saturate(1.25) contrast(1.1) brightness(1.04)',
+  apt: 'saturate(0.8) contrast(1.04) brightness(1.06)', hosp: 'saturate(0.8) contrast(1.05) brightness(1.0)', hospN: 'saturate(0.6) contrast(1.08) brightness(0.72)', hospD: 'saturate(0.85) contrast(1.03) brightness(1.08)',
+  hospW: 'saturate(0.95) contrast(1.08) brightness(1.02)', street: 'saturate(1.1) contrast(1.06) brightness(1.04)', rest: 'saturate(1.0) contrast(1.1) brightness(0.96)', ui: 'saturate(0.8) brightness(0.7)'};
+const TINT = {dealer: 'rgba(200,220,255,0.10)', rich: 'rgba(255,210,120,0.16)', apt: 'rgba(120,140,170,0.20)', hosp: 'rgba(150,210,200,0.16)', hospN: 'rgba(60,90,150,0.34)', hospD: 'rgba(255,220,160,0.14)', hospW: 'rgba(255,190,110,0.12)',
+  street: 'rgba(255,200,140,0.14)', rest: 'rgba(255,160,90,0.24)', ui: 'rgba(0,0,0,0)'};
+const GRAIN = [0, 1, 2, 3].map(k => { const c = document.createElement('canvas'); c.width = 360; c.height = 640; const x = c.getContext('2d'), im = x.createImageData(360, 640), r = rnd(k * 31 + 7); for (let i = 0; i < im.data.length; i += 4) { const v = r() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } x.putImageData(im, 0, 0); return c; });
+function shotAt(t) { let i = SHOTS.findIndex(s => t >= s.a && t < s.b); if (i < 0) i = SHOTS.length - 1; return i; }
+// ---- graphics kit: a phone, a bank app, the bill, price cards, the news card, the social post ----
+const UI = {
+  rr(x, y, w, h, r, fill, stroke) { g.beginPath(); g.roundRect(x, y, w, h, r); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.stroke(); } },
+  txt(s, x, y, size, color, o = {}) { g.font = `${o.w || 800} ${size}px ${FONT}`; g.fillStyle = color; g.textAlign = o.align || 'center'; g.textBaseline = 'alphabetic'; if (o.ls) g.letterSpacing = o.ls + 'px'; if (o.max) { let fs = size; while (g.measureText(s).width > o.max && fs > 10) { fs -= 2; g.font = `${o.w || 800} ${fs}px ${FONT}`; } } g.fillText(s, x, y); g.letterSpacing = '0px'; },
+  // the phone body; returns the screen rect. k = 0..1 slide-in
+  phone(k = 1, tilt = 0) { const w = 680, h = 1060, x = (W - w) / 2, y = 120 + (1 - k) * 260; g.save(); g.globalAlpha = Math.min(1, k * 1.5); g.translate(W / 2, y + h / 2); g.rotate(tilt); g.translate(-W / 2, -(y + h / 2));
+    g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 60; UI.rr(x - 18, y - 18, w + 36, h + 36, 78, '#0e0f12'); g.shadowBlur = 0; UI.rr(x - 18, y - 18, w + 36, h + 36, 78, null, '#3a3c44'); UI.rr(x, y, w, h, 62, '#fff'); UI.rr(W / 2 - 80, y + 14, 160, 34, 17, '#0e0f12');
+    return {x, y, w, h}; },
+  end() { g.restore(); },
+  money(v) { return '$' + v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}); },
+};
+function e5Bank(t, sh, which) { const k = clamp((t - sh.a) / .22), s = UI.phone(mj(k)); const {x, y, w, h} = s;
+  g.save(); g.beginPath(); g.roundRect(x, y, w, h, 62); g.clip();
+  const gr = g.createLinearGradient(0, y, 0, y + h * .5); gr.addColorStop(0, '#0f5a46'); gr.addColorStop(1, '#16805f'); g.fillStyle = gr; g.fillRect(x, y, w, h * .52);
+  UI.txt('NESTEGG BANK', W / 2, y + 120, 36, 'rgba(255,255,255,.85)', {ls: 8}); UI.txt(which === 'bank0' ? 'SAVINGS ACCOUNT ••••4417' : 'CHECKING + SAVINGS ••••4417', W / 2, y + 172, 26, 'rgba(255,255,255,.6)', {w: 600});
+  let label = which === 'bank0' ? 'BALANCE' : 'AVAILABLE BALANCE', val = which === 'bank0' ? E5.TXT.bank0 : E5.TXT.bank1, pull = 0;
+  if (which === 'bank1' && t > K.refresh && t < K.refresh + .5) pull = bump(K.refresh, K.refresh + .12, K.refresh + .38, K.refresh + .5, t);
+  UI.txt(label, W / 2, y + 300 + pull * 60, 30, 'rgba(255,255,255,.75)', {ls: 4});
+  const pop = which === 'bank1' ? 1 + .06 * bump(K.refresh + .45, K.refresh + .52, K.refresh + .6, K.refresh + .8, t) : 1;
+  g.save(); g.translate(W / 2, y + 420 + pull * 60); g.scale(pop, pop); UI.txt(val, 0, 0, 104, '#ffffff', {w: 900, max: w - 60}); g.restore();
+  if (pull > 0) { g.save(); g.translate(W / 2, y + 230); g.rotate(t * 12); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 8; g.beginPath(); g.arc(0, 0, 26 * pull, 0, 4.5); g.stroke(); g.restore(); }
+  if (which !== 'bank0' && t > K.refresh + .5) UI.txt('Updated just now', W / 2, y + 490, 26, 'rgba(255,255,255,.7)', {w: 600});
+  const rows = which === 'bank0' ? [['Paycheck · Murkwell Freight', '+$1,420.00'], ['Rent', '−$1,150.00'], ['Groceries', '−$86.40'], ['Transfer to savings', '+$200.00']]
+    : [['Hospital bill · St. Mercy', '−$0.05'], ['Interest', '+$0.00'], ['Streaming (paused)', '$0.00'], ['Rent (paused)', '$0.00']];
+  rows.forEach(([a, b], i) => { const yy = y + h * .52 + 90 + i * 104; UI.txt(a, x + 50, yy, 32, '#1e2024', {align: 'left', w: 600}); UI.txt(b, x + w - 50, yy, 32, b.startsWith('+') ? '#16805f' : '#1e2024', {align: 'right', w: 800}); g.fillStyle = '#e6e6ea'; g.fillRect(x + 50, yy + 34, w - 100, 2); });
+  g.restore(); UI.end(); }
+function e5Bill(t, sh) { const z = 1 + (t - sh.a) * .05, k = clamp((t - sh.a) / .2); g.save(); g.translate(W / 2, 640); g.scale(z, z); g.rotate(-.035); g.globalAlpha = k;
+  const w = 760, h = 980; g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 50; UI.rr(-w / 2 - 30, -h / 2 - 70, w + 60, h + 120, 28, '#7a5a3a'); g.shadowBlur = 0; UI.rr(-90, -h / 2 - 100, 180, 70, 14, '#b8bcc4');
+  g.fillStyle = '#fbfaf4'; g.fillRect(-w / 2, -h / 2, w, h); g.fillStyle = '#2a5a8a'; g.fillRect(-w / 2, -h / 2, w, 14);
+  UI.txt('ST. MERCY GENERAL HOSPITAL', 0, -h / 2 + 80, 34, '#2a5a8a', {ls: 2}); UI.txt('HOSPITAL BILL', 0, -h / 2 + 175, 72, '#16161a', {w: 900});
+  UI.txt('365 DAYS OF TREATMENT', 0, -h / 2 + 245, 38, '#3a3a40', {w: 700, ls: 3}); g.fillStyle = '#d8d8d0'; g.fillRect(-w / 2 + 50, -h / 2 + 285, w - 100, 3);
+  [['Intensive care, 365 nights', '$0.03'], ['Medication', '$0.01'], ['Meals (feeding tube)', '$0.00'], ['Parking (visitor)', '$0.01']].forEach(([a, b], i) => { const yy = -h / 2 + 360 + i * 70; UI.txt(a, -w / 2 + 60, yy, 32, '#3a3a40', {align: 'left', w: 600}); UI.txt(b, w / 2 - 60, yy, 32, '#3a3a40', {align: 'right', w: 700}); });
+  g.fillStyle = '#16161a'; g.fillRect(-w / 2 + 50, -h / 2 + 650, w - 100, 4); UI.txt('TOTAL:', -w / 2 + 60, -h / 2 + 760, 64, '#16161a', {align: 'left', w: 900}); UI.txt(E5.TXT.bill, w / 2 - 60, -h / 2 + 770, 120, '#c4161c', {align: 'right', w: 900});
+  UI.txt('Thank you for choosing St. Mercy.', 0, -h / 2 + 880, 26, '#8a8a90', {w: 500}); g.restore(); }
+function e5Prices(t, sh) { const P = E5.TXT.prices, dt = (sh.b - sh.a) / P.length, i = Math.min(P.length - 1, Math.floor((t - sh.a) / dt)), x = (t - sh.a - i * dt) / dt; const s = UI.phone(1);
+  g.save(); g.beginPath(); g.roundRect(s.x, s.y, s.w, s.h, 62); g.clip(); g.fillStyle = '#f4f5f7'; g.fillRect(s.x, s.y, s.w, s.h);
+  UI.txt('PRICE CHECK', W / 2, s.y + 120, 34, '#6a6e78', {ls: 8}); UI.txt('since the reset', W / 2, s.y + 165, 28, '#9a9ea8', {w: 600});
+  const sl = 0;
+  const [name, old, now] = P[i]; UI.txt(name, W / 2, s.y + 360, 64, '#16161a', {w: 900, max: s.w - 80}); UI.txt(old, W / 2, s.y + 470, 54, '#9a9ea8', {w: 700});
+  g.fillStyle = '#c4161c'; const ow = g.measureText(old).width; g.fillRect(W / 2 - ow / 2 - 10, s.y + 452, ow + 20, 7);
+  UI.txt('↓', W / 2, s.y + 600, 80, '#c4161c', {w: 900}); g.save(); g.translate(W / 2, s.y + 790); const pop = 1 + .12 * bump(.2, .3, .38, .55, x); g.scale(pop, pop); UI.txt(now, 0, 0, 150, '#16805f', {w: 900, max: s.w - 60}); g.restore();
+  g.restore(); g.save(); g.beginPath(); g.roundRect(s.x, s.y, s.w, s.h, 62); g.clip(); for (let j = 0; j < P.length; j++) { g.fillStyle = j === i ? '#16161a' : '#c8cad0'; g.beginPath(); g.arc(W / 2 + (j - (P.length - 1) / 2) * 34, s.y + s.h - 70, 9, 0, 7); g.fill(); } g.restore(); UI.end(); }
+let newsC = null;
+function e5News(t, sh) { if (!newsC) { newsC = document.createElement('canvas'); newsC.width = 960; newsC.height = 540; }
+  const nx = newsC.getContext('2d'); e5DrawNews(nx, 960, 540, 1, {tag: 'LIVE', head: "WORLD'S RICHEST MAN · NET WORTH " + E5.TXT.richest, ticker: 'GLOBAL RESET: ONE YEAR ON · BREAD $0.0001 · RENT $0.20/MO · STOCKS ALL $0.00'});
+  const z = 1 + (t - sh.a) * .03; g.save(); g.translate(W / 2, 520); g.scale(z, z); g.shadowColor = 'rgba(80,140,255,.45)'; g.shadowBlur = 80; UI.rr(-520, -300, 1040, 600, 20, '#050506'); g.shadowBlur = 0; g.drawImage(newsC, -500, -282, 1000, 562); g.restore();
+  g.save(); const y = 960; UI.rr(70, y, W - 140, 300, 24, 'rgba(10,18,40,.92)'); g.fillStyle = '#c4161c'; g.fillRect(70, y, 16, 300);
+  UI.txt("WORLD'S RICHEST MAN", W / 2, y + 110, 70, '#ffffff', {w: 900, max: W - 220}); UI.txt('NET WORTH: ' + E5.TXT.richest, W / 2, y + 225, 84, '#e8c46a', {w: 900, max: W - 220}); g.restore(); }
+function e5IG(t, sh) { const k = clamp((t - sh.a) / .22), s = UI.phone(mj(k)); const {x, y, w, h} = s;
+  g.save(); g.beginPath(); g.roundRect(x, y, w, h, 62); g.clip(); g.fillStyle = '#fff'; g.fillRect(x, y, w, h);
+  UI.txt('LOOPR', x + 50, y + 110, 44, '#ff3a6a', {align: 'left', w: 900}); g.fillStyle = '#e8e8ec'; g.fillRect(x, y + 140, w, 2);
+  g.fillStyle = '#e0a52a'; g.beginPath(); g.arc(x + 80, y + 200, 34, 0, 7); g.fill(); g.fillStyle = '#d9a07a'; g.beginPath(); g.arc(x + 80, y + 205, 24, 0, 7); g.fill();
+  UI.txt(E5.TXT.exName, x + 130, y + 196, 32, '#16161a', {align: 'left', w: 800}); UI.txt('with luke.v8 · 2h', x + 130, y + 232, 24, '#8a8a90', {align: 'left', w: 500});
+  if (E5.snap) g.drawImage(E5.snap, x, y + 260, w, w); else { g.fillStyle = '#ccc'; g.fillRect(x, y + 260, w, w); }
+  const ly = y + 260 + w + 60; UI.txt('♥ 2,481', x + 50, ly, 34, '#16161a', {align: 'left', w: 900}); UI.txt(E5.TXT.exName, x + 50, ly + 60, 30, '#16161a', {align: 'left', w: 900});
+  UI.txt(E5.TXT.post, x + 50 + g.measureText(E5.TXT.exName + ' ').width + 8, ly + 60, 30, '#16161a', {align: 'left', w: 500}); g.restore(); UI.end(); }
+// the photo in her post: rendered once from the street scene, both of them in front of his car
+function e5Snapshot() { if (E5.snap) return; const sc = E3.SC.street, T = SETS.town2, c = E5.c; e3Pose(sc, K.getin - .9); [c.gf, c.bf].forEach((ch, i) => { ch.visible = true; ch.rotation.y = 0; ch.position.z = 7.6; ch.position.x = -12.9 + i * 1.35; }); T.updateMatrixWorld(true);
+  CAM.position.set(-12.2, 2.4, 11.4); CAM.up.set(0, 1, 0); CAM.lookAt(-12.2, 2.0, 7.4); CAM.fov = 50; CAM.updateProjectionMatrix(); FX.render(T, CAM, {time: K.getin, followShadow: V(-12, 0, 7), shadowSize: 14});
+  const cv = document.createElement('canvas'); cv.width = cv.height = 900; const sx = gl.domElement.width, sy = gl.domElement.height, side = Math.min(sx, sy * .56); const x2 = cv.getContext('2d'); x2.filter = 'saturate(1.25) contrast(1.08) brightness(1.06)'; x2.drawImage(gl.domElement, (sx - side) / 2, sy * .3, side, side, 0, 0, 900, 900); E5.snap = cv; }
+function e5Card(t, sh, kind) { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); const a = clamp((t - sh.a) / .25) * clamp((sh.b - t) / .15);
+  g.save(); g.globalAlpha = kind === 'part2' ? 1 : a; if (kind === 'earlier') { UI.txt('ONE YEAR', W / 2, 860, 96, '#ffffff', {w: 900, ls: 18}); UI.txt('EARLIER', W / 2, 980, 96, '#ffffff', {w: 900, ls: 18}); g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(W / 2 - 80, 1030, 160, 5); }
+  else { const p = clamp((t - sh.a) / .12); if (p > 0) { g.globalAlpha = p; UI.txt('PART 2', W / 2, 960, 170, '#ffffff', {w: 900, ls: 10}); g.fillStyle = '#c4161c'; g.fillRect(W / 2 - 220, 1010, 440 * p, 10); } }
+  g.restore(); }
+// the framed photo she takes from his bedside: the two of them, happy, before the coma
+function e5Photo(t, sh) { const z = 1 + (t - sh.a) * .06, k = clamp((t - sh.a) / .15); g.save(); g.globalAlpha = k; g.translate(W / 2, 640); g.scale(z, z); g.rotate(.04);
+  const w = 620, h = 760; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 60; UI.rr(-w / 2 - 50, -h / 2 - 50, w + 100, h + 100, 10, '#4a3020'); g.shadowBlur = 0; UI.rr(-w / 2 - 50, -h / 2 - 50, w + 100, h + 100, 10, null, '#2a1a10');
+  const gr = g.createLinearGradient(0, -h / 2, 0, h / 2); gr.addColorStop(0, '#8ac0ea'); gr.addColorStop(.62, '#cfe6f6'); gr.addColorStop(.63, '#e8d8a8'); gr.addColorStop(1, '#d8c088'); g.fillStyle = gr; g.fillRect(-w / 2, -h / 2, w, h);
+  g.fillStyle = '#ffe08a'; g.beginPath(); g.arc(w * .3, -h * .32, 50, 0, 7); g.fill();
+  const person = (x, skin, hair, shirt, gl) => { g.fillStyle = shirt; g.fillRect(x - 120, 40, 240, 340); g.fillStyle = skin; g.fillRect(x - 95, -190, 190, 200); g.fillStyle = hair; g.fillRect(x - 105, -215, 210, 60); if (gl) { g.fillRect(x - 110, -170, 28, 140); g.fillRect(x + 82, -170, 28, 140); g.strokeStyle = '#8a5a2a'; g.lineWidth = 8; g.beginPath(); g.arc(x - 40, -100, 30, 0, 7); g.arc(x + 40, -100, 30, 0, 7); g.stroke(); }
+    g.fillStyle = '#1b1410'; g.fillRect(x - 52, -110, 22, 22); g.fillRect(x + 30, -110, 22, 22); g.fillStyle = '#c4161c'; g.beginPath(); g.ellipse(x, -40, 42, 20, 0, 0, Math.PI); g.fill(); };
+  person(-140, '#f0c39c', '#1b1410', '#d8463a', false); person(140, '#d9a07a', '#15100e', '#e0a52a', true);
+  g.fillStyle = '#2a9a9a'; g.fillRect(40, 40, 200, 50); g.fillStyle = '#fff'; g.font = `700 34px ${FONT}`; g.textAlign = 'center'; g.fillText('♥', 0, 330);
+  g.restore(); }
+function e5UI(t, sh) { const u = sh.ui;
+  if (u === 'earlier') return e5Card(t, sh, u);
+  if (u === 'part2') { g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, 0, W, H); UI.txt('PART 2', W / 2, 960, 170, '#ffffff', {w: 900, ls: 10}); g.fillStyle = '#c4161c'; g.fillRect(W / 2 - 220, 1010, 440, 10); UI.txt('FOLLOW TO SEE WHO IT IS', W / 2, 1100, 40, 'rgba(255,255,255,.85)', {w: 800, ls: 4}); return; }
+  g.save(); g.fillStyle = 'rgba(4,6,10,.35)'; g.fillRect(0, 0, W, H); g.restore();
+  if (u === 'photo') return e5Photo(t, sh);
+  if (u === 'bank0' || u === 'bank1' || u === 'bank1s') e5Bank(t, sh, u === 'bank1s' ? 'bank1' : u); else if (u === 'bill') e5Bill(t, sh); else if (u === 'prices') e5Prices(t, sh); else if (u === 'news') e5News(t, sh); else if (u === 'ig') e5IG(t, sh);
+  if (u === 'monitor') {} }
+// the hospital monitor that carries "Until an accident put you into a coma." (full frame, ECG trace, the beep)
+function e5Monitor(t, sh) { g.fillStyle = '#04100a'; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(60,220,140,.12)'; g.lineWidth = 2; for (let x = 0; x < W; x += 60) { g.beginPath(); g.moveTo(x, 300); g.lineTo(x, 1220); g.stroke(); } for (let y = 300; y <= 1220; y += 60) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  const head = ((t - sh.a) * 520) % (W + 200), ecg = u => { const p = (u % 300) / 300; return p > .42 && p < .46 ? -260 * Math.sin((p - .42) / .04 * Math.PI) : p > .46 && p < .5 ? 90 * Math.sin((p - .46) / .04 * Math.PI) : p > .62 && p < .72 ? -40 * Math.sin((p - .62) / .1 * Math.PI) : 0; };
+  g.strokeStyle = '#3ae08a'; g.lineWidth = 7; g.shadowColor = '#3ae08a'; g.shadowBlur = 24; g.beginPath(); for (let x = 0; x <= Math.min(W, head); x += 4) { const y = 760 + ecg(x + 40); x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); g.shadowBlur = 0;
+  UI.txt('HR', 120, 420, 44, '#3ae08a', {w: 800}); UI.txt(String(48 + Math.round(Math.sin(t) * 2)), 250, 430, 90, '#3ae08a', {w: 900}); UI.txt('SpO₂ 97', W - 190, 430, 44, '#5ac8f0', {w: 800}); UI.txt('PATIENT: M. ——', W / 2, 1180, 34, 'rgba(58,224,138,.7)', {w: 600, ls: 4}); }
+window.setPlan = p => { PLAN = p; loadTimeline(p.timeline); buildEp5(); Object.keys(SETS).forEach(k => SETS[k] && SETS[k].isScene && FX.prepare(SETS[k])); return SHOTS.length; };
+window.renderAt = (t, q = .9) => {
+  if (t >= K.end - 1e-6) { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); return out.toDataURL('image/jpeg', q); }
+  const i = shotAt(t), sh = SHOTS[i], s = SETS[sh.set];
+  if (sh.ui === 'earlier') { e5Card(t, sh, sh.ui); return out.toDataURL('image/jpeg', q); }
+  if (sh.ui === 'monitor') { e5Monitor(t, sh); g.save(); g.globalAlpha = .05; g.drawImage(GRAIN[Math.floor(t * 24) % GRAIN.length], 0, 0, W, H); g.restore(); return out.toDataURL('image/jpeg', q); }
+  if (sh.ui === 'ig') e5Snapshot();
+  sh.f(t); s.updateMatrixWorld(true);
+  { const FL = window.__fill || (window.__fill = new THREE.PointLight(0xf4f4ff, 0, 9, 1.6)); if (FL.parent !== s) s.add(FL); FL.intensity = sh.fill || 0; FL.position.copy(CAM.position).add(new THREE.Vector3(0, .35, 0)); FL.castShadow = false; }
+  FX.cfg.ao = PS >= 1; gl.toneMappingExposure = s.userData.exposure || 1.3; FX.cfg.rim = s.userData.cfgRim ?? .4; FX.cfg.rimColor = s.userData.rimColor ?? 0xffffff;
+  FX.render(s, CAM, sh.set === 'town2' ? {time: t, followShadow: sh.shadowAt || V(0, 0, -9), shadowSize: sh.shadowSize || 30} : {time: t, followShadow: sh.shadowAt, shadowSize: sh.shadowSize});
+  g.clearRect(0, 0, W, H); g.filter = (sh.ui && sh.ui !== 'part2' ? 'blur(16px) ' : '') + (GRADE[sh.stage] || 'saturate(1.05) contrast(1.05)'); g.drawImage(gl.domElement, 0, 0, W, H); g.filter = 'none';
+  g.save(); g.globalCompositeOperation = 'soft-light'; g.fillStyle = TINT[sh.stage] || 'rgba(255,190,120,0.12)'; g.fillRect(0, 0, W, H); g.restore();
+  if (sh.warm) { const k = typeof sh.warm === 'function' ? sh.warm(t) : sh.warm; if (k > 0) { g.save(); g.globalCompositeOperation = 'soft-light'; const rg = g.createRadialGradient(W * .5, H * .42, 50, W * .5, H * .45, H * .55); rg.addColorStop(0, `rgba(255,190,90,${.6 * k})`); rg.addColorStop(1, 'rgba(255,190,90,0)'); g.fillStyle = rg; g.fillRect(0, 0, W, H); g.restore(); } }
+  const vk = sh.vig ?? .42; const vg = g.createRadialGradient(W / 2, H / 2, H * .28, W / 2, H / 2, H * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(0,0,0,${vk})`); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  if (sh.flash) { const a = clamp((t - sh.a) / .18); if (a < 1) { g.save(); g.globalAlpha = .7 * (1 - a); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.restore(); } }
+  if (sh.ui) e5UI(t, sh);
+  if (sh.scene === 'coma' && t >= K.s3 && t < K.photo - .3) { const i = K.lapse.filter(x => t >= x).length - 1, M = ['JANUARY', 'FEBRUARY', 'MARCH'][Math.max(0, i)], x0 = t - K.lapse[Math.max(0, i)], a = clamp(x0 / .12);
+    g.save(); g.globalAlpha = a; g.translate(W / 2, 330); g.rotate(-.03); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 30; UI.rr(-230, -150, 460, 300, 22, '#fbfaf6'); g.shadowBlur = 0; g.fillStyle = '#c43a3a'; g.beginPath(); g.roundRect(-230, -150, 460, 92, [22, 22, 0, 0]); g.fill();
+    UI.txt(M, 0, -88, 58, '#ffffff', {w: 900, ls: 4}); UI.txt(i === 0 ? 'WEEK 1' : i === 1 ? 'WEEK 6' : 'WEEK 12', 0, 40, 80, '#16161a', {w: 900}); UI.txt('IN A COMA', 0, 110, 36, '#c43a3a', {w: 800, ls: 6}); g.restore(); }
+  // his balance after the purchase, over the lot
+  if (sh.scene === 'lot' && t > K.bal2) { const a = clamp((t - K.bal2) / .2); g.save(); g.globalAlpha = a; g.translate(0, (1 - a) * -40); UI.rr(170, 190, W - 340, 210, 40, 'rgba(255,255,255,.95)'); UI.txt('NESTEGG BANK · BALANCE', W / 2, 250, 28, '#16805f', {ls: 4}); UI.txt(E5.TXT.bank2, W / 2, 345, 84, '#16161a', {w: 900}); UI.rr(W / 2 - 230, 405, 460, 56, 28, 'rgba(10,12,16,.85)'); UI.txt('−$30.00 · Murkwell Motors', W / 2, 443, 30, '#ffffff', {w: 700}); g.restore(); }
+  g.save(); g.globalAlpha = .05; g.drawImage(GRAIN[Math.floor(t * 24) % GRAIN.length], 0, 0, W, H); g.restore();
+  if (t > K.black - 1.6 && t < K.end) { g.save(); g.globalAlpha = .75; g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `600 34px ${FONT}`; g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = 8; g.fillText('AI-assisted animation · AI voices', W / 2, 1640); g.restore(); }
+  if (PLAN && PLAN.label) { g.save(); g.fillStyle = '#ff0'; g.font = `900 40px ${FONT}`; g.textAlign = 'left'; g.fillText(`${PLAN.label} t=${t.toFixed(2)} #${i} ${sh.scene}`, 30, 1900); g.restore(); }
+  return out.toDataURL('image/jpeg', q);
+};
+window.peek = (setName, pos, look, fov = 50) => { const s = SETS[setName]; CAM.position.set(...pos); CAM.up.set(0, 1, 0); CAM.lookAt(...look); CAM.fov = fov; CAM.updateProjectionMatrix(); s.updateMatrixWorld(true); FX.render(s, CAM, {time: 0}); g.clearRect(0, 0, W, H); g.drawImage(gl.domElement, 0, 0); return out.toDataURL('image/jpeg', .85); };
+window.qaStep = t => { if (t >= K.end) return; const i = shotAt(t), sh = SHOTS[i], s = SETS[sh.set]; if (sh.ui) return; sh.f(t); s.updateMatrixWorld(true); QA.frame(s, CAM, t, i, {floor: 0, solids: s.userData.solids || STAGE.solids}); };
+window.CINE = CINE;
+window.camStep = t => { if (t >= K.end) return null; const i = shotAt(t), sh = SHOTS[i], s = SETS[sh.set]; sh.f(t); s.updateMatrixWorld(true); CAM.updateMatrixWorld(true); const f = new THREE.Vector3(); CAM.getWorldDirection(f);
+  if (sh.ui) return {t, shot: i, scene: sh.scene, ui: sh.ui, subject: null, wide: false, issues: [], m: {}, cam: CAM.position.toArray(), dir: f.toArray(), fov: CAM.fov, intent: sh.qa || {}};
+  const q = sh.qa || {}, r = CINE.check(s, CAM, {allowBack: q.allowBack, insert: q.insert, subj: q.subj, type: q.type, target: q.target && (q.targetFrom == null || t >= q.targetFrom) ? q.target : undefined, captions: true});
+  return {t, shot: i, scene: sh.scene, subject: r.subject, wide: !!r.wide, issues: r.issues, m: r.m, cam: CAM.position.toArray(), dir: f.toArray(), fov: CAM.fov, intent: sh.qa || {}}; };
+window.e3Pose = e3Pose; window.SHOTS = SHOTS; window.SETS = SETS; window.K = K; window.QA = QA; window.E5 = E5; window.E4 = E4; window.E5S = E5S; window.E3 = E3; window.M2 = M2; window.THREE = THREE; window.CAM = CAM; window.STAGE = STAGE;
+window.ready = true;
+</script></body></html>
