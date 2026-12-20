@@ -133,3 +133,9 @@ B. Blockers: none. C. No engine work.
 ## 7:42 PM Dec 19 — craft review run (engine frozen)
 A. Review: murkwell-shorts/clone_lies/v2/ep003_v2_final.mp4: overall 98. Medium: one 11.7 s shot (break it unless the hold is the joke). Low: motion peaks p90 40, 15% of motion events with a sound. 12 cuts (1.8/10 s, down from 4.3 in v1), -14.7 LUFS.
 B. Blockers: none. C. No engine work.
+
+## 10:42 PM Dec 19 — craft review run (engine frozen)
+A. Review:
+- murkwell-shorts/evil_child/final.mp4: overall 99. Low: pauses over 1.2 s at 10.6/18.9/24.1/31.8/51.0, 11% of motion events with a sound. 37 cuts, -14.4 LUFS.
+- clone_lies/v2/ep003_v2_final.mp4 (re-rendered since 7:42 PM): overall 97. Same 11.7 s shot; audio now flags a thin low end and harsh 1–3 kHz mids (low severity).
+B. Blockers: none. C. No engine work.
