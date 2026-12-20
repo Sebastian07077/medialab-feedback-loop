@@ -1,0 +1,22 @@
+// ---------- Technical demo main: no HUD, no captions, no narration ----------
+const DM_GRAIN = [0, 1, 2, 3].map(k => { const c = document.createElement('canvas'); c.width = 360; c.height = 640; const x = c.getContext('2d'), im = x.createImageData(360, 640), r = rnd(k * 31 + 7); for (let i = 0; i < im.data.length; i += 4) { const v = r() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } x.putImageData(im, 0, 0); return c; });
+function shotAt(t) { let i = SHOTS.findIndex(s => t >= s.a && t < s.b); if (i < 0) i = SHOTS.length - 1; return i; }
+window.setPlan = p => { PLAN = p; loadTimeline(p.timeline); buildDemo(); FX.prepare(SETS.flat); return SHOTS.length; };
+window.renderAt = (t, q = .9) => {
+  const i = shotAt(t), sh = SHOTS[i], s = SETS[sh.set];
+  sh.f(t); s.updateMatrixWorld(true);
+  FX.cfg.ao = true; gl.toneMappingExposure = s.userData.exposure || 1.3; FX.cfg.rim = s.userData.cfgRim ?? .4; FX.cfg.rimColor = s.userData.rimColor ?? 0xffffff;
+  FX.render(s, CAM, {time: t});
+  g.clearRect(0, 0, W, H); g.filter = 'saturate(1.08) contrast(1.05) brightness(1.02)'; g.drawImage(gl.domElement, 0, 0, W, H); g.filter = 'none';
+  g.save(); g.globalCompositeOperation = 'soft-light'; g.fillStyle = 'rgba(255,190,120,0.14)'; g.fillRect(0, 0, W, H); g.restore();
+  g.save(); g.globalAlpha = .04; g.drawImage(DM_GRAIN[Math.floor(t * 24) % 4], 0, 0, W, H); g.restore();
+  const vg = g.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, H * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.35)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  if (PLAN && PLAN.label) { g.save(); g.fillStyle = '#ff0'; g.font = `900 40px ${FONT}`; g.textAlign = 'left'; g.fillText(`${PLAN.label} t=${t.toFixed(2)} #${i}`, 30, 1900); g.restore(); }
+  return out.toDataURL('image/jpeg', q);
+};
+window.qaStep = t => { const i = shotAt(t), sh = SHOTS[i], s = SETS[sh.set]; sh.f(t); s.updateMatrixWorld(true); QA.frame(s, CAM, t, i, {floor: 0, solids: STAGE.solids}); };
+window.DM = DM; window.M2 = M2; window.THREE = THREE; window.CAM = CAM; window.APT = APT;
+window.dmInfo = () => ({spawn: DM.spawn, planLog: DM.planLog, pathCheck: DM.pathCheck});
+window.NEW_DURATION = null;
+window.ready = true;
+</script></body></html>

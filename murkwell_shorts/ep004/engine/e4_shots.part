@@ -1,3 +1,5 @@
+// the council-chair / throne match cut: one framing template applied to the same model in both rooms, so the cut matches by construction
+const E4matchSpec = ch => ({type: 'mcu', subj: ch, side: 0, stiff: 20});
 // ===================== Episode 004: "What If One Evil Person Was Born Into a Perfect World?" =====================
 // Built on the Ep003 scene machinery (e3Scene / e3Add / e3A / e3Frame / e3Shots). K comes from timeline.json (e4_timeline.py).
 const E4 = {PV: {rz: -1.22, rx: -.45, ry: -.6, hx: .15, hy: .2, hz: .35}};
@@ -46,17 +48,17 @@ function e4Throne(c) {
   e3Add(sc, mom, e3A({path: momP, seed: 61, energy: .2, yaw0: E3PI, look: [[0, [0, -24], .05], [K.emb - .6, 'max']],
     talk: [[K.prom, K.prom_end], [K.them, K.them_end]], gesture: false, emotion: t => t < K.emb ? 'neutral' : 'worried',
     pose: (ch, t) => e4Hug(ch, max, sstep(K.emb - .25, K.emb + .2, t))}, named), {vis: [K.doors, 999]});
-  const crown = c.crownF; set.add(crown);
+  const crown = c.crownF; set.add(crown); crown.name = crown.name || 'crown';
   sc.post = t => {
     (E4S.banners || []).forEach((b, i) => { b.rotation.z = Math.sin(t * .7 + i) * .012; });
-    { const k = bump(K.emb - .2, K.emb + .3, K.breath, K.crown, t); if (k > 0 && mom.visible) mom.userData.head.rotation.y -= .7 * k; }
+    { const k = bump(K.emb - .2, K.emb + .3, K.breath, K.crown, t); if (k > 0 && mom.visible) mom.userData.head.rotation.y -= .4 * k;   /* .7 pushed her head into his face (D035) */ }
     warmL.intensity = t > K.emb - .1 ? 16 : 0; crownL.intensity = (t > K.crown && t < K.pieta) ? 6 : 0;
     E4S.chamber.visible = false; E4S.tableL.intensity = 0; E4S.lamps.forEach(l => l.intensity = 6); E4S.red.forEach(l => l.intensity = 18);
     E4S.doors.forEach((d, i) => d.rotation.y = (i ? 1 : -1) * 1.35 * mj(clamp((t - K.doors) / 1.6)) * (t > K.doors ? 1 : 0));
     const fall = t >= K.crown; max.userData.crown.visible = !fall; crown.visible = fall && t < K.end;
     if (fall) { const x = clamp((t - K.crown) / (K.crownHit - K.crown)), p0 = V(.15, 4.1, -17.55), p1 = V(1.5, .08, -16.9); const after = Math.max(0, t - K.crownHit);
       crown.position.set(lerp(p0.x, p1.x, x) + Math.min(after, .6) * .5, lerp(p0.y, p1.y, x * x) + (after > 0 ? Math.abs(Math.sin(after * 14)) * .12 * Math.exp(-after * 7) : 0), lerp(p0.z, p1.z, x) + Math.min(after, .6) * .25);
-      crown.rotation.set(x * 1.3 + Math.min(after, .6) * .3 + (after > 0 ? Math.sin(after * 18) * .25 * Math.exp(-after * 5) : 0), x * .8, x * .9 + (after > 0 ? .35 : 0)); crown.scale.setScalar(.95); }
+      crown.rotation.set(x * 1.3 + Math.min(after, .6) * .3 + (after > 0 ? Math.sin(after * 18) * .25 * Math.exp(-after * 5) : 0), x * .8, x * .9 + (after > 0 ? .35 : 0)); crown.scale.setScalar(.95); crown.updateMatrixWorld(true); const cb = new THREE.Box3().setFromObject(crown); if (cb.min.y < .005) crown.position.y += .005 - cb.min.y; }   // rests ON the floor: never below it (D036)
     // faces the stage layer can't do: her eyes close and the tears come in the embrace; his eyes open on "them", close in her arms
     if (t > K.emb) { const lk = sstep(K.prom - .3, K.prom + .2, t) * .92; e4SetLids(mom, lk); e4SetTears(mom, sstep(K.prom, K.prom + .9, t)); }
     if (E4.pieta(t)) e4PietaPose(t); else if (maxL.parent === set) { maxL.visible = false; M2.hideBlobs(maxL); }
@@ -64,6 +66,18 @@ function e4Throne(c) {
   // ---- the pieta: she kneels where he stood, facing the hall, holding him across her lap; the throne empty behind them ----
   const PM = [0, -17.3]; const maxL = c.maxLap = e4MakeRuler(false);   // (a crownless copy of the ruler is the one in her arms)
   maxL.name = 'MaxLap';
+  // reusable: keep posed limbs out of the floor. Tries hip/knee offsets nearest the authored pose first; keeps the authored pose when it already clears.
+  E4.floorLimbs = (ch, legs, knees, floorY = 0) => { const low = () => { ch.updateMatrixWorld(true); let m = 9; legs.forEach(l => l.traverse(o => { if (o.isMesh) m = Math.min(m, new THREE.Box3().setFromObject(o).min.y); })); return m; };
+    if (low() >= floorY - .01) return 0; const h0 = legs.map(l => l.rotation.x), k0 = knees.map(k => k.rotation.x); let best = null;
+    for (let dh = 0; dh <= 2.4; dh += .1) for (let dk = -1.5; dk <= 1.5; dk += .1) { const c = Math.abs(dh) + .5 * Math.abs(dk); if (best && c >= best.c) continue; [1, -1].forEach(sg => { legs.forEach((l, i) => l.rotation.x = h0[i] + sg * dh); knees.forEach((k, i) => k.rotation.x = k0[i] + dk); const m = low(); if (m >= floorY - .01 && m < floorY + .12 && (!best || c < best.c)) best = {c, h: sg * dh, dk}; }); }
+    if (!best) { legs.forEach((l, i) => l.rotation.x = h0[i]); knees.forEach((k, i) => k.rotation.x = k0[i]); return -1; }
+    legs.forEach((l, i) => l.rotation.x = h0[i] + best.h); knees.forEach((k, i) => k.rotation.x = k0[i] + best.dk); ch.updateMatrixWorld(true); return best; };
+  // reusable: a body pinned at one point (e.g. a head resting on an arm) that sinks into the floor is swung about that pin, smallest angle first, until its torso clears the floor
+  E4.lowY = (ch, skip = []) => { ch.updateMatrixWorld(true); let m = 9; ch.traverse(o => { if (!o.isMesh || skip.some(s => { let q = o; while (q) { if (q === s) return true; q = q.parent; } return false; })) return; let q = o, v = true; while (q) { if (!q.visible) v = false; q = q.parent; } if (v) m = Math.min(m, new THREE.Box3().setFromObject(o).min.y); }); return m; };
+  E4.floorBody = (ch, pin, axis, floorY = 0, maxA = .9) => { const u = ch.userData, skip = [...(u.legs || []), ...(u.arms || [])]; /* limbs are posed separately; only the torso and head decide the swing */ if (E4.lowY(ch, skip) >= floorY - .01) return 0; const p0 = ch.position.clone(), q0 = ch.quaternion.clone(), q = new THREE.Quaternion(); let best = null;
+    const put = a => { q.setFromAxisAngle(axis, a); ch.quaternion.copy(q0).premultiply(q); ch.position.copy(p0).sub(pin).applyQuaternion(q).add(pin); };
+    for (let a = -maxA; a <= maxA + 1e-6; a += .05) { put(a); const lift = Math.max(0, floorY - E4.lowY(ch, skip)), c = lift + .25 * Math.abs(a); if (!best || c < best.c) best = {c, a, lift}; }   // swing first, then lift whatever is left (cost: 1 m lift = 4 rad swing)
+    put(best.a); ch.position.y += best.lift; ch.updateMatrixWorld(true); return best; };
   function e4PietaPose(t) {
     max.visible = false; M2.hideBlobs(max);
     // mom
@@ -75,11 +89,12 @@ function e4Throne(c) {
     maxL.position.set(0, 0, 0); maxL.rotation.set(0, 0, 0); maxL.rotateZ(E4.PV.rz); maxL.rotateX(E4.PV.rx); maxL.rotateY(E4.PV.ry); mom.updateMatrixWorld(true); maxL.updateMatrixWorld(true);
     { const cm = um.chest.getWorldPosition(new THREE.Vector3()), tgt = cm.addScaledVector(e3Fwd(mom), .36).addScaledVector(e3Side(mom), .34).add(V(0, -.3, 0)), hd0 = ul.head.getWorldPosition(new THREE.Vector3()); maxL.position.add(tgt.sub(hd0)); }
     ul.head.rotation.set(E4.PV.hx, E4.PV.hy, E4.PV.hz); ul.legs.forEach((l, i) => { l.rotation.x = -.9 - i * .15; }); ul.knees.forEach(n => n.rotation.x = 1.5);
-    ul.arms[1].rotation.set(-.3, 0, .2); ul.arms[0].rotation.set(-.9, 0, -.3); ul.elbows.forEach(e => e.rotation.x = -.4);
+    ul.arms[1].rotation.set(.5, 0, .5); ul.arms[0].rotation.set(-.9, 0, -.3);   // D042: near arm hangs limp (it rose into Mom's face once the body cleared the floor) ul.elbows.forEach(e => e.rotation.x = -.4);
+    E4.floorBody(maxL, ul.head.getWorldPosition(new THREE.Vector3()), e3Fwd(mom)); E4.floorLimbs(maxL, ul.legs, ul.knees);   // D040: legs sank .49 m below the floor; search hip/knee angles nearest the authored pose that keep every leg above the floor
     M2.face(maxL, t, {talk: [], emotion: 'neutral', seed: 3}); e4SetLids(maxL, sstep(K.pieta + .5, K.pieta + 1.6, t) * .9 + .08);
     mom.updateMatrixWorld(true); maxL.updateMatrixWorld(true);
     const hd = ul.head.getWorldPosition(new THREE.Vector3()), ch = ul.chest.getWorldPosition(new THREE.Vector3());
-    M2.reach(mom, 1, hd.clone().add(V(.1, -.15, -.1)), 1); M2.reach(mom, 0, ch.clone().add(V(-.05, .1, .2)), 1);
+    M2.reach(mom, 1, hd.clone().add(V(0, .2, .05)), 1); M2.reach(mom, 0, ch.clone().add(V(-.05, .1, .2)), 1);
   }
   E4.maxL = maxL;
   // ---------------- shots ----------------
@@ -88,19 +103,19 @@ function e4Throne(c) {
     // S1: low-angle CU (he turns to the lens), cut ~1.2 s, then the long pullback
     [0, K.s2, [[0, [.35, 3.7, -21.4], [0, 4.0, -24.1], 40], [.9, [.3, 3.72, -21.65], [0, 4.02, -24.1], 38], [K.s2 - .4, [0, 4.2, 22], [0, 8.5, -30], 52], [K.s2, [0, 4.25, 23], [0, 8.6, -30], 52]], {stage: 'throne', shadowAt: V(0, 2, -21), shadowSize: 22, expo: t => 1.75 - .3 * sstep(.9, K.s2, t)}],
     // S6 end: the match cut from the council chair to the throne
-    [K.match, K.s7, [[K.match, [.8, 3.6, -20.8], [0, 4.9, -24.2], 40], [K.s7, [.75, 3.55, -21.0], [0, 4.9, -24.2], 38]], {stage: 'throne', shadowAt: V(0, 2, -23), shadowSize: 8}],
+    [K.match, K.s7, CINE.track(sc, K.match, K.s7, E4matchSpec(max), {step: .6, dolly: .92}), {stage: 'throne', shadowAt: V(0, 2, -23), shadowSize: 8}],
     // S8: the doors open (seen past the throne), she walks the hall, he hears her, rises, comes down
     [K.s8, K.doors + 2.0, [[K.s8, [2.3, 5.5, -25.6], [-1.4, 3.6, 20], 46], [K.doors + 2.0, [2.2, 5.4, -25.3], [-1.3, 3.4, 20], 42]], {stage: 'throne', shadowAt: V(0, 0, 0), shadowSize: 40}],
     [K.doors + 2.0, K.notice - .3, [[K.doors + 2.0, [1.6, 2.4, 2.4], [0, 2.0, 9.0], 40], [K.notice - .3, [1.5, 2.4, -2.5], [0, 2.0, 3.2], 40]], {stage: 'throne', shadowAt: V(0, 0, 5), shadowSize: 14}],
-    [K.notice - .3, K.rise + .25, [[K.notice - .3, [.55, 4.35, -19.6], [0, 4.6, -23.6], 34], [K.rise + .25, [.5, 4.35, -19.9], [0, 4.6, -23.6], 32]], {stage: 'throne', shadowAt: V(0, 2, -23), shadowSize: 8}],
+    [K.notice - .3, K.rise + .25, CINE.track(sc, K.notice - .3, K.rise + .25, {type: 'cu', subj: max, side: .25}, {step: .5, dolly: .9}), {stage: 'throne', shadowAt: V(0, 2, -23), shadowSize: 8}],
     [K.rise + .25, K.emb - .05, [[K.rise + .25, [5.5, 3.2, -6.5], [0, 2.2, -19.5], 38], [K.emb - .05, [4.6, 3.0, -9.5], [0, 2.1, -17.5], 36]], {stage: 'throne', shadowAt: V(0, 0, -18), shadowSize: 12}],
     // S9: the embrace: her face over his shoulder
-    [K.emb - .05, K.fb, [[K.emb - .05, [1.6, 2.45, -19.0], [.3, 2.05, -16.9], 40], [K.fb, [1.55, 2.43, -18.85], [.3, 2.05, -16.9], 37]], {stage: 'end', shadowAt: V(0, 0, -17), shadowSize: 6, warm: .4}],
-    [K.fb_end, K.them_end + .1, [[K.fb_end, [1.55, 2.43, -18.85], [.3, 2.05, -16.9], 37], [K.them_end + .1, [1.5, 2.42, -18.7], [.3, 2.05, -16.9], 34]], {stage: 'end', shadowAt: V(0, 0, -17), shadowSize: 6, warm: .4}],
+    [K.emb - .05, K.fb, CINE.track(sc, K.emb - .05, K.fb, {type: 'ots', subj: [max, mom], alts: [{type: 'mcu', subj: mom}]}, {step: .4, dolly: .92}), {stage: 'end', shadowAt: V(0, 0, -17), shadowSize: 6, warm: .4}],
+    [K.fb_end, K.them_end + .1, CINE.track(sc, K.fb_end, K.them_end + .1, {type: 'ots', subj: [mom, max], alts: [{type: 'mcu', subj: max}]}, {step: .4, dolly: .9}), {stage: 'end', shadowAt: V(0, 0, -17), shadowSize: 6, warm: .4}],   /* D043: Max's reaction over Mom's shoulder on her second line (round-2 reviewer: lead's face never seen at the climax) */
     // his face: he understands
-    [K.them_end + .1, K.crown, [[K.them_end + .1, [-1.1, 2.15, -14.3], [0, 2.0, -17.6], 30], [K.crown, [-.95, 2.12, -14.8], [0, 2.0, -17.6], 27]], {stage: 'end', shadowAt: V(0, 0, -17), shadowSize: 6}],
+    [K.them_end + .1, K.crown, CINE.track(sc, K.them_end + .1, K.crown, {type: 'cu', subj: max, alts: [{type: 'ecu', subj: max}]}, {step: .4, dolly: .88}), {stage: 'end', shadowAt: V(0, 0, -17), shadowSize: 6}],
     // the crown hits the floor
-    [K.crown, K.birth2, [[K.crown, [3.5, .65, -14.9], [1.5, .25, -16.9], 34], [K.birth2, [3.42, .63, -15.0], [1.5, .2, -16.9], 32]], {stage: 'end', shadowAt: V(.8, 0, -16.5), shadowSize: 5}],
+    [K.crown, K.birth2, [CK(sc, K.crown + .35, {type: 'insert', target: crown, elev: .35}), CK(sc, K.birth2, {type: 'insert', target: crown, elev: .32, fov: 32})].map((k, i) => (k[0] = i ? K.birth2 : K.crown, k))   /* D036b: template insert on the crown itself; the literal camera framed a 2 cm-deep slab of gold */, {stage: 'end', qa: {insert: true}, shadowAt: V(.8, 0, -16.5), shadowSize: 5}],
     // the birth composition, again; then the long pullback to the empty throne
     [K.pieta, K.end, (() => { const a = pmCam(.35), b = pmCam(.8); return [[K.pieta, a[0], a[1], 30], [K.L9 - .2, b[0], b[1], 29], [K.L10 - .3, [0, 7.5, 14], [0, 4.0, -20], 40], [K.end, [0, 7.8, 16], [0, 4.0, -20], 40]]; })(),
       {stage: 'end', shadowAt: V(0, 0, -18), shadowSize: 14, warm: t => .75 * (1 - sstep(K.L9, K.L10, t)) + .2}],
@@ -118,7 +133,7 @@ function e4Hospital(c) {
   E4.momFace = (ch) => { ch.updateMatrixWorld(true); return ch.userData.head.getWorldPosition(new THREE.Vector3()); };
   // the composition that comes back at the end: her face in the upper third, the child in her arms below
   E4.matchCam = (ch, k = 0) => { const h = E4.momFace(ch), f = e3Fwd(ch), sd = e3Side(ch); const pos = h.clone().addScaledVector(f, 3.6 + k).addScaledVector(sd, .3).add(V(0, .3 + k * .1, 0)), look = h.clone().add(V(0, -.12, 0)).addScaledVector(f, .3); return [pos.toArray(), look.toArray()]; };
-  const mc = t => { e3Pose(sc, t); return E4.matchCam(mom); };
+  const mc = t => { e3Pose(sc, t); const [p, l] = E4.matchCam(mom, 1.6); l[1] -= .12; return [p, l]; };   // pulled back so Mom's face and the baby's face both clear the caption band (D037; a pure tilt cropped Mom)
   sc.shots = [
     [K.hosp, K.mom_always - .05, [FR(K.hosp, [mom, dad], {size: 'full', yaw: 2.8}), FR(K.mom_always - .05, [mom, dad], {size: 'mediumFull', yaw: 2.85})], {stage: 'hosp'}],
     [K.mom_always - .05, K.s3, (() => { const a = mc(K.mom_always), b = mc(K.s3); return [[K.mom_always - .05, a[0], a[1], 30], [K.s3, b[0].map((v, i) => i === 1 ? v - .05 : v), b[1], 26]]; })(), {stage: 'hosp'}],

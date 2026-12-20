@@ -1,8 +1,9 @@
 // ===================== Episode 004 cast: Max at 0 / 5 / 10 / 18 / 30, his mother at three ages, the necklace =====================
 // Faces are our weakest area, so emotion is carried by staging; the face kit adds only what the story needs:
 // eyelids that close (birth: open, ending: close), tears, and a downcast brow.
-function e4Lids(ch, skin) { const u = ch.userData; u.lids = [-.15, .15].map(x => { const p = new THREE.Group(); p.position.set(x, .49, .328); u.head.add(p); const l = box(.19, .19, .02, std(skin, {map: null, roughness: .6}), 0, -.095, 0, p); p.scale.y = .001; p.visible = false; return p; }); }
-function e4SetLids(ch, k) { const u = ch.userData; if (!u.lids) return; u.lids.forEach(p => { p.visible = k > .02; p.scale.y = Math.max(.001, k); }); if (k > .5) u.eyes.forEach(e => e.visible = false); else u.eyes.forEach(e => e.visible = true); }
+// own slot (u.e4lids): sharing u.lids with the M2 face kit let M2 tilt and rescale these closing lids every frame (see-through cards sticking out of the face, defect D033)
+function e4Lids(ch, skin) { const u = ch.userData; u.e4lids = [-.15, .15].map(x => { const p = new THREE.Group(); p.position.set(x, .49, .352); u.head.add(p); const l = box(.19, .19, .02, std(skin, {map: null, roughness: .6}), 0, -.095, 0, p); p.scale.y = .001; p.visible = false; return p; }); }
+function e4SetLids(ch, k) { const u = ch.userData; if (!u.e4lids) return; u.e4lids.forEach(p => { p.visible = k > .02; p.scale.y = Math.max(.001, k); }); if (k > .5) u.eyes.forEach(e => e.visible = false); else u.eyes.forEach(e => e.visible = true); }
 function e4Tears(ch) { const u = ch.userData, m = std(0xbfe6ff, {map: null, emissive: 0x9ad0ff, emissiveIntensity: .5, roughness: .1, transparent: true, opacity: .9}); u.tears = [-.17, .17].map(x => { const t = box(.045, .2, .015, m, x, .22, .334, u.head); t.visible = false; return t; }); }
 function e4SetTears(ch, k) { const u = ch.userData; if (!u.tears) return; u.tears.forEach((t, i) => { t.visible = k > .02; t.scale.y = Math.max(.01, k); t.position.y = .32 - .1 * k - i * .01; }); }
 // the necklace: gold chain + a teal stone; identical on every version of her

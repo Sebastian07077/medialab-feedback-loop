@@ -67,6 +67,9 @@ function e4DressTown(s) {
   sign(D.parkFence, 'NO GATHERING', 3, .5, '#7a0f16', '#e8dcc0', -110, 2.0, 30.9, {});
   // Maple Court door deadbolt (S7 close-up)
   const lk = new THREE.Group(); lk.position.set(-.3, 1.75, -11.92); s.add(lk); D.lock = lk; box(.5, .5, .12, std(0x2a2a2e, {map: null, metalness: .7, roughness: .3}), 0, 0, 0, lk); D.bolt = box(.5, .12, .1, std(0xc0c4c8, {map: null, metalness: .9, roughness: .2}), -.3, 0, .06, lk); D.knob = cyl(.11, .11, .1, std(0xb08a3a, {map: null, metalness: .8, roughness: .25}), 0, 0, .1, lk, 14); D.knob.rotation.x = Math.PI / 2; box(.04, .16, .03, 0x2a2a2a, 0, 0, .16, D.knob);
+  { const dm = std(0x6a2a24, {map: null, roughness: .6}), fm = std(0xd8d2c4, {map: null, roughness: .7}); box(1.3, 2.2, .06, dm, -.25, -.65, -.035, lk); [-.62, -.22].forEach(x => [-.2, -1.15].forEach(y => box(.32, .7, .02, std(0x5a221e, {map: null, roughness: .6}), -.25 + x + .2, y, .0, lk)));
+    box(.14, 2.36, .14, fm, .47, -.57, -.02, lk); box(.14, 2.36, .14, fm, -.97, -.57, -.02, lk); box(1.58, .14, .14, fm, -.25, .55, -.02, lk); cyl(.035, .035, .03, std(0xb08a3a, {map: null, metalness: .8, roughness: .3}), -.25, .25, .0, lk, 10);
+    sign(lk, '12', .26, .2, '#b08a3a', '#2a1210', -.25, .38, .005, {}); }   // D041: the deadbolt now sits on a readable front door (panels, frame, house number) instead of a bare wall
   lk.visible = false;
 }
 function e4TownLook(s, ruin) { const D = E4.town, key = s.userData.fxKey; if (!E4.townDef) E4.townDef = {ki: key.intensity, fog: s.fog.clone(), bg: s.background.clone(), env: s.environmentIntensity};
@@ -75,9 +78,9 @@ function e4TownLook(s, ruin) { const D = E4.town, key = s.userData.fxKey; if (!E
 function e4Mid(c) {
   const T = SETS.town2; e4DressTown(T);
   const props = E4.props = {};
-  props.wallet = e4Prop(g => { box(.26, .06, .18, 0x5a3a24, 0, 0, 0, g); box(.2, .01, .14, 0x2a8a4a, 0, .035, 0, g); });
+  props.wallet = e4Prop(g => { box(.26, .06, .18, 0x5a3a24, 0, 0, 0, g); box(.2, .01, .14, 0x2a8a4a, 0, .035, 0, g); }); props.wallet.name = 'wallet';
   props.coin = e4Prop(g => cyl(.05, .05, .015, std(0xd8b048, {map: null, metalness: .9, roughness: .2}), 0, 0, 0, g, 12));
-  props.plane = e4Prop(g => { box(.6, .14, .14, 0xf2b81a, 0, 0, 0, g); box(.14, .04, .7, 0xd84a3a, .05, .02, 0, g); box(.1, .18, .04, 0xd84a3a, -.27, .1, 0, g); });
+  props.plane = e4Prop(g => { box(.6, .14, .14, 0x2a7ad8, 0, 0, 0, g); box(.14, .04, .7, 0xf4f4f0, .05, .02, 0, g); box(.1, .18, .04, 0xf4f4f0, -.27, .1, 0, g); /* D046: blue and white so the toy no longer reads as the yellow kid's sleeve */ }); props.plane.name = 'toy';
   props.ball = e4Prop(g => { const m = new THREE.Mesh(new THREE.SphereGeometry(.16, 14, 10), std(0xd84a3a, {map: null, roughness: .5})); g.add(m); box(.33, .04, .04, 0xffffff, 0, 0, 0, g); });
   props.photo = e4Prop(g => { box(.42, .52, .05, 0x6a4a2a, 0, 0, 0, g); const t = canvasTex(128, 160, (x, w, h) => { x.fillStyle = '#e8d8b8'; x.fillRect(0, 0, w, h); x.fillStyle = '#d8463a'; x.fillRect(w * .3, h * .55, w * .4, h * .45); x.fillStyle = '#f0c39c'; x.fillRect(w * .32, h * .22, w * .36, h * .34); x.fillStyle = '#1b1410'; x.fillRect(w * .3, h * .18, w * .4, h * .1); x.fillStyle = '#111'; x.fillRect(w * .4, h * .34, 6, 6); x.fillRect(w * .56, h * .34, 6, 6); });
     const p = new THREE.Mesh(new THREE.PlaneGeometry(.34, .44), std(0xffffff, {map: t, roughness: .6})); p.position.z = .03; g.add(p); });
@@ -101,15 +104,15 @@ function e4Mid(c) {
   const s2 = K.s2, segA = s2 + 1.5, segB = s2 + 3.3, segC = s2 + 5.0;   // aerial, wallet, honour stall, park
   pd.shots = [
     [s2, segA, [[s2, [-10, 52, 34], [0, 2, -6], 46], [segA, [-4, 48, 33], [2, 2, -7], 46]], {stage: 'paradise', shadowAt: V(0, 0, 0), shadowSize: 60}],
-    [segA, segB, [[segA, [17.2, 2.4, 2.8], [19.4, 1.4, 8.6], 46], [segB, [17.8, 2.3, 3.4], [20.0, 1.4, 8.6], 40]], {stage: 'paradise', shadowAt: V(19, 0, 8.6), shadowSize: 12}],
+    [segA, segB, CINE.track(pd, segA, segB, {type: 'two', full: true, subj: [ex[1], ex[0]], target: props.wallet, targetFrom: K.s2 + 2.05, alts: [{type: 'full', subj: ex[1], target: props.wallet, targetFrom: K.s2 + 2.05}, {type: 'full', subj: ex[0], target: props.wallet, targetFrom: K.s2 + 2.05}]}, {step: .6}), {stage: 'paradise', shadowAt: V(19, 0, 8.6), shadowSize: 12}],
     [segB, Math.min(segC, K.L2_end - .9), [[segB, [-22.2, 3.0, -1.8], [-26.4, 1.3, -8.6], 46], [Math.min(segC, K.L2_end - .9), [-22.6, 2.9, -2.3], [-26.4, 1.3, -8.6], 44]], {stage: 'paradise', shadowAt: V(-26, 0, -8.5), shadowSize: 10}],
     [Math.min(segC, K.L2_end - .9), K.hosp, [[Math.min(segC, K.L2_end - .9), [-107, 2.4, 12], [-112, .7, 22], 46], [K.hosp, [-107.5, 2.3, 13], [-112, .7, 22], 44]], {stage: 'paradise', shadowAt: V(-110, 0, 20), shadowSize: 22}],
   ];
   E4.paraCams = pd.shots;
   // ======================= S3 THE FIRST LIE (the flat, age five) =======================
   const F = SETS.flat; const fl = e3Scene('lie', F); fl.set.userData.solids = fl.set.userData.solids || STAGE.solids.filter(m => { let p = m; while (p.parent) p = p.parent; return p === F; }); fl.set.userData.bounds = APT.bounds; fl.navO = {bounds: APT.bounds, solids: fl.set.userData.solids, cacheKey: 'e4lie'};
-  const vase = e4Prop(g => { cyl(.12, .09, .34, std(0x3a6ad8, {map: null, roughness: .25}), 0, .17, 0, g, 14); cyl(.06, .1, .1, std(0x3a6ad8, {map: null, roughness: .25}), 0, .38, 0, g, 14); box(.24, .03, .02, 0xf2f2f2, 0, .2, .11, g); }); F.add(vase); vase.visible = true;
-  const shards = []; for (let i = 0; i < 9; i++) { const sh = box(.06 + hsh(i) * .08, .03, .05 + hsh(i + 3) * .06, std(0x3a6ad8, {map: null, roughness: .25}), 0, 0, 0, F); sh.visible = false; shards.push(sh); }
+  const vase = e4Prop(g => { cyl(.12, .09, .34, std(0x3a6ad8, {map: null, roughness: .55}), 0, .17, 0, g, 14); cyl(.06, .1, .1, std(0x3a6ad8, {map: null, roughness: .55}), 0, .38, 0, g, 14); box(.24, .03, .02, 0xf2f2f2, 0, .2, .11, g); }); F.add(vase); vase.visible = true;
+  const shards = []; for (let i = 0; i < 9; i++) { const sh = box(.06 + hsh(i) * .08, .03, .05 + hsh(i + 3) * .06, std(0x3a6ad8, {map: null, roughness: .55}), 0, 0, 0, F); sh.visible = false; shards.push(sh); }
   const TBL = V(-2.275, .58, -.65), VZ = V(-1.75, .58, -.5);   // coffee table top (world), vase spot near its right end
   const m5 = c.max5, boy = c.boy, mY = c.momY;
   const M5 = [-.9, .9], B5 = [-2.5, 1.6], MOMIN = [3.2, 2.6], MOMAT = [-.9, 2.5];
@@ -122,7 +125,7 @@ function e4Mid(c) {
     emotion: t => t < K.didit ? 'neutral' : 'surprised', beats: [[K.didit_end + .1, 'shake', .7], [K.didit_end + .7, 'browUp', .8, 1.0]], react: [[K.crash + .03, 'startle', .8]]}, {max5: m5, mom: mY}));
   const momR = e3RouteArr(fl, MOMIN, MOMAT, K.mom_what - .1, 1.15);
   e3Add(fl, mY, e3A({path: STAGE.path([e3Hold(MOMIN, -100), e3Hold(MOMIN, momR[0][0]), ...momR, [K.realize + .3, ...MOMAT], [K.realize + 1.3, -1.5, 1.1], [K.realize + 1.31, -1.5, 1.1]], {acc: .3}), seed: 61, energy: .4, yaw0: -E3PI / 2,
-    look: [[0, 'max5'], [K.mom_what - .2, 'max5', .5], [K.didit + .2, 'boy', .5], [K.didit_end + .6, 'boy', .5], [K.realize + .3, [VZ.x, VZ.z], -.7]],
+    look: [[0, 'max5'], [K.mom_what - .2, 'max5', .5], [K.didit + .2, 'boy', .5], [K.didit_end + .6, 'boy', .5], [K.realize + .3, [VZ.x, VZ.z], .7]],   // down at the broken vase (+ is down)
     talk: [[K.mom_what, K.mom_what_end]], gesture: false, emotion: t => t < K.didit_end ? 'neutral' : 'worried', beats: [[K.mom_what + .1, 'tilt', .8, 1.0], [K.didit_end + .2, 'tilt', .6, 1.2]],
     posture: t => ({hurt: .25 * sstep(K.realize + .9, K.realize + 1.3, t)})}, {max5: m5, boy}), {vis: [K.crash + .1, K.s4]});
   fl.post = t => { e4Kid(m5); e4Kid(boy); if (E4.tv) { E4.tv.visible = false; E4.side.visible = false; } props.photo.visible = false;
@@ -131,17 +134,20 @@ function e4Mid(c) {
         props.ball.position.set(lerp(p0.x, p1.x, x) + after * 1.2, lerp(p0.y, p1.y, x) + Math.sin(x * Math.PI) * .8 - (after > 0 ? Math.min(after * 3, .7) : 0), lerp(p0.z, p1.z, x) + after * .9); } else if (t <= K.crash - .45) props.ball.visible = false; else { props.ball.visible = true; props.ball.position.set(VZ.x + 1.0, .16, VZ.z + .8); }
     const fx = clamp((t - K.crash) / .3); vase.visible = t < K.crash + .3; vase.position.set(VZ.x + fx * .35, VZ.y - fx * fx * VZ.y, VZ.z + fx * .2); vase.rotation.z = -fx * 1.4;
     shards.forEach((sh, i) => { sh.visible = t >= K.crash + .3; const a = i * 2.39, r = .25 + hsh(i + 1) * .5, u = clamp((t - K.crash - .3) / .25); sh.position.set(VZ.x + .35 + Math.cos(a) * r * u, .02 + Math.sin(u * Math.PI) * .12, VZ.z + .2 + Math.sin(a) * r * u); sh.rotation.y = a; }); };
+  // camera intent, not coordinates: every key is a CINE template solved against the posed scene (face visible, caption band clear, no clipping)
+  const vaseBox = () => new THREE.Box3().setFromCenterAndSize(VZ.clone().add(V(.15, -.1, .1)), V(.9, .9, .9));
   fl.shots = [
-    [K.s3, K.crash - .05, [FR(K.s3, [m5, boy], {size: 'full', yaw: E3PI * .85, best: false}), FR(K.crash - .05, [m5, boy], {size: 'full', yaw: E3PI * .87, best: false})], {stage: 'child'}],
-    [K.crash - .05, K.crash + .9, [[K.crash - .05, [VZ.x - .4, .7, VZ.z - 2.2], [VZ.x + .2, .4, VZ.z + .1], 40], [K.crash + .9, [VZ.x - .35, .65, VZ.z - 2.1], [VZ.x + .3, .2, VZ.z + .2], 38]], {stage: 'child'}],
-    [K.crash + .9, K.mom_what_end + .05, [[K.crash + .9, [-3.6, 2.0, 4.6], [-.9, 1.0, 1.4], 46], [K.mom_what_end, [-3.3, 1.9, 4.2], [-.9, 1.1, 1.6], 42]], {stage: 'child'}],
-    [K.mom_what_end + .05, K.didit_end + .25, [e4CU(fl, m5, K.didit, {yaw: 3.6}), e4CU(fl, m5, K.didit_end + .25, {yaw: 3.6, dist: 2.9})], {stage: 'child'}],
-    [K.didit_end + .25, K.realize, [e4CU(fl, boy, K.didit_end + .25, {yaw: .9}), e4CU(fl, boy, K.realize, {yaw: .9, dist: 2.9})], {stage: 'child'}],
-    [K.realize, K.s4, [e4CU(fl, m5, K.realize, {yaw: 4.1, dist: 3.4}), e4CU(fl, m5, K.s4, {yaw: 4.1, dist: 2.3})], {stage: 'child', vig: .6}],
+    [K.s3, K.crash - .05, [CK(fl, K.s3, {type: 'two', subj: [m5, boy], full: true}), CK(fl, K.crash - .05, {type: 'two', subj: [m5, boy], full: true})], {stage: 'child'}],
+    [K.crash - .05, K.crash + .9, [CK(fl, K.crash - .05, {type: 'insert', target: vaseBox(), elev: .25, bearing: 3.3}), CK(fl, K.crash + .9, {type: 'insert', target: vaseBox(), elev: .3, bearing: 3.3, fov: 36})], {stage: 'child', qa: {insert: true}}],
+    [K.crash + .9, K.L3a_end, CINE.track(fl, K.crash + .9, K.L3a_end, {type: 'two', subj: [m5, boy], alts: [{type: 'ms', subj: m5}, {type: 'mcu', subj: m5}]}, {step: .8, dolly: .9}), {stage: 'child'}],
+    [K.L3a_end, K.mom_what_end + .05, CINE.track(fl, K.L3a_end, K.mom_what_end + .05, {type: 'mcu', subj: mY, alts: [{type: 'ots', subj: [m5, mY]}, {type: 'two', subj: [mY, m5]}]}, {step: .35})   /* she speaks: her face, not her shoulder (reviewer round 1) */, {stage: 'child'}],
+    [K.mom_what_end + .05, K.didit_end + .25, CINE.track(fl, K.mom_what_end + .05, K.didit_end + .25, {type: 'mcu', subj: m5, alts: [{type: 'two', subj: [m5, boy]}, {type: 'ms', subj: m5, side: -.9}]}, {step: .25, dolly: .75}), {stage: 'child', fill: 8}],
+    [K.didit_end + .25, K.realize, [CK(fl, K.didit_end + .25, {type: 'cu', subj: boy}), CK(fl, K.realize, {type: 'cu', subj: boy})], {stage: 'child'}],
+    [K.realize, K.s4, CINE.track(fl, K.realize, K.s4, {type: 'mcu', subj: m5}, {dolly: .72, step: .6}), {stage: 'child', fill: 8, vig: .6}],
   ];
   // ======================= S4 AGE TEN: the market, the toy, the bedroom, the hug =======================
   const mk = e3Scene('mkt', T), m10 = c.max10, b10 = c.boy10;
-  const MP = STAGE.path([[-100, -20.0, 9.6], [K.s4 - .7, -20.0, 9.6], [K.s4 + 1.9, -14.6, 9.6], [K.give + .9, -14.6, 9.6], [K.bed, -12.6, 9.8], [K.bed + .01, -12.6, 9.8]], {acc: .25});
+  const MP = STAGE.stand(-14.6, 9.6);   // standing performance: the child-scale walk cycle slides its feet (engine limit), so he is already at the stall; he keeps the toy and stays put (he used to walk through the boy at the cut)
   e3Add(mk, m10, e3A({path: MP, seed: 3, energy: .6, yaw0: E3PI / 2, turns: [{t: K.s4 + 2.0, to: [-13.4, 9.6], dur: .4}],
     look: [[0, null], [K.s4 + 1.1, 'b10', -.1], [K.give + .7, null]], emotion: t => t < K.s4 + 1.4 ? 'neutral' : t < K.give + .3 ? 'worried' : 'sly',
     beats: [[K.s4 + 1.6, 'sigh', 1], [K.give + .4, 'nod', .5]], posture: t => ({hurt: .15 * bump(K.s4 + 1.5, K.s4 + 1.8, K.give, K.give + .2, t)}),
@@ -152,14 +158,14 @@ function e4Mid(c) {
   mk.post = t => { e4TownLook(T, false); e4Kid(m10); e4Kid(b10); D_hold(t); };
   const D_hold = t => { const toMax = t > K.give + .25; e3Hold1(props.plane, toMax ? m10 : b10, toMax ? 1 : 0, true, {fw: .12}); };
   mk.shots = [
-    [K.s4, K.s4 + 1.5, [[K.s4, [-21, 2.8, 3.4], [-18.5, 1.0, 9.6], 50], [K.s4 + 1.5, [-18.2, 2.7, 3.6], [-15.0, 1.0, 9.6], 48]], {stage: 'ten', shadowAt: V(-18, 0, 9), shadowSize: 10}],
+    [K.s4, K.s4 + 1.5, CINE.track(mk, K.s4, K.s4 + 1.5, {type: 'full', subj: m10, side: .8}, {step: .5}), {stage: 'ten', shadowAt: V(-18, 0, 9), shadowSize: 10}],
     [K.s4 + 1.5, K.give - .2, [e4CU(mk, m10, K.s4 + 1.5, {rel: .55}), e4CU(mk, m10, K.give - .2, {rel: .45, dist: 2.7})], {stage: 'ten', shadowAt: V(-16.6, 0, 9.6), shadowSize: 8}],
-    [K.give - .2, K.bed, [[K.give - .2, [-14.0, 1.25, 7.3], [-14.0, .95, 9.6], 52], [K.bed, [-13.95, 1.25, 7.45], [-13.95, .95, 9.6], 50]], {stage: 'ten', shadowAt: V(-16, 0, 9.6), shadowSize: 8}],
+    [K.give - .2, K.bed, CINE.track(mk, K.give - .2, K.bed, {type: 'mcu', subj: m10, target: props.plane, alts: [{type: 'two', subj: [m10, b10], target: props.plane}]}, {step: .5}), {stage: 'ten', shadowAt: V(-16, 0, 9.6), shadowSize: 8}],
     [K.boyHome, K.s5, [[K.boyHome, [-16.4, 2.0, 11.3], [-20, .8, 9.4], 44], [K.s5, [-16.8, 2.0, 11.3], [-21, .8, 9.4], 44]], {stage: 'ten', shadowAt: V(-20, 0, 9), shadowSize: 10, vig: .55}],
   ];
   // the boy walking home without his toy (same street, later)
-  const bh = e3Scene('boyHome', T); e3Add(bh, b10, e3A({path: STAGE.path([[-100, -19.4, 9.4], [K.boyHome, -19.4, 9.4], [K.s5 + .5, -20.9, 9.4]]), seed: 222, energy: .3, yaw0: -E3PI / 2, look: [[0, null, -.35]], emotion: 'worried', posture: {hurt: .1}}, {}));
-  bh.post = t => { e4TownLook(T, false); e4Kid(b10); props.plane.visible = false; }; bh.shots = [mk.shots.pop()];
+  const bh = e3Scene('boyHome', T); e3Add(bh, b10, e3A({path: STAGE.path([[-100, -19.4, 9.4], [K.boyHome, -19.4, 9.4], [K.s5 + .5, -19.9, 9.4]], {acc: .3}), seed: 222, energy: .3, yaw0: -E3PI / 2, look: [[0, null, -.35]], emotion: 'worried', posture: {hurt: .1}}, {}));
+  bh.post = t => { e4TownLook(T, false); e4Kid(b10); props.plane.visible = false; }; mk.shots.pop(); bh.shots = [[K.boyHome, K.s5, CINE.track(bh, K.boyHome, K.s5, {type: 'full', subj: b10, side: .7}, {step: .35}), {stage: 'ten', shadowAt: V(-20, 0, 9), shadowSize: 10, vig: .55}]];
   // bedroom: a room full of other people's things
   const BR = SETS.bedroom, bd = e3Scene('bed10', BR), mM = c.momM;
   { const r = rnd(5); for (let i = 0; i < 26; i++) { const x = -1.6 + r() * 3.6, z = -1.6 + r() * 1.2 + (i % 3) * .9; const c2 = [0xd84a3a, 0x3a8ad8, 0xf2b81a, 0x5aa84a, 0x9a5ad8, 0xf28ab0][i % 6]; const b2 = box(.3 + r() * .5, .25 + r() * .5, .3 + r() * .4, c2, x * 1.3, 0, z * 1.3, BR); b2.position.y = b2.geometry.parameters.height / 2; b2.rotation.y = r() * 3; b2.userData.e4toy = true; }
@@ -172,7 +178,7 @@ function e4Mid(c) {
     pose: (ch, t) => { const k = sstep(K.hug, K.hug + .35, t); if (k > 0) { m10.updateMatrixWorld(true); M2.reach(ch, 1, m10.userData.head.getWorldPosition(new THREE.Vector3()).add(V(0, .45, 0)), k); } }}, {m10}));
   bd.post = t => e4Kid(m10);
   bd.shots = [
-    [K.bed, K.hug + .1, [[K.bed, [-2.0, 2.0, 4.1], [1.6, 1.0, -.6], 56], [K.hug + .1, [-1.6, 1.9, 4.0], [2.0, 1.1, .4], 52]], {stage: 'ten'}],
+    [K.bed, K.hug + .1, CINE.track(bd, K.bed, K.hug + .1, {type: 'two', subj: [m10, mM], full: true, alts: [{type: 'full', subj: mM}]}, {step: .6}), {stage: 'ten'}],
     [K.hug + .1, K.boyHome, [FR(K.hug + .1, [mM], {size: 'mcu', yaw: E3PI / 2 + .35, best: false}), FR(K.boyHome, [mM], {size: 'cu', yaw: E3PI / 2 + .35, best: false})], {stage: 'ten', vig: .55}],
   ];
   // ======================= S5 EIGHTEEN: the stage, the tower, the broken promise, his mother's TV =======================
@@ -196,7 +202,7 @@ function e4Mid(c) {
   const tw = e3Scene('tower', T); tw.post = t => { e4TownLook(T, false); E4.town.maxStage.visible = false; nw.visible = true; const k = clamp((t - sB + .2) / (sC - sB - .5)), v = Math.pow(10, 3 + 7.7 * k * k * (3 - 2 * k)); if (Math.abs(v - nwLast) > 1) { nwDraw(v); nwLast = v; } };
   tw.shots = [[sB, sC, [[sB, [5, 26, 6], [0, 55, -57], 30], [sB + 1.0, [5, 26.5, 6.5], [0, 55.5, -57], 27], [sC, [5.5, 28, 8], [0, 125, -66], 44]], {stage: 'adult', shadowAt: V(55, 0, -10), shadowSize: 60}]];
   tw.crowds.push(W1, W2);
-  uf.shots = [[sC, K.momtv, [[sC, [21.0, 3.4, -.2], [24, 1.3, -9.5], 50], [K.momtv, [21.3, 3.3, -.8], [24, 1.3, -9.5], 48]], {stage: 'adult', shadowAt: V(40, 0, -8), shadowSize: 12}]];
+  uf.shots = [[sC, K.momtv, [[sC, [21.4, 5.4, -1.2], [24, 1.5, -8.6], 46], [K.momtv, [21.6, 5.3, -1.7], [24, 1.5, -8.6], 44]]   /* D044: higher so the broken-promise sign reads over the townspeople's heads */, {stage: 'adult', qa: {allowBack: true}, shadowAt: V(40, 0, -8), shadowSize: 12}]];
   // his mother at home: the TV, then the photograph
   const hm = e3Scene('momTV', F); hm.set.userData.solids = fl.set.userData.solids; hm.navO = fl.navO;
   const tv = new THREE.Group(); tv.position.set(-1.0, 0, -.6); tv.rotation.y = -E3PI / 2; F.add(tv); box(1.5, .45, .42, tex('wood', 0x4a3424), 0, .225, 0, tv); box(1.62, .95, .07, 0x111111, 0, 1.0, 0, tv);
@@ -209,7 +215,7 @@ function e4Mid(c) {
   hm.post = t => { tv.visible = true; tvL.intensity = 3 + Math.sin(t * 6) * .6; side.visible = true; if (props.photo.parent !== F) F.add(props.photo); props.photo.visible = true; props.photo.position.set(-4.8, .62 + .26, 1.25); props.photo.rotation.set(-.15, E3PI / 2 + .5, 0); props.photo.scale.setScalar(1); };
   hm.shots = [
     [K.momtv, K.momtv + 1.15, [[K.momtv, [-5.6, 1.9, -1.9], [-1.0, 1.1, -.6], 44], [K.momtv + 1.15, [-5.5, 1.85, -1.8], [-1.0, 1.1, -.6], 40]], {stage: 'home'}],
-    [K.momtv + 1.15, K.s6, [e4CU(hm, mM, K.momtv + 1.15, {rel: -.35, dist: 4.2}), [K.s6, [-3.0, 1.4, 2.3], [-4.8, .95, 1.25], 30]], {stage: 'home'}],
+    [K.momtv + 1.15, K.s6, CINE.track(hm, K.momtv + 1.15, K.s6, {type: 'mcu', subj: mM}, {step: .5, dolly: .8}), {stage: 'home'}],
   ];
   // ======================= S6 THIRTY: the plaza, "Trust me.", the one who doesn't clap; the chamber =======================
   const pz = e3Scene('plaza30', T), m30 = c.max30, mO = c.momO;
@@ -224,8 +230,8 @@ function e4Mid(c) {
   pz.post = t => { e4SetTears(mO, 0); e4SetLids(mO, 0); e4TownLook(T, false); E4.town.maxStage.visible = true; };
   pz.shots = [
     [K.s6, K.trust - .2, [[K.s6, [0, 24, -100], [0, 1, -150], 44], [K.trust - .2, [0, 18, -110], [0, 2, -156], 42]], {stage: 'power', shadowAt: V(0, 0, -140), shadowSize: 60}],
-    [K.trust - .2, K.clap + .2, [[K.trust - .2, [1.2, 4.0, -154.4], [0, 3.75, -159.6], 30], [K.clap + .2, [1.05, 3.95, -154.8], [0, 3.75, -159.6], 28]], {stage: 'power', shadowAt: V(0, 0, -160), shadowSize: 14}],
-    [K.clap + .2, K.chamber, [[K.clap + .2, [1.75, 2.3, -149.3], [1.1, 2.15, -146.2], 36], [K.chamber, [1.7, 2.3, -149.0], [1.1, 2.15, -146.2], 32]], {stage: 'power', shadowAt: V(1, 0, -146), shadowSize: 10}],
+    [K.trust - .2, K.clap + .2, CINE.track(pz, K.trust - .2, K.clap + .2, {type: 'mcu', subj: m30, side: .2}, {step: .5, dolly: .9}), {stage: 'power', shadowAt: V(0, 0, -160), shadowSize: 14}],
+    [K.clap + .2, K.chamber, CINE.track(pz, K.clap + .2, K.chamber, {type: 'mcu', subj: mO}, {step: .4, dolly: .9}), {stage: 'power', shadowAt: V(1, 0, -146), shadowSize: 10}],
   ];
   // the council chamber, inside the throne hall: he sits at the head of the table; the others raise their hands to him
   const TS = SETS.throne, cc = e3Scene('chamber', TS), HS = TS.userData.seats.head;
@@ -238,7 +244,7 @@ function e4Mid(c) {
   cc.post = t => { E4S.chamber.visible = true; E4S.lamps.forEach(l => l.intensity = 14); E4S.red.forEach(l => l.intensity = 0); E4S.tableL.intensity = 60; m30c.userData.crown.visible = false; };
   // frame the head chair exactly as the throne CU is framed (offset from each seat), so the cut is a match
   const thr = Sd => [V(0, 2.75 - 1.8, 4.8), V(0, 4.75 - 1.8, -.2)];
-  cc.shots = [[K.chamber, K.match, [[K.chamber, [0, 9.5, 12.5], [0, 1.0, -6.5], 48], [K.match - .6, [.8, 1.85, -6.6], [0, 3.1, -10.2], 40], [K.match, [.8, 1.8, -6.8], [0, 3.1, -10.2], 40]], {stage: 'power'}]];
+  cc.shots = [[K.chamber, K.match, (() => { const a = CK(cc, K.match - .6, E4matchSpec(m30c)), b = CK(cc, K.match, E4matchSpec(m30c)); const ks = [[K.chamber, [0, 9.5, 12.5], [0, 1.0, -6.5], 48], a, b]; ks.intent = a.intent; return ks; })(), {stage: 'power', qa: {type: 'mcu', subj: [m30c.name], from: K.match - .6}}]];
   E4.chamberCam = [[0, 1.95, -6.4], [0, 2.85, -10.2], 40];
   // ======================= S7 PARADISE LOST: the same places, the same frames =======================
   const rn = e3Scene('ruin', T); rn.post = t => { e4TownLook(T, true); E4.town.maxStage.visible = false; const k = sstep(K.lock + .1, K.lock + .45, t); E4.town.bolt.position.x = -.3 + .45 * k; E4.town.knob.rotation.z = k * E3PI / 2; };
@@ -246,7 +252,7 @@ function e4Mid(c) {
   const r0 = K.s7, rA = r0 + 1.35, rB = K.lock + .9, rC = rB + 1.3;
   rn.shots = [
     [r0, K.lock - .1, [[r0, [-22.2, 3.0, -1.8], [-26.4, 1.3, -8.6], 46], [K.lock - .1, [-22.6, 2.9, -2.3], [-26.4, 1.3, -8.6], 44]], {stage: 'ruin', shadowAt: V(-26, 0, -8.5), shadowSize: 10}],
-    [K.lock - .1, rB, [[K.lock - .1, [.3, 1.85, -10.4], [-.3, 1.75, -11.95], 34], [rB, [.28, 1.84, -10.5], [-.3, 1.75, -11.95], 32]], {stage: 'ruin', shadowAt: V(0, 0, -11), shadowSize: 5}],
+    [K.lock - .1, rB, [[K.lock - .1, [1.5, 1.6, -7.6], [-.45, 1.45, -11.95], 38], [rB, [1.3, 1.62, -8.1], [-.4, 1.5, -11.95], 36]]   /* D041: wider so the door, frame and bolt read as a door being locked (was a 1.5 m macro of a black plate) */, {stage: 'ruin', shadowAt: V(0, 0, -11), shadowSize: 5}],
     [rB, rC, [[rB, [-107, 2.4, 12], [-112, .7, 22], 46], [rC, [-107.5, 2.3, 13], [-112, .7, 22], 44]], {stage: 'ruin', shadowAt: V(-110, 0, 20), shadowSize: 22}],
     [rC, K.photo, [[rC, [-10, 52, 34], [0, 2, -6], 46], [K.photo, [-4, 48, 33], [2, 2, -7], 46]], {stage: 'ruin', shadowAt: V(0, 0, 0), shadowSize: 60}],
   ];
@@ -258,7 +264,7 @@ function e4Mid(c) {
   wn.post = t => { e4SetTears(mO, 0); e4SetLids(mO, 0); tv.visible = false; tvL.intensity = 0; side.visible = false; if (props.photo.parent !== F) F.add(props.photo); props.photo.visible = true; const k = sstep(K.photo + .3, K.facedown, t);
     props.photo.position.set(lerp(-2.15, -2.35, k), lerp(1.55, 1.13, k), lerp(-3.2, -3.45, k)); props.photo.rotation.set(lerp(-.9, -E3PI / 2, k), 0, 0); props.photo.scale.setScalar(1); };
   wn.shots = [
-    [K.photo, K.facedown - .25, [[K.photo, [.9, 2.3, 2.4], [-1.9, 1.45, -3.2], 40], [K.facedown - .25, [.7, 2.25, 2.0], [-1.95, 1.4, -3.2], 36]], {stage: 'ruin'}],
-    [K.facedown - .25, K.s8, [[K.facedown - .25, [-2.95, 2.05, -2.45], [-2.3, 1.1, -3.4], 38], [K.s8, [-2.9, 2.0, -2.5], [-2.3, 1.1, -3.4], 36]], {stage: 'ruin', vig: .6}],
+    [K.photo, K.facedown - .25, [[K.photo, [.9, 2.3, 2.4], [-1.9, 1.45, -3.2], 40], [K.facedown - .25, [.7, 2.25, 2.0], [-1.95, 1.4, -3.2], 36]], {stage: 'ruin', qa: {allowBack: true}}],
+    [K.facedown - .25, K.s8, [[K.facedown - .25, [-2.95, 2.05, -2.45], [-2.3, 1.1, -3.4], 38], [K.s8, [-2.9, 2.0, -2.5], [-2.3, 1.1, -3.4], 36]], {stage: 'ruin', vig: .6, qa: {insert: true}}],
   ];
 }

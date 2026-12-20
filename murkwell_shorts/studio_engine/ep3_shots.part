@@ -1,0 +1,416 @@
+// ===================== Episode 003 v2: "What If Every Lie Created a Clone of You?" in its original locations =====================
+// Same script, voices and timeline (K from timeline.json). Each scene names its set, its cast (STAGE actor specs in that
+// set's world units), its crowd and its shots. Characters are moved into the set being rendered; everyone else is hidden.
+const E3 = {SC: {}, cast: []};
+const E3PI = Math.PI;
+function e3Ctrl(ch, k) { if (k <= 0) return; const u = ch.userData; u.arms.forEach((a, i) => { a.rotation.x = lerp(a.rotation.x, -.55, k); a.rotation.z = lerp(a.rotation.z, (i ? 1 : -1) * -.28, k); }); u.elbows.forEach(e => e.rotation.x = lerp(e.rotation.x, -1.05, k)); }
+function e3King(ch, k) { if (k <= 0) return; const u = ch.userData; u.arms.forEach((a, i) => { a.rotation.x = lerp(a.rotation.x, -2.75, k); a.rotation.z = lerp(a.rotation.z, (i ? -1 : 1) * .55, k); }); u.elbows.forEach(e => e.rotation.x = lerp(e.rotation.x, -2.0, k)); }
+function e3Akimbo(ch, k) { if (k <= 0) return; const u = ch.userData; u.arms.forEach((a, i) => { a.rotation.x = lerp(a.rotation.x, -.3, k); a.rotation.z = lerp(a.rotation.z, (i ? -1 : 1) * -.5, k); }); u.elbows.forEach(e => e.rotation.x = lerp(e.rotation.x, -1.6, k)); }
+function e3Raise(ch, side, k) { if (k <= 0) return; const u = ch.userData; ch.updateMatrixWorld(true); const sh = new THREE.Vector3(); u.arms[side].getWorldPosition(sh);
+  const r = new THREE.Vector3(Math.cos(ch.rotation.y), 0, -Math.sin(ch.rotation.y)).multiplyScalar(side ? -.5 : .5); M2.reach(ch, side, sh.clone().add(r).add(V(0, 1.2, 0)).addScaledVector(V(Math.sin(ch.rotation.y), 0, Math.cos(ch.rotation.y)), .3), k); }
+function e3Fwd(ch) { return V(Math.sin(ch.rotation.y), 0, Math.cos(ch.rotation.y)); }
+function e3Side(ch) { return V(Math.cos(ch.rotation.y), 0, -Math.sin(ch.rotation.y)); }
+function e3Point(ch, side, k, target) { if (k <= 0) return; ch.updateMatrixWorld(true); const sh = new THREE.Vector3(); ch.userData.arms[side].getWorldPosition(sh); const tg = target.isVector3 ? target : target.userData.head.getWorldPosition(new THREE.Vector3()).add(V(0, -.2, 0));
+  const d = tg.clone().sub(sh).normalize(); M2.reach(ch, side, sh.clone().addScaledVector(d, .72), k); }
+// ---------- scene machinery ----------
+function e3Scene(name, set, o = {}) { const sc = {name, set, cast: [], crowds: [], navO: {bounds: set.userData.bounds, solids: set.userData.solids, cacheKey: 'e3' + name}, ...o}; E3.SC[name] = sc; return sc; }
+function e3Add(sc, ch, A, o = {}) { if (!E3.cast.includes(ch)) E3.cast.push(ch); const e = {ch, A, vis: o.vis || [-1, 999], pop: o.pop, floor: o.floor}; sc.cast.push(e); return e; }
+function e3Route(sc, a, b, t0, t1, o = {}) {   // A* across this set's furniture; endpoints snapped to free floor
+  const B = sc.set.userData.bounds, inB = p => p[0] > B[0] && p[0] < B[1] && p[1] > B[2] && p[1] < B[3], fo = {r: o.r ?? .5, bounds: B, solids: sc.set.userData.solids};
+  const a2 = inB(a) ? STAGE.free(a, fo) : a, b2 = inB(b) ? STAGE.free(b, fo) : b; let r = (inB(a) && inB(b)) ? STAGE.nav(a2, b2, sc.navO) : null; if (!r) { (E3.navFail = E3.navFail || []).push([sc.name, a, b, t0]); r = [a2, b2]; }
+  const pts = [a, ...r, b].filter((p, k, arr) => !k || Math.hypot(p[0] - arr[k - 1][0], p[1] - arr[k - 1][1]) > .05); let d = 0; const L = [0]; for (let k = 1; k < pts.length; k++) L.push(d += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
+  return pts.map((p, k) => [t0 + (t1 - t0) * L[k] / Math.max(d, 1e-6), p[0], p[1]]); }
+const e3Hold = (p, t) => [t, p[0], p[1]];
+function e3RouteArr(sc, a, b, tArr, speed = 1.4) { const k = e3Route(sc, a, b, 0, 1); let L = 0; for (let i = 1; i < k.length; i++) L += Math.hypot(k[i][1] - k[i - 1][1], k[i][2] - k[i - 1][2]); const t0 = tArr - L / speed; return k.map(q => [t0 + q[0] * (tArr - t0), q[1], q[2]]); }
+function e3Use(sc, hide = []) { const set = sc.set, here = new Set(sc.cast.map(e => e.ch));
+  E3.cast.forEach(ch => { if (!here.has(ch)) { ch.visible = false; M2.hideBlobs(ch); } else if (ch.parent !== set) { set.add(ch); (ch.userData.blobs || []).forEach(b => set.add(b)); } });
+  const on = new Set(sc.crowds.filter(C => C.on !== false && !hide.includes(C.name))); Object.values(E3.SC).forEach(o => o.crowds.forEach(C => C.visible(on.has(C)))); }
+function e3Pose(sc, t, hide = []) {
+  e3Use(sc, hide); if (sc.poof) sc.poof.reset(); if (E3.c) E3.c.props.forEach(p => p.visible = false);
+  sc.cast.forEach(e => { const {ch, A} = e; const p = e.pop; const inV = Array.isArray(e.vis[0]) ? e.vis.some(w => t >= w[0] && t <= w[1]) : (t >= e.vis[0] && t <= e.vis[1]); if (!inV || (p != null && t < p)) { ch.visible = false; M2.hideBlobs(ch); return; }
+    STAGE.act(ch, t, A); if (p != null && t - p < .5) { popIn(ch, t, p); if (sc.poof) sc.poof.fire(V(ch.position.x, A.floor || 0, ch.position.z), t, p); } });
+  if (sc.post) sc.post(t);
+  E3.cur = sc; sc.crowds.forEach(C => { if (C.on !== false && !hide.includes(C.name) && C.drive) C.drive(t); });
+}
+function e3Look(list, named) { return list.map(([tk, tg, p]) => [tk, typeof tg === 'string' ? named[tg] : tg, p]); }
+const E3MAP = {grin: 'sly', happy: 'sly', annoyed: 'angry'};
+function e3Emo(e) { return typeof e === 'function' ? (t => { const v = e(t); return E3MAP[v] || v; }) : (E3MAP[e] || e); }
+function e3A(A, named) { if (A.look) A.look = e3Look(A.look, named); if (A.emotion !== undefined) A.emotion = e3Emo(A.emotion); if (A.turns) A.turns = A.turns.map(tn => typeof tn.to === 'string' ? {...tn, to: named[tn.to]} : tn); return A; }
+// ---------- the cast ----------
+function e3MakeCast() {
+  const c = {};
+  c.max = makeMax('hoodie'); c.max.name = 'Max';
+  c.gf = makeGF(); c.gf.name = 'Girlfriend';
+  c.mom = person({skin: 0xe8b894, shirt: 0x7aa86a, sleeve: 0x7aa86a, pants: 0x4a4a5a, hair: 0x6a3a20, bun: 0x6a3a20, glasses: true, seed: 61}); c.mom.name = 'Mom';
+  c.mgr = person({skin: 0xe9b48e, shirt: 0xa9c2dc, sleeve: 0xa9c2dc, pants: 0x3b3f46, tie: 0x8a1f1f, seed: 21}); c.mgr.name = 'Manager'; box(.74, .08, .66, 0xe0a37e, 0, .64, 0, c.mgr.userData.head);
+  c.cash = person({skin: 0x8d5a3c, shirt: 0x2a7a3a, sleeve: 0x2a7a3a, pants: 0x2a2a2a, hair: 0x111111, bun: 0x111111, seed: 141}); c.cash.name = 'Cashier';
+  c.rep = person({skin: 0xf2d0b0, shirt: 0x7a1f3d, sleeve: 0x7a1f3d, pants: 0x2a2a2a, hair: 0xd9b26a, seed: 151}); c.rep.name = 'Reporter';
+  c.camOp = person({skin: 0xc88a5e, shirt: 0x333333, sleeve: 0x333333, pants: 0x2a2a2a, hair: 0x222222, seed: 161}); c.camOp.name = 'CamOp'; box(.34, .34, .62, 0x222222, -.42, .78, .1, c.camOp.userData.chest); box(.14, .14, .14, 0x111111, -.42, .78, .45, c.camOp.userData.chest);
+  c.off = person({skin: 0xe8c0a0, shirt: 0x22262e, sleeve: 0x22262e, pants: 0x22262e, collar: 0xffffff, tie: 0x8a1010, hair: 0x9a9a9a, seed: 171}); c.off.name = 'Official';
+  c.ag1 = person({skin: 0x8a5a3a, shirt: 0x15161a, sleeve: 0x15161a, pants: 0x15161a, hair: 0x111111, shades: true, seed: 181}); c.ag1.name = 'Agent1';
+  c.ag2 = person({skin: 0xf0c39c, shirt: 0x15161a, sleeve: 0x15161a, pants: 0x15161a, hair: 0x3a2416, shades: true, seed: 191}); c.ag2.name = 'Agent2';
+  c.cl = []; for (let i = 0; i < 18; i++) { const k = makeMax('hoodie'); k.name = 'Clone' + i; c.cl.push(k); }
+  c.ext = []; for (let i = 0; i < 6; i++) c.ext.push(makePerson(40 + i * 7));
+  // props that travel with hands
+  const prop = build => { const gp = new THREE.Group(); build(gp); gp.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); gp.visible = false; return gp; };
+  c.pad = prop(gp => { box(.3, .07, .15, 0x22252b, 0, 0, 0, gp); box(.05, .03, .05, 0xd84a3a, .08, .045, 0, gp); box(.05, .03, .05, 0x3a8ad8, -.08, .045, 0, gp); });
+  c.pad2 = prop(gp => { box(.3, .07, .15, 0x22252b, 0, 0, 0, gp); box(.05, .03, .05, 0xd84a3a, .08, .045, 0, gp); });
+  c.phone = prop(gp => { box(.09, .17, .02, 0x15161a, 0, 0, 0, gp); box(.08, .15, .005, std(0x2a4a6a, {emissive: 0x4a8ad8, emissiveIntensity: .7, map: null}), 0, 0, .012, gp); });
+  c.card = prop(gp => box(.14, .01, .09, 0xf2b81a, 0, 0, 0, gp));
+  c.card2 = prop(gp => box(.14, .01, .09, 0x3a8ad8, 0, 0, 0, gp));
+  c.mic = prop(gp => { cyl(.025, .03, .3, 0x1a1a1a, 0, 0, 0, gp, 8); const b = new THREE.Mesh(new THREE.SphereGeometry(.06, 10, 8), std(0x333333, {map: null})); b.position.y = .18; gp.add(b); box(.09, .08, .09, 0x2a5ad8, 0, .08, 0, gp); });
+  c.mega = prop(gp => { const m = new THREE.Mesh(new THREE.CylinderGeometry(.07, .2, .42, 14, 1, true), std(0xf2f2f2, {map: null, side: THREE.DoubleSide})); m.rotation.x = E3PI / 2; m.position.z = .22; gp.add(m); box(.05, .16, .05, 0x2a2a2a, 0, -.1, .05, gp); });
+  c.sponge = prop(gp => box(.16, .07, .1, 0xf2d84a, 0, 0, 0, gp));
+  c.plate = prop(gp => cyl(.14, .12, .025, 0xf4f0e8, 0, 0, 0, gp, 18));
+  c.bag = prop(gp => { box(.36, .3, .06, 0x3a3a3a, 0, 0, 0, gp); box(.3, .03, .03, 0x2a2a2a, 0, .2, 0, gp); });
+  c.props = [c.pad, c.pad2, c.phone, c.card, c.card2, c.mic, c.mega, c.sponge, c.plate, c.bag];
+  E3.c = c; return c;
+}
+// helper: put a prop in a hand (side) or between both hands
+// a prop handed between characters is driven by one e3Hold call per holder each frame: only the current holder may hide it (else the later 'off' call hides the earlier 'on')
+const e3Release = (prop, ch) => { const h = prop.userData._holder; if (!h || h === ch || !h.visible) { prop.visible = false; prop.userData._holder = null; } };
+function e3Hold1(prop, ch, side, on, o = {}) { if (!on || !ch.visible) { e3Release(prop, ch); return; } prop.userData._holder = ch; if (prop.parent !== ch.parent) ch.parent.add(prop); prop.visible = true; const p = STAGE.grip(ch, side); prop.position.copy(p).add(V(0, o.dy || 0, 0)).addScaledVector(e3Fwd(ch), o.fw ?? .05); prop.rotation.set(o.rx || 0, ch.rotation.y + (o.ry || 0), o.rz || 0); }
+function e3Hold2(prop, ch, on) { if (!on || !ch.visible) { e3Release(prop, ch); return; } prop.userData._holder = ch; if (prop.parent !== ch.parent) ch.parent.add(prop); prop.visible = true; prop.position.copy(STAGE.grip(ch, 0)).lerp(STAGE.grip(ch, 1), .5); prop.rotation.set(0, ch.rotation.y, 0); }
+function buildEp3() {
+  const c = e3MakeCast();
+  e3Bedroom(c); e3Living(c); e3Office(c); e3Market(c); e3Town(c);
+  e3Shots();
+}
+// ======================= BEDROOM: 4.49 - 14.5 =======================
+function e3Bedroom(c) {
+  const set = e3BuildBedroom(), sc = e3Scene('bed', set), Sd = set.userData.seats, sA = Sd.A, sB = Sd.B; sc.poof = makePoofs(set, 3);
+  const sfB = STAGE.seatFront(sB), DOORP = [3.55, 1.1], max = c.max, mom = c.mom, c0 = c.cl[0];
+  const named = {max, mom, c0, cam: null};
+  const maxP = STAGE.stand(sfB[0], sfB[1]);
+  e3Add(sc, max, e3A({path: maxP, seed: 3, energy: .5, seat: sB, sitK: t => 1 - sstep(13.45, 14.35, t), yaw0: E3PI / 2,
+    look: [[0, [3.7, -1.56], .02], [9.75, 'c0'], [10.45, [3.7, -1.56], .02], [11.4, null, -.12], [12.3, null, .05], [13.2, null], [14.3, null]],
+    talk: [[K.yeah, K.yeah_end]], gesture: false,
+    emotion: t => t < 9.6 ? 'tired' : t < 10.4 ? 'worried' : t < 12.2 ? 'neutral' : 'grin',
+    beats: [[K.yeah_pop + .1, 'browUp', 1, .8], [11.0, 'sigh', .7], [12.25, 'browUp', .5, 1.5], [12.6, 'nod', .4]],
+    react: [[K.yeah_pop + .05, 'startle', .6]],
+    pose: (ch, t) => e3Ctrl(ch, 1 - sstep(12.9, 13.35, t))}, named));
+  const momP = STAGE.path([e3Hold([6.3, 1.1], 0), [6.05, 6.3, 1.1], [7.75, DOORP[0], DOORP[1]], [10.55, DOORP[0], DOORP[1]], [12.0, 6.0, 1.1]], {acc: .3});
+  e3Add(sc, mom, e3A({path: momP, seed: 61, energy: .45, yaw0: -E3PI / 2, turns: [{t: 7.78, to: [sfB[0], sfB[1]], dur: .5}],
+    look: [[0, null], [7.4, 'max'], [9.75, 'c0'], [10.25, 'max'], [10.5, null]], talk: [[K.mom, K.mom_end]],
+    emotion: t => t < 9.6 ? 'neutral' : 'annoyed', beats: [[9.05, 'tilt', 1, 1.0], [10.2, 'shake', .8]],
+    pose: (ch, t) => e3Akimbo(ch, sstep(7.85, 8.25, t) * (1 - sstep(10.4, 10.7, t)))}, named), {vis: [5.9, 12.1]});
+  e3Add(sc, c0, e3A({path: STAGE.stand(...STAGE.seatFront(sA)), seat: sA, sitK: () => 1, seed: 5, energy: .4, yaw0: E3PI / 2,
+    look: [[0, 'max'], [10.55, [3.7, -1.56], .02]], emotion: t => t < 10.0 ? 'worried' : t < 10.55 ? 'sly' : 'neutral', react: [[K.yeah_pop + .3, 'startle', .4]],
+    pose: (ch, t) => { e3Ctrl(ch, sstep(10.5, 10.8, t)); e3Point(ch, 1, sstep(K.look + .3, K.look + .5, t) * (1 - sstep(10.3, 10.5, t)), max); }}, named), {pop: K.yeah_pop});
+  sc.post = t => { E3S.bedTV.emissiveIntensity = .5 + .2 * Math.sin(t * 7) * Math.sin(t * 2.3); E3S.bedTVL.intensity = 3 + .9 * Math.sin(t * 7); e3Hold2(c.pad, max, t < 13.3); e3Hold2(c.pad2, c0, t > 10.75 && t > K.yeah_pop); };
+  const FR = (t, subj, o = {}) => ({t, fr: {subj, ...o}});
+  sc.shots = [
+    [K.s2, K.mom - .05, [[K.s2, [2.9, 2.35, 4.0], [-1.7, 1.25, -1.5], 54], [K.mom - .05, [2.5, 2.3, 3.9], [-1.8, 1.3, -1.4], 52]], {stage: 'morning', card: 'EARLIER THAT MORNING'}],
+    [K.mom - .05, K.yeah - .15, [FR(K.mom, [mom], {size: 'medium', yaw: 1.22}), FR(K.yeah - .15, [mom], {size: 'mcu', yaw: 1.22})], {stage: 'morning'}],
+    [K.yeah - .15, K.yeah_pop - .03, [FR(K.yeah, [max], {size: 'mcu', yaw: -1.75})], {stage: 'morning'}],
+    [K.yeah_pop - .03, K.s3, [FR(K.yeah_pop + .3, [max, c0], {size: 'mediumFull', yaw: -1.7})], {stage: 'morning'}],
+    [K.s3, K.lv1 - .05, [FR(K.s3, [max, c0], {size: 'mediumFull', yaw: -1.7}), FR(13.2, [max], {size: 'medium', yaw: -1.6}), FR(14.4, [max], {size: 'full', yaw: -1.6})], {stage: 'morning'}],
+  ];
+}
+// ======================= LIVING ROOM (the apartment): 14.5 - 20.36 and 28.29 - 32.7 =======================
+function e3Living(c) {
+  const set = buildFlat(), sc = e3Scene('liv', set); sc.set.userData.solids = STAGE.solids.filter(m => { let p = m; while (p.parent) p = p.parent; return p === set; }); sc.set.userData.bounds = APT.bounds; sc.navO = {bounds: APT.bounds, solids: sc.set.userData.solids, cacheKey: 'e3liv'};
+  sc.poof = makePoofs(set, 8);
+  const fwd = (q, d) => ({...q, x: q.x + Math.sin(q.yaw) * d, z: q.z + Math.cos(q.yaw) * d});   // sit nearer the cushion's front edge: calves clear of the sofa base
+  const seatA = fwd(APT.seatA, .26), seatB = fwd(APT.seatB, .26), sfA = STAGE.seatFront(seatA), sfB = STAGE.seatFront(seatB), max = c.max, C = c.cl;
+  // TV facing the sofa
+  const tv = new THREE.Group(); tv.position.set(-1.05, 0, -.45); tv.rotation.y = -E3PI / 2; set.add(tv); box(1.5, .45, .42, tex('wood', 0x4a3424), 0, .225, 0, tv); const tvM = std(0x0a0c12, {emissive: 0x6a9ad8, emissiveIntensity: .5, map: null});
+  box(1.62, .95, .07, 0x111111, 0, 1.0, 0, tv); box(1.5, .84, .02, tvM, 0, 1.0, .04, tv).userData.noFx = true; sc.set.userData.solids.push(STAGE.solid(tv.children[0], {name: 'tv console'}));
+  const H = [-2.2, 2.25], spots = [[.1, 2.4], [-.95, 2.95], [1.1, 3.0]];
+  const named = {max}; C.forEach((k, i) => named['c' + i] = k);
+  const maxW = [sfB[0] + .35, sfB[1] + .7], maxR = e3RouteArr(sc, H, maxW, 18.4, 1.4), maxKeys = [e3Hold(H, 0), e3Hold(H, maxR[0][0]), ...maxR, [18.95, sfB[0], sfB[1]]];   // last steps run along the sofa, not into it
+  e3Add(sc, max, e3A({path: STAGE.path(maxKeys, {acc: .28}), seed: 3, energy: .6, seat: seatB, sitK: t => sstep(19.45, 20.25, t), yaw0: 0,
+    turns: [{t: 18.97, to: E3PI / 2, dur: .55}],
+    look: [[0, null], [15.45, 'c1'], [16.1, null], [16.62, 'c2'], [17.25, null], [17.8, 'c3'], [18.2, null], [20.1, null, .1], [28.4, 'c3'], [29.55, 'c10'], [30.0, null], [30.6, [0, 2]], [31.5, [-2, 3]], [32.2, [1, -1]]],
+    talk: [[K.lv1, K.lv1_end], [K.lv2, K.lv2_end], [K.lv3, K.lv3_end]], gesture: true,
+    emotion: t => t < 18.0 ? 'grin' : t < 21 ? 'happy' : t < 29.6 ? 'annoyed' : 'afraid',
+    beats: [[15.5, 'nod', .6], [16.65, 'nod', .7], [17.85, 'nod2', .7], [28.5, 'browKnit', .8, 1.4], [29.6, 'shake', .7], [30.3, 'swallow', 1]],
+    react: [[30.25, 'startle', .5]],
+    pose: (ch, t) => e3King(ch, sstep(20.2, 20.6, t) * (1 - sstep(28.3, 28.7, t)))}, named), {vis: [14.4, 32.8]});
+  // c1..c3: the life hack. c1 scrubs the counter, c2 washes dishes, c3 heads out the door to work (comes back at 28.3 and flops on the sofa)
+  const choreAt = [[1.2, -2.05], [3.6, -2.0]];
+  const c1P = STAGE.path([e3Hold(spots[0], 0), e3Hold(spots[0], 16.4), ...e3Route(sc, spots[0], choreAt[0], 16.45, 19.35)], {acc: .28});
+  e3Add(sc, C[1], e3A({path: c1P, seed: 11, energy: .6, yaw0: E3PI * .85, turns: [{t: 15.6, to: H, dur: .5}, {t: 19.3, to: E3PI, dur: .5}],
+    look: [[0, 'max'], [17.95, null], [19.4, null, .35]], talk: [[K.mt0, K.mt0_end]], emotion: 'grin', beats: [[16.0, 'nod', .6]],
+    pose: (ch, t) => { const k = sstep(19.45, 19.75, t); if (k > 0) { const f = e3Fwd(ch), l = e3Side(ch), sw = Math.sin(t * 6) * .18; M2.reach(ch, 1, ch.position.clone().addScaledVector(f, .62).addScaledVector(l, sw).add(V(0, 1.18, 0)), k); } }}, named), {pop: K.lv1_pop, vis: [14, 20.5]});
+  const c2P = STAGE.path([e3Hold(spots[1], 0), e3Hold(spots[1], 16.95), ...e3Route(sc, spots[1], choreAt[1], 17.0, 19.65)], {acc: .28});
+  e3Add(sc, C[2], e3A({path: c2P, seed: 12, energy: .6, yaw0: -E3PI * .85, turns: [{t: 16.8, to: H, dur: .5}, {t: 19.62, to: E3PI, dur: .5}],
+    look: [[0, 'max'], [18.0, null], [19.45, null, .4]], talk: [[K.mt1, K.mt1_end]], emotion: 'grin', beats: [[17.1, 'nod', .6]],
+    pose: (ch, t) => { const k = sstep(19.7, 20.0, t); if (k > 0) { const f = e3Fwd(ch), l = e3Side(ch); [0, 1].forEach(sd => M2.reach(ch, sd, ch.position.clone().addScaledVector(f, .6).addScaledVector(l, sd ? -.13 : .13).add(V(0, 1.18 + .05 * Math.sin(t * 9 + sd * 2), 0)), k)); } }}, named), {pop: K.lv2_pop, vis: [14, 20.5]});
+  const DOOR = [5.6, 1.4], DIN = [4.8, 1.4];
+  const c3P = STAGE.path([e3Hold(spots[2], 0), e3Hold(spots[2], 18.1), ...e3Route(sc, spots[2], DIN, 18.15, 20.2), [21.3, 7.2, 1.4], [21.8, 7.2, 1.4], [22.9, DIN[0], DIN[1]], ...e3Route(sc, DIN, sfA, 22.95, 28.85).slice(1)], {acc: .28});
+  e3Add(sc, C[3], e3A({path: c3P, seed: 13, energy: .6, yaw0: -E3PI * .8, seat: seatA, sitK: t => sstep(28.9, 29.3, t), turns: [{t: 17.95, to: H, dur: .45}, {t: 28.87, to: E3PI / 2, dur: .25}],
+    look: [[0, 'max'], [18.1, null], [29.3, 'max'], [29.6, 'c10'], [30.0, null, .15]], talk: [[K.mt2, K.mt2_end], [K.cln, K.cln_end]], emotion: t => t < 21 ? 'grin' : 'sly',
+    beats: [[K.cln_end + .1, 'shrug', .7]], pose: (ch, t) => e3King(ch, sstep(29.35, 29.7, t))}, named), {pop: K.lv3_pop, vis: [[14, 21.4], [21.8, 33]]});
+  // c3 again for the evening (same rig, its own spec so the morning walk-out never replays)
+  // montage clones: c4 window, c5 vacuums the rug (broom), c6 bookshelf, c7 fridge
+  const mont = [[4, [-1.45, -2.55], E3PI, 'mt0'], [5, [-.2, .95], -E3PI / 2, 'mt1'], [6, [-3.6, -2.35], E3PI * .9, 'mt2'], [7, [4.8, -1.65], E3PI * .97, 'mt3']];
+  mont.forEach(([i, p, y, key]) => e3Add(sc, C[i], e3A({path: STAGE.stand(...p), seed: 10 + i, energy: .5, yaw0: y, look: [[0, null, .2]], emotion: 'grin',
+    pose: (ch, t) => { const f = e3Fwd(ch), l = e3Side(ch); M2.reach(ch, 1, ch.position.clone().addScaledVector(f, .62).addScaledVector(l, .22 * Math.sin(t * 6 + i)).add(V(0, i === 5 ? .9 : 1.55 + .12 * Math.cos(t * 6 + i), 0)), 1); }}, named), {pop: K[key + '_pop'], vis: [17, 20.5]}));
+  // evening: c10 pops in front of the sofa when c3 lies; the room fills (rig crowd) from 30.2
+  e3Add(sc, C[10], e3A({path: STAGE.stand(-3.0, -2.0), seed: 20, energy: .5, yaw0: -E3PI * .45, look: [[0, 'c3'], [30.0, 'max']], emotion: 'grin'}, named), {pop: K.cln_pop, vis: [28, 33]});
+  // sofa dressing for the c3 flop is the seat itself; props
+  sc.post = t => { tvM.emissiveIntensity = .5 + .2 * Math.sin(t * 7); e3Hold1(c.sponge, C[1], 1, t > 19.5 && t < 20.5); e3Hold1(c.plate, C[2], 0, t > 19.75 && t < 20.5, {dy: .02}); };
+  // crowd that fills the apartment (ramp to 512)
+  const CR = e3RigCrowd(set, 60, () => makeMax('hoodie')); sc.crowds.push(CR);
+  const fo = {r: .5, bounds: APT.bounds, solids: sc.set.userData.solids}; const keep = (x, z) => !STAGE.occupied(x, z, .45, fo) && Math.hypot(x - sfB[0], z - sfB[1]) > 1.3 && Math.hypot(x - sfA[0], z - sfA[1]) > 1.3 && Math.hypot(x + 3.0, z + 2.0) > 1.2 && z < 8.5;
+  const sp = e3Spots(-5.4, 5.4, -3.3, 8.5, 1.02, keep, 17, 60); sp.sort((a, b) => Math.hypot(a[0] + 3, a[1] - 1) - Math.hypot(b[0] + 3, b[1] - 1));
+  sp.forEach(([x, z], i) => { const d = CR.agents[i]; d.x = x; d.z = z; d.yaw = Math.atan2(sfB[0] - x, sfB[1] - z) + (hsh(i) - .5) * .9; d.ts = 30.2 + (i / sp.length) * 2.2 + hsh(i + 3) * .15; }); CR.count = sp.length;
+  CR.drive = t => CR.update(t, {}); E3.livCrowd = CR;
+  const FR = (t, subj, o = {}) => ({t, fr: {subj, ...o}}), MT = [max, C[1], C[2], C[3], C[4], C[5], C[6], C[7]];
+  sc.shots = [
+    [K.lv1 - .05, K.mont - .05, [[K.lv1 - .05, [-.6, 1.8, 8.9], [-.6, 1.2, 2.5], 58], [K.mont - .05, [-.8, 1.8, 8.6], [-.7, 1.2, 2.5], 56]], {stage: 'bright'}],
+    [K.mont - .05, K.king, [[K.mont - .05, [1.0, 3.4, 9.4], [-.6, .6, -.2], 64], [K.king, [.6, 3.4, 9.4], [-1.0, .6, -.2], 64]], {stage: 'bright', ffTag: true}],
+    [K.king, K.s4, [FR(K.king, [max], {size: 'medium', yaw: -E3PI / 2 - .25}), FR(K.s4, [max], {size: 'mcu', yaw: -E3PI / 2 - .25})], {stage: 'bright'}],
+    [K.home, K.s5, [FR(28.95, [max, C[3], C[10]], {size: 'mediumFull', yaw: -1.9})], {stage: 'bright'}],
+    [K.s5, K.mkt - .05, [FR(K.s5, [max, C[3]], {size: 'mediumFull', yaw: -1.75}), [31.6, [2.8, 3.3, 9.0], [-2.6, .9, .6], 64], [K.mkt - .05, [3.0, 3.35, 9.2], [-2.6, .9, .5], 66]], {stage: 'bright'}],
+  ];
+}
+// ======================= OFFICE: 20.36 - 28.29 =======================
+// c3 (the clone that "went to work") strolls in, drops into his chair and slacks; the manager walks over from his desk.
+function e3Office(c) {
+  const set = e3BuildOffice(), sc = e3Scene('off', set), Sd = set.userData.seats; sc.poof = makePoofs(set, 3);
+  // seat heights come from the set (chair top + rest), not a per-scene override
+  const seat = Sd.d2, sf = STAGE.seatFront(seat), cl = c.cl[3], mgr = c.mgr, named = {cl, mgr, o1: c.cl[8], o2: c.cl[9]};
+  const ENTER = [-5.6, 6.4], SIDE = [sf[0] - 1.25, sf[1]], clR = e3RouteArr(sc, ENTER, SIDE, 21.85, 1.45), clP = STAGE.path([e3Hold(ENTER, 0), e3Hold(ENTER, clR[0][0]), ...clR, [22.7, sf[0], sf[1]]], {acc: .28});
+  const MG0 = [4.45, -3.75], MG1 = [1.45, -3.2];
+  e3Add(sc, cl, e3A({path: clP, seed: 13, energy: .6, yaw0: E3PI * .8, seat, sitK: t => sstep(22.95, 23.65, t), turns: [{t: 22.72, to: seat.yaw + E3PI, dur: .45}],
+    look: [[0, null], [23.7, null, .25], [24.5, 'mgr'], [25.95, null, -.05], [26.2, 'mgr'], [26.8, 'o1'], [27.1, 'mgr'], [28.05, 'o2']],
+    talk: [[K.ofc, K.ofc_end], [K.fin, K.fin_end]], gesture: false, emotion: t => t < 24.4 ? 'tired' : 'sly',
+    beats: [[23.8, 'sigh', 1], [25.95, 'nod', .7], [K.fin_end + .05, 'nod2', .6]],
+    pose: (ch, t) => { const k = sstep(23.7, 24.1, t) * (1 - sstep(24.45, 24.75, t)); if (k > 0) e3Ctrl(ch, k); }}, named));
+  const mgP = STAGE.path([e3Hold(MG0, 0), e3Hold(MG0, 22.2), ...e3Route(sc, MG0, MG1, 22.25, 24.45)], {acc: .28});
+  e3Add(sc, mgr, e3A({path: mgP, seed: 21, energy: .5, yaw0: -E3PI / 2, turns: [{t: 24.47, to: 'cl', dur: .5}],
+    look: [[0, null, .2], [22.3, null], [23.6, 'cl'], [26.78, 'o1'], [27.2, 'cl'], [28.05, 'o2']], talk: [[K.mgr, K.mgr_end]], emotion: t => t < 26.7 ? 'neutral' : 'surprised',
+    beats: [[25.95, 'browUp', .7, 1.0], [26.75, 'tilt', 1, 1.0]], react: [[K.ofc_pop + .05, 'startle', .6], [K.fin_pop + .05, 'startle', .8]],
+    pose: (ch, t) => e3Akimbo(ch, 1 - sstep(22.0, 22.3, t))}, named), {floor: 0});
+  // the two lies pop clones beside the desk; office workers and two more slacking clones fill the room
+  e3Add(sc, c.cl[8], e3A({path: STAGE.stand(-1.45, -2.95), seed: 18, energy: .5, yaw0: E3PI * .1, look: [[0, 'mgr'], [28.05, 'o2']], emotion: 'sly', beats: [[27.3, 'shrug', .6]]}, named), {pop: K.ofc_pop});
+  e3Add(sc, c.cl[9], e3A({path: STAGE.stand(-.15, -3.95), seed: 19, energy: .5, yaw0: E3PI * .05, look: [[0, 'mgr']], emotion: 'grin'}, named), {pop: K.fin_pop});
+  [['d6', c.ext[0]], ['d9', c.ext[1]], ['d3', c.ext[2]], ['d11', c.ext[3]]].forEach(([k, e], i) => { const q = Sd[k]; e3Add(sc, e, e3A({path: STAGE.stand(...STAGE.seatFront(q)), seat: q, sitK: () => 1, seed: 30 + i, energy: .4, yaw0: q.yaw, look: [[0, null, .2], [24.7 + i * .2, 'cl'], [25.6 + i * .3, null, .2], [26.8, 'o1'], [27.6, null, .2]],
+    pose: (ch, t) => { if (t > 24.7 + i * .2 && t < 25.6 + i * .3) return; const f = e3Fwd(ch); [0, 1].forEach(sd => M2.reach(ch, sd, ch.position.clone().addScaledVector(f, .62).addScaledVector(e3Side(ch), sd ? -.16 : .16).add(V(0, 1.02 + .025 * Math.sin(t * 15 + sd * 2 + i), 0)), 1)); }}, named)); });
+  [['d0', c.cl[11]], ['d8', c.cl[12]]].forEach(([k, e], i) => { const q = Sd[k]; e3Add(sc, e, e3A({path: STAGE.stand(...STAGE.seatFront(q)), seat: q, sitK: () => 1, seed: 40 + i, energy: .3, yaw0: q.yaw, look: [[0, null, i ? .5 : -.25]], emotion: 'tired', squint: i ? .5 : 0,
+    pose: (ch, t) => i ? e3King(ch, 1) : e3Ctrl(ch, 1)}, named)); });
+  sc.post = t => { e3Hold1(c.phone, cl, 1, t > 23.7 && t < 24.6, {rx: -1.0}); };
+  const FR = (t, subj, o = {}) => ({t, fr: {subj, ...o}}), o1 = c.cl[8], o2 = c.cl[9];
+  sc.shots = [
+    [K.s4, 22.8, [K.s4, 21.6, 22.8].map((tk, i) => { const q = clP.at(tk); return [tk, [3.4, 2.9, 5.4], [q.x, 1.15 - i * .07, q.z], 46 - i]; }), {stage: 'office'}],
+    [22.8, K.mgr - .05, [[22.8, [3.4, 2.8, 3.2], [.6, 1.15, -2.5], 46], [K.mgr - .05, [3.1, 2.75, 2.8], [.6, 1.2, -2.6], 44]], {stage: 'office'}],
+    [K.mgr - .05, K.ofc - .1, [FR(K.mgr, [mgr], {size: 'mcu', yaw: 2.52})], {stage: 'office'}],
+    [K.ofc - .1, K.home, [[K.ofc - .1, [4.2, 2.7, 1.6], [-.2, 1.25, -3.0], 54], [K.home, [4.3, 2.7, 1.9], [-.2, 1.25, -3.0], 56]], {stage: 'office'}],
+  ];
+}
+// ======================= SUPERMARKET: 32.7 - 38.75 =======================
+function e3Market(c) {
+  const set = e3BuildMarket(), sc = e3Scene('mkt', set); sc.poof = makePoofs(set, 3);
+  const cash = c.cash, named = {cash}; c.cl.forEach((k, i) => named['c' + i] = k);
+  const CASH = [4.0, 3.0], CUST = [3.6, 4.85], TERM = V(3.51, 1.36, 4.33);
+  e3Add(sc, cash, e3A({path: STAGE.stand(...CASH), seed: 141, energy: .35, yaw0: .15, look: [[0, 'c13'], [38.3, 'c14'], [38.9, 'c13']], talk: [[K.card, K.card_end]], emotion: 'tired', squint: .2,
+    beats: [[38.35, 'browUp', .4, 1.0], [39.0, 'sigh', .6]]}, named));
+  e3Add(sc, c.cl[13], e3A({path: STAGE.stand(...CUST), seed: 31, energy: .45, yaw0: E3PI - .15, look: [[0, 'cash'], [38.3, 'c14'], [38.8, 'cash']], talk: [[K.yeah2, K.yeah2_end]], emotion: 'sly',
+    pose: (ch, t) => { const k = sstep(36.5, 36.8, t) * (1 - sstep(37.75, 38.0, t)); if (k > 0) M2.reach(ch, 1, TERM, k); }}, named));
+  e3Add(sc, c.cl[14], e3A({path: STAGE.stand(2.45, 5.75), seed: 32, energy: .45, yaw0: E3PI * .85, look: [[0, 'cash']], emotion: 'grin', pose: (ch, t) => e3Raise(ch, 1, sstep(38.3, 38.6, t) * .8)}, named), {pop: K.yeah2_pop});
+  // ATM queue (money) and the NOW HIRING sign (job)
+  const Q = [8.75, 7.28]; for (let i = 0; i < 6; i++) { const ch = c.cl[i]; const x = Q[0] - i * 1.2, z = Q[1] + (i % 2 ? .1 : -.08);
+    e3Add(sc, ch, e3A({path: STAGE.stand(x, z), seed: 50 + i, energy: .45, yaw0: E3PI / 2 + (hsh(i) - .5) * .2, look: [[0, i ? null : [9.8, 7.28], i ? .05 : .2], [34.5 + i * .07, [10.3, 5.07], -.15], [35.6 + i * .05, null]],
+      emotion: t => t < 34.4 ? 'neutral' : 'tired', beats: [[34.9 + i * .07, 'shake', .7]], pose: (ch2, t) => { if (i > 0 && i < 5) e3Hold1(c.card, ch2, 1, false); }}, named), {vis: [33.5, 36.9]}); }
+  // food: clones grabbing from the shelves in the middle aisle
+  [[15, [-.75, -3.2], -E3PI / 2, 1], [16, [.8, -4.6], E3PI / 2, 0], [17, [-.7, -5.9], -E3PI / 2, 1]].forEach(([i, p, y, side]) => e3Add(sc, c.cl[i], e3A({path: STAGE.stand(...p), seed: 60 + i, energy: .5, yaw0: y, look: [[0, null, .1]], emotion: 'grin',
+    pose: (ch, t) => { const k = .5 + .5 * Math.sin(t * 3 + i); const f = e3Fwd(ch); M2.reach(ch, side, ch.position.clone().addScaledVector(f, .7).add(V(0, 1.35 + .5 * k, 0)), 1); M2.reach(ch, 1 - side, ch.position.clone().addScaledVector(f, .35).add(V(0, 1.15, 0)), .8); }}, named), {vis: [32.5, 34.0]}));
+  const CR = e3RigCrowd(set, 160, () => makeMax('hoodie')); sc.crowds.push(CR);
+  const fo = {r: .5, bounds: set.userData.bounds, solids: set.userData.solids};
+  const keep = (x, z) => !STAGE.occupied(x, z, .45, fo) && !(x > 1 && z > 2 && x < 6 && z < 6.5) && !(z > 6.3 && x > 2) && Math.hypot(x + .75, z + 3.2) > 1.0 && Math.hypot(x - .8, z + 4.6) > 1.0 && Math.hypot(x + .7, z + 5.9) > 1.0;
+  const sp = e3Spots(-9.8, 9.8, -8.6, 8.6, 1.02, keep, 23, 160); sp.forEach(([x, z], i) => { const d = CR.agents[i]; d.x = x; d.z = z; d.yaw = hsh(i) * 6.28; d.ts = 32.0; }); CR.count = sp.length;
+  CR.drive = t => CR.update(t, {});
+  sc.post = t => { e3Hold1(c.card, c.cl[13], 1, t > 36.5 && t < 38.0, {rx: .2}); e3Hold1(c.card2, c.cl[14], 1, t > K.yeah2_pop + .2); };
+  const FR = (t, subj, o = {}) => ({t, fr: {subj, ...o}}), QQ = c.cl.slice(0, 6);
+  sc.shots = [
+    [K.mkt - .05, K.money - .1, [[K.mkt - .05, [.6, 3.6, 6.8], [0, 1.2, -5.0], 56], [K.money - .1, [.2, 3.4, 5.8], [0, 1.2, -5.2], 54]], {stage: 'market'}],
+    [K.money - .1, K.card - .05, [[K.money - .1, [9.6, 2.4, 5.2], [5.0, 1.3, 7.3], 54], [K.card - .05, [9.5, 2.35, 5.4], [5.2, 1.3, 7.3], 52]], {stage: 'market'}],
+    [K.card - .05, K.yeah2 - .1, [[K.card - .05, [6.5, 2.3, 5.6], [3.8, 1.5, 3.9], 44]], {stage: 'market'}],
+    [K.yeah2 - .1, K.bus - .05, [FR(K.yeah2_pop + .3, [cash, c.cl[13], c.cl[14]], {size: 'mediumFull', side: [-5, 4]})], {stage: 'market'}],
+  ];
+}
+
+// ======================= MURKWELL: Maple Court street (cold open, S7, S9), the bus, the city spread, the news report, the plaza =======================
+function e3OnRoad(x, z) { const m = v => Math.abs(v - Math.round(v / 44) * 44) < 6; return m(x) || m(z); }
+function e3FloorY(x, z) { if (x > -40 && x < 40 && z < -98 && z > -178) return .26; return e3OnRoad(x, z) ? 0 : .2; }
+function e3SegD(x, z, ax, az, bx, bz) { const vx = bx - ax, vz = bz - az, u = clamp(((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz)); return Math.hypot(x - ax - u * vx, z - az - u * vz); }
+// cold open = the S7 moment: the question, "At work.", the pop, then the moment slows to a freeze while the camera pulls out
+function e3ColdMap(t) { if (t < 1.51) return t + 47.62; if (t < 1.63) return 49.13 + (t - 1.51) * (49.35 - 49.13) / .12; if (t < 2.08) return 49.35 + (t - 1.63) * (49.89 - 49.35) / .45;
+  if (t < 2.1) return 49.89 + (t - 2.08); const u = t - 2.1; return 49.91 + (u < .2 ? u : .2 + .2 * (1 - Math.exp(-(u - .2) / .2))); }
+function e3Town(c) {
+  const set = buildTown2(), BUSG = E3S.bus;
+  const glass = std(0x2a3a4a, {map: null, roughness: .1, metalness: .2, transparent: true, opacity: .3}); BUSG.children[1].material = glass; box(3.0, 1.3, .06, glass, 0, 2.9, 6.52, BUSG);
+  const named = {max: c.max, gf: c.gf, rep: c.rep, off: c.off, ag1: c.ag1, ag2: c.ag2, cam: CAM}; c.cl.forEach((k, i) => named['c' + i] = k);
+  const BX = set.userData.solids.map(m => new THREE.Box3().setFromObject(m)).filter(b => b.max.y > .15);
+  const blocked = (x, z, r) => BX.some(b => x > b.min.x - r && x < b.max.x + r && z > b.min.z - r && z < b.max.z + r);
+  // ---------------- STREET ----------------
+  const st = e3Scene('street', set); st.poof = makePoofs(set, 6);
+  const M = [0, -1.2], G = [0, .55], max = c.max, gf = c.gf;
+  e3Add(st, max, e3A({path: STAGE.stand(...M), seed: 3, energy: .5, yaw0: 0,
+    look: [[0, 'gf'], [K.atW2_pop + .05, 'c8'], [K.atW2_pop + .6, 'gf'], [K.only_pop + .1, 'c9'], [K.only_pop + .5, 'gf'], [K.nev_pop + .2, 'c10'], [K.nev_pop + .6, 'gf'], [K.look2, 'cam']],
+    talk: [[K.atW2, K.atW2_end], [K.only, K.only_end], [K.nev, K.nev_end]], gesture: true,
+    emotion: t => t < K.gfW2 + .4 ? 'worried' : t < K.atW2 ? 'afraid' : t < K.ser ? 'worried' : t < K.only_pop ? 'grin' : t < K.s9 ? 'afraid' : t < K.nev_pop ? 'worried' : 'tired',
+    beats: [[K.atW2_pop + .1, 'swallow', 1], [K.ser + .3, 'browUp', .8, 1.0], [K.only_pop + .1, 'browKnit', .8, 1.2], [K.nev_pop + .15, 'sigh', .8]],
+    react: [[K.atW2_pop + .03, 'startle', .5], [K.only_pop + .03, 'startle', .5], [K.nev_pop + .03, 'startle', .4]]}, named));
+  const GF0 = [5.0, 2.25], gfP = STAGE.path([e3Hold(GF0, 0), e3Hold(GF0, 43.5), [47.6, G[0], G[1]]], {acc: .2});
+  e3Add(st, gf, e3A({path: gfP, seed: 7, energy: .35, yaw0: -E3PI / 2, turns: [{t: 47.62, to: E3PI, dur: .45}],
+    look: [[0, 'max']], talk: [[K.gfW2, K.gfW2_end], [K.ser, K.ser_end], [K.gfN, K.gfN_end]], squint: .2,
+    emotion: t => t < K.ser - .2 ? 'neutral' : t < K.s9 ? 'annoyed' : t < K.nev_pop ? 'neutral' : 'annoyed',
+    beats: [[K.atW2_pop + .15, 'browUp', .6, 1.0], [K.ser + .05, 'tilt', 1, 1.0], [K.only_pop + .2, 'browKnit', .9, 1.5], [K.nev_pop + .2, 'shake', .6]],
+    pose: (ch, t) => STAGE.armsCrossed(ch, sstep(K.ser - .5, K.ser - .1, t) * (1 - sstep(K.s9 - .6, K.s9 - .1, t)) + sstep(K.nev_pop + .55, K.nev_pop + .85, t))}, named));
+  // the clones already standing behind him: pointing, waving, shrugging, posing
+  const gag = [[-1.3, -2.4], [1.5, -2.8], [-2.6, -3.6], [2.4, -4.2], [-.6, -4.6], [3.4, -2.2], [-3.6, -2.0], [.9, -5.6]];
+  const gEm = ['grin', 'surprised', 'tired', 'annoyed', 'surprised', 'grin', 'neutral', 'tired'];
+  const gLook = [[[0, 'max']], [[0, 'cam']], [[0, 'gf'], [50.6, 'max']], [[0, 'gf']], [[0, 'cam']], [[0, 'cam'], [51.6, 'gf']], [[0, 'gf']], [[0, 'max'], [62.0, 'gf']]];
+  const gPose = [
+    (h, t) => e3Point(h, 1, 1, max),
+    (h, t) => { e3Raise(h, 0, 1); h.userData.arms[0].rotation.z += .28 * Math.sin(t * 8); },
+    null,
+    (h, t) => e3Akimbo(h, 1),
+    null,
+    (h, t) => { e3Raise(h, 1, 1); h.userData.arms[1].rotation.z += .25 * Math.sin(t * 7 + 1); },
+    (h, t) => e3Raise(h, 1, .9),
+    (h, t) => STAGE.armsCrossed(h, 1)];
+  gag.forEach(([x, z], i) => e3Add(st, c.cl[i], e3A({path: STAGE.stand(x, z), seed: 70 + i, energy: .6, yaw0: Math.atan2(-x, 2.5 - z) + (hsh(i + 4) - .5) * .4,
+    look: gLook[i], emotion: gEm[i], beats: i === 2 ? [[47.3, 'shrug', .8], [50.6, 'shrug', .8], [52.3, 'shrug', .7], [62.4, 'shrug', .8]] : i === 4 ? [[50.0, 'browUp', .8, 1.2], [63.9, 'browUp', .8, 1.0]] : [],
+    pose: gPose[i] || undefined}, named)));
+  // pops: "At work." / "That's the only lie..." / "Never."
+  const P8 = [-1.05, -.55], P9 = [1.05, -.1], P10 = [1.3, -1.55];
+  e3Add(st, c.cl[8], e3A({path: STAGE.stand(...P8), seed: 88, energy: .5, yaw0: .5, look: [[0, 'gf'], [K.atW2_pop + 1.4, 'max'], [K.atW2_pop + 2.0, 'gf']], emotion: 'grin',
+    beats: [[K.atW2_pop + .35, 'nod', .7]], react: [[K.only_pop + .04, 'startle', .3]], pose: (h, t) => { const k = sstep(K.atW2_pop + .3, K.atW2_pop + .5, t) * (1 - sstep(K.atW2_pop + 1.3, K.atW2_pop + 1.6, t)); if (k > 0) { e3Raise(h, 1, k); h.userData.arms[1].rotation.z += .25 * k * Math.sin(t * 8); } }}, named), {pop: K.atW2_pop});
+  e3Add(st, c.cl[9], e3A({path: STAGE.stand(...P9), seed: 89, energy: .5, yaw0: -.9, look: [[0, 'gf'], [K.s9, 'max'], [K.s9 + .8, 'gf']], emotion: 'grin',
+    pose: (h, t) => { const k = sstep(K.only_pop + .3, K.only_pop + .5, t) * (1 - sstep(K.s8 - .1, K.s8, t)); if (k > 0) { e3Raise(h, 0, k); h.userData.arms[0].rotation.z += .25 * k * Math.sin(t * 8); } }}, named), {pop: K.only_pop});
+  e3Add(st, c.cl[10], e3A({path: STAGE.stand(...P10), seed: 90, energy: .4, yaw0: -.4, look: [[0, 'gf'], [K.nev_pop + .25, 'max'], [K.nev_pop + .6, 'gf']], emotion: 'neutral', beats: [[K.nev_pop + .65, 'nod', .5]]}, named), {pop: K.nev_pop});
+  st.post = t => { BUSG.visible = false; };
+  QA.talkPairs.push([max, gf, 48.1, K.s8], [max, gf, K.s9, K.look2 - .35]);
+  // ---------------- crowds: the street (dense, watching), the city (roads, walkers in lanes), the plaza ----------------
+  const LANE = []; for (let i = -3; i <= 3; i++) if (i) [-1, 1].forEach(sd => LANE.push([i * 44 + sd * 2.8, -sd]));
+  const hero = [M, G, ...gag, P8, P9, P10, [15.2, .9], [16.65, .9], [17.75, .15]];
+  const cars = [[-17, -4.2], [14, -4.2], [-30, 4.2], [28, 4.2]];
+  const keepNear = (x, z) => !blocked(x, z, .45) && !hero.some(p => Math.hypot(x - p[0], z - p[1]) < 1.15) && !(Math.abs(x) < 6.2 && z > -.4) && e3SegD(x, z, 5.8, 2.5, 0, .55) > 1.4
+    && !(x > 11.6 && x < 20.6 && z > -.7) && !cars.some(([cx, cz]) => Math.abs(x - cx) < 3.3 && Math.abs(z - cz) < 1.8) && !(x > 15.3 && x < 20.7 && z > -9.6 && z < -6.9) && !LANE.some(([lx]) => Math.abs(x - lx) < 1.0);
+  const NEAR = e3RigCrowd(set, 2700, () => makeMax('hoodie'), {name: 'near'});
+  const spN = e3Spots(-62, 62, -11.6, 10.8, 1.06, keepNear, 41, 2700);
+  spN.forEach(([x, z], i) => { const d = NEAR.agents[i]; d.x = x; d.z = z; d.y = e3FloorY(x, z); d.yaw = Math.atan2(-x, -.3 - z) + (hsh(i + 7) - .5) * .7; d.look = (hsh(i + 8) - .5) * .5; d.ts = 39.9 + clamp(Math.hypot(x, z + 11) / 62) * 2.4 + hsh(i + 5) * .25; });
+  NEAR.count = spN.length;
+  NEAR.drive = t => NEAR.update(t, (t > 43 && t < K.s7) ? {lookAt: V(16, 0, .9), lookK: .55} : {lookAt: V(0, 0, -.3), lookK: .75});
+  const FAR = e3RigCrowd(set, 7600, () => makeMax('hoodie'), {name: 'far', shadows: false}); let nf = 0;
+  const tsF = (x, z) => 41.2 + clamp((Math.hypot(x, z + 11) - 50) / 230) * 4.6 + hsh(Math.round(x * 13 + z * 7)) * .3;
+  const nearReg = (x, z) => x > -63.5 && x < 63.5 && z > -12.5 && z < 11.8, plazaReg = (x, z) => x > -41 && x < 41 && z < -97 && z > -200;
+  const keepFar = (x, z) => !nearReg(x, z) && !plazaReg(x, z) && !LANE.some(([lx]) => Math.abs(x - lx) < 1.0) && !(Math.abs(x) < 6.5 && ((z > -32 && z < -12) || (z > 11 && z < 24) || z < -97));
+  const addF = (x, z, o = {}) => { if (nf >= FAR.N) return; const d = FAR.agents[nf++]; d.x = x; d.z = z; d.y = e3FloorY(x, z); d.yaw = o.yaw ?? hsh(nf * 3) * 6.28; d.look = (hsh(nf + 2) - .5) * .4; d.vx = 0; d.vz = o.vz || 0; d.ts = o.ts ?? tsF(x, z); };
+  // walkers: one direction and one speed per lane, spaced along it, so nobody walks into anybody
+  LANE.forEach(([lx, dir], li) => { for (let p = -250; p < 110; p += 2.4 + hsh(li * 31 + Math.round(p)) * 1.4) { if (hsh(li * 977 + Math.round(p * 3)) < .35) continue; const v = dir * 1.15, ts = tsF(lx, p); addF(lx, p + v * (ts - 44), {vz: v, ts}); } });
+  for (let i = -3; i <= 3; i++) e3Spots(i * 44 - 5.6, i * 44 + 5.6, -240, 100, 2.7, keepFar, 300 + i, 1e9).forEach(([x, z]) => addF(x, z));
+  for (let j = -5; j <= 2; j++) e3Spots(-136, 136, j * 44 - 5.6, j * 44 + 5.6, 2.7, (x, z) => keepFar(x, z) && !e3OnRoad(x, 1e3 + .5) && !(Math.abs(x - Math.round(x / 44) * 44) < 6.9), 400 + j, 1e9).forEach(([x, z]) => addF(x, z));
+  FAR.count = nf; FAR.drive = t => FAR.update(t, {}); E3.farN = nf; E3.nearN = spN.length;
+  st.crowds.push(NEAR, FAR);
+  // ---------------- CITY: the bus, the spread, the news report ----------------
+  const ct = e3Scene('city', set); ct.poof = makePoofs(set, 3);
+  st.cast.forEach(e => e3Add(ct, e.ch, e.A, {pop: e.pop}));
+  const RP = [15.2, .9], IC = [16.65, .9], NP = [17.75, .15], rep = c.rep, ic = c.cl[11];
+  e3Add(ct, rep, e3A({path: STAGE.stand(...RP), seed: 151, energy: .4, yaw0: 1.0, look: [[0, 'c11'], [K.rep_end + .1, 'c11']], talk: [[K.rep, K.rep_end]], gesture: false,
+    emotion: t => t < K.no_pop ? 'neutral' : 'surprised', beats: [[K.no_end + .05, 'browUp', .8, 1.0]], react: [[K.no_pop + .03, 'startle', .6]],
+    pose: (h, t) => { h.updateMatrixWorld(true); const toC = t > K.no - .25 && t < K.lower + .2, hd = h.userData.head.getWorldPosition(new THREE.Vector3());
+      const tg = toC ? ic.userData.head.getWorldPosition(new THREE.Vector3()).lerp(hd, .45).add(V(0, -.25, 0)) : hd.clone().addScaledVector(e3Fwd(h), .3).add(V(0, -.2, 0)); M2.reach(h, 1, tg, 1); }}, named), {vis: [43.3, 47.2]});
+  e3Add(ct, ic, e3A({path: STAGE.stand(...IC), seed: 111, energy: .4, yaw0: -.75, look: [[0, 'rep'], [K.no - .1, 'cam'], [K.no_end + .2, 'rep']], talk: [[K.no, K.no_end]], gesture: false, emotion: 'neutral',
+    beats: [[K.no + .05, 'shake', .6], [K.no_pop + .2, 'browUp', .5, 1.0]]}, named), {vis: [43.3, 47.2]});
+  e3Add(ct, c.cl[12], e3A({path: STAGE.stand(...NP), seed: 112, energy: .4, yaw0: -.6, look: [[0, 'rep'], [K.no_pop + .5, 'cam']], emotion: 'grin',
+    pose: (h, t) => { const k = sstep(K.no_pop + .35, K.no_pop + .55, t); if (k > 0) { e3Raise(h, 0, k); h.userData.arms[0].rotation.z += .25 * k * Math.sin(t * 8); } }}, named), {pop: K.no_pop, vis: [43.3, 47.2]});
+  QA.talkPairs.push([rep, ic, K.rep - .1, K.no - .15]);
+  // the bus: packed with clones, all riding (no walking legs), sliding along with it
+  const BUS = e3RigCrowd(set, 27, () => makeMax('hoodie'), {name: 'bus'}); const busX = t => 8 - (t - K.bus) * 9;
+  for (let r = 0; r < 9; r++) for (let k = 0; k < 3; k++) { const d = BUS.agents[r * 3 + k]; d.ts = K.bus - 1; d.x = busX(d.ts) - 5.0 + r * 1.22; d.z = 3 + (k - 1) * .95; d.y = .55; d.vx = -9; d.ride = true; d.yaw = -E3PI / 2 + (hsh(r * 3 + k) - .5) * .5; d.look = (hsh(r * 7 + k) - .5) * 1.2 + (k === 2 ? .6 : 0); }
+  BUS.drive = t => { BUS.count = (t > K.bus - .2 && t < K.s6 + .05) ? 27 : 0; BUS.update(t, {}); };
+  ct.crowds.push(NEAR, FAR, BUS);
+  ct.post = t => { BUSG.visible = t > K.bus - .2 && t < K.s6 + .05; BUSG.position.set(busX(t), 0, 3); BUSG.rotation.y = -E3PI / 2; e3Hold1(c.mic, rep, 1, t > 43.3 && t < 47.2, {rx: -.25, fw: .02}); };
+  // ---------------- PLAZA: the emergency press conference ----------------
+  const pz = e3Scene('plaza', set); pz.poof = makePoofs(set, 8); const off = c.off, PZ = -161.45;
+  e3Add(pz, off, e3A({path: STAGE.stand(0, PZ), floor: 1.6, seed: 171, energy: .4, yaw0: 0,
+    look: [[0, [0, -140]], [K.raise + .4, [-8, -135]], [K.raise + 1.3, [8, -138]], [K.hands, [0, -140], .1], [K.yes_pop, [0, -120], -.05], [K.oops + .1, 'ag2']],
+    talk: [[K.raise, K.raise_end], [K.truth, K.truth_end]], gesture: false,
+    emotion: t => t < K.yes_pop ? 'neutral' : t < K.oops ? 'surprised' : 'afraid', beats: [[K.hands + .2, 'browUp', .8, 1.0], [K.yes_pop + .1, 'swallow', 1]], react: [[K.yes_pop + .02, 'startle', .8]],
+    pose: (h, t) => { const k = sstep(K.raise - .45, K.raise - .1, t) * (1 - sstep(K.oops + .1, K.oops + .5, t)); if (k > 0) { h.updateMatrixWorld(true); const hd = h.userData.head.getWorldPosition(new THREE.Vector3()); M2.reach(h, 1, hd.addScaledVector(e3Fwd(h), .34).add(V(0, -.14, 0)), k); } }}, named), {floor: 1.6});
+  e3Add(pz, c.ag1, e3A({path: STAGE.stand(-2.5, -161.7), floor: 1.6, seed: 181, energy: .3, yaw0: .05, look: [[0, [-3, -140]], [K.yes_pop, [0, -125]]], emotion: t => t < K.yes_pop ? 'neutral' : 'surprised', pose: (h, t) => STAGE.armsCrossed(h, 1 - sstep(K.yes_pop, K.yes_pop + .3, t))}, named), {floor: 1.6});
+  const ag2P = STAGE.stand(2.5, -161.7);
+  e3Add(pz, c.ag2, e3A({path: ag2P, floor: 1.6, seed: 191, energy: .3, yaw0: -.05, turns: [{t: K.oops + .3, to: E3PI / 2, dur: .6}], look: [[0, [3, -140]], [K.yes_pop, [0, -125]], [K.oops + .3, null]], emotion: t => t < K.yes_pop ? 'neutral' : 'afraid', pose: (h, t) => STAGE.armsCrossed(h, 1 - sstep(K.yes_pop, K.yes_pop + .3, t))}, named), {floor: 1.6});
+  for (let i = 0; i < 6; i++) { const x = -3.9 + i * 1.56, z = -154.6 + (i % 2) * .25;
+    e3Add(pz, c.cl[i], e3A({path: STAGE.stand(x, z), floor: .26, seed: 120 + i, energy: .55, yaw0: E3PI + Math.atan2(x, 7) * .3, look: [[0, 'off'], [K.yes_pop + .1 + i * .05, [x * 3, -120]]], talk: [[K.yes, K.yes + .55]], gesture: false,
+      emotion: t => t < K.yes - .1 ? 'grin' : t < K.oops ? 'surprised' : 'grin', beats: [[K.yes + .02, 'nod', .8]],
+      pose: (h, t) => { const k = sstep(K.hands + .05 * i, K.hands + .35 + .05 * i, t) * (1 - sstep(K.oops + .1 + .05 * i, K.oops + .5 + .05 * i, t)); if (k > 0) { const u = h.userData; u.arms.forEach((a, sd) => { a.rotation.x = lerp(a.rotation.x, -3.0, k); a.rotation.z = lerp(a.rotation.z, sd ? .42 : -.42, k); }); u.elbows.forEach(e => e.rotation.x = lerp(e.rotation.x, -.1, k)); } }}, named), {floor: .26}); }
+  const PL = e3RigCrowd(set, 4300, () => makeMax('hoodie'), {name: 'plaza'});
+  const keepP = (x, z) => !(Math.abs(x) < 4.9 && z < -153.2) && ![-14, 14].some(cx => Math.abs(x - cx) < 1.9 && Math.abs(z + 153) < 3.3);
+  const spP = e3Spots(-38.5, 38.5, -155.3, -100.5, 1.04, keepP, 51, 4300);
+  spP.forEach(([x, z], i) => { const d = PL.agents[i], first = (Math.floor(x / 1.04) + Math.floor(z / 1.04)) % 2 === 0; d.x = x; d.z = z; d.y = .26; d.yaw = Math.atan2(-x, -161 - z) + (hsh(i + 3) - .5) * .3; d.look = (hsh(i + 4) - .5) * .4;
+    d.ts = first ? 50 : K.yes_pop + Math.hypot(x, z + 155) * .006 + hsh(i + 5) * .15; d.shout = first ? K.yes : d.ts; d.lag = clamp((z + 155.3) / 55) * .35 + hsh(i + 6) * .08; d.both = hsh(i + 9) > .55; });
+  PL.count = spP.length; E3.plazaN = spP.length;
+  PL.drive = t => { const rg = clamp((t - K.hands) / .9) * (1 - clamp((t - K.oops) / .8)); PL.update(t, {raise: rg, lookAt: V(0, 0, -161), lookK: .5}); };
+  pz.crowds.push(PL, FAR);
+  pz.post = t => { BUSG.visible = false; const k = sstep(K.raise - .45, K.raise - .1, t) * (1 - sstep(K.oops + .1, K.oops + .5, t)); e3Hold1(c.mega, off, 1, k > .4, {fw: .02}); };
+  // ---------------- shots ----------------
+  const sh = (a, b) => t => V(0, 0, -1), grow = (a, b, s0, s1) => t => lerp(s0, s1, sstep(a, b, t));
+  const FR = (t, subj, o = {}) => ({t, fr: {subj, ...o}}), O1 = [FR(0, [max, gf], {size: 'medium', yaw: -2.6}), FR(2.05, [max, gf], {size: 'mcu', yaw: -2.55})], O2 = [O1[1], [K.rw, [6, 40, 34], [0, 0, -14], 50]];
+  const camRw = t => 2.05 + (K.rw - 2.05) * (1 - (t - K.rw) / (K.s2 - K.rw));
+  st.shots = [
+    [0, 2.05, O1, {map: e3ColdMap, stage: 'street', hud: 'small', hide: ['far'], shadowAt: V(0, 0, -1), shadowSize: 24}],
+    [2.05, K.rw, O2, {map: e3ColdMap, stage: 'street', hud: 'small', shadowAt: t => V(0, 0, lerp(-1, -14, sstep(2.05, K.rw, t))), shadowSize: grow(2.05, K.rw, 24, 150)}],
+    [K.rw, K.s2, O2, {camT: camRw, map: t => e3ColdMap(camRw(t)), stage: 'street', rewind: true, shadowAt: V(0, 0, -6), shadowSize: 80}],
+    [K.s7, K.atW2_pop - .05, [FR(K.s7, [max, gf], {size: 'full', yaw: -2.3}), FR(K.atW2_pop - .05, [max, gf], {size: 'mediumFull', yaw: -2.55})], {stage: 'street', hide: ['far'], shadowAt: V(1, 0, 0), shadowSize: 26}],
+    [K.atW2_pop - .05, K.ser - .05, [FR(K.atW2_pop - .05, [max, gf], {size: 'mediumFull', yaw: -2.55}), [K.ser - .05, [3.5, 9, 13], [0, .5, -3], 50]], {stage: 'street', shadowAt: V(0, 0, -3), shadowSize: 40}],
+    [K.ser - .05, K.only - .1, [FR(K.ser, [gf], {size: 'mcu', yaw: -.5, best: false}), FR(K.only - .1, [gf], {size: 'cu', yaw: -.5, best: false})], {stage: 'street', hide: ['far'], shadowAt: V(0, 0, 0), shadowSize: 24}],
+    [K.only - .1, K.s8, [FR(K.only, [max, c.cl[9], c.cl[8]], {size: 'mediumFull', yaw: -2.35}), FR(K.s8, [max, c.cl[9], c.cl[8]], {size: 'medium', yaw: -2.35})], {stage: 'street', hide: ['far'], shadowAt: V(0, 0, -1), shadowSize: 26}],
+    [K.s9, K.look2 - .03, [FR(K.s9, [max, gf], {size: 'mediumFull', yaw: 2.4, best: false}), FR(K.look2 - .03, [max, gf], {size: 'mediumFull', yaw: 2.45, best: false})], {stage: 'street', hide: ['far'], shadowAt: V(0, 0, -1), shadowSize: 26}],
+    [K.look2 - .03, K.end + .6, [FR(K.look2, [max], {size: 'mcu', yaw: 2.6, best: false}), FR(K.end + .6, [max], {size: 'cu', yaw: 2.6, best: false})], {stage: 'street', hide: ['far'], shadowAt: V(0, 0, -1), shadowSize: 22}],
+  ];
+  ct.shots = [
+    [K.bus - .05, K.s6, [[K.bus - .05, [-11, 1.9, 7.5], [0, 2.2, 3], 44], [K.s6, [-11.3, 1.9, 7.6], [-3, 2.2, 3], 44]], {stage: 'town', hide: ['far'], shadowAt: V(-3, 0, 4), shadowSize: 30}],
+    [K.s6, K.rep - .05, [[K.s6, [0, 26, 30], [0, 0, -8], 50], [K.rep - .05, [40, 110, 120], [0, 0, -50], 50]], {stage: 'town', shadowAt: V(0, 0, -30), shadowSize: 220}],
+    [K.rep - .05, K.lower, [FR(K.rep, [rep, ic, c.cl[12]], {size: 'mediumFull', yaw: E3PI}), FR(K.lower, [rep, ic, c.cl[12]], {size: 'medium', yaw: E3PI})], {stage: 'town', news: true, hide: ['far'], shadowAt: V(16, 0, 0), shadowSize: 26}],
+    [K.lower, K.s7, [FR(K.lower, [rep, ic, c.cl[12]], {size: 'medium', yaw: E3PI}), [46.2, [15, 14, 9.5], [10, 0, -8], 50], [K.s7, [6, 58, 10.5], [0, 0, -30], 50]], {stage: 'town', shadowAt: t => V(lerp(16, 0, sstep(K.lower, K.s7, t)), 0, lerp(0, -20, sstep(K.lower, K.s7, t))), shadowSize: grow(K.lower, K.s7, 26, 180)}],
+  ];
+  pz.shots = [
+    [K.s8, K.raise_end + .05, [[K.s8, [0, 16, -92], [0, 2, -158], 45], [K.raise_end + .05, [0, 8.5, -132], [0, 3.2, -161], 42]], {stage: 'gov', shadowAt: V(0, 0, -140), shadowSize: 70}],
+    [K.raise_end + .05, K.yes - .05, [[K.raise_end + .05, [1.6, 3.6, -163.2], [-.5, 1.3, -135], 48], [K.yes - .05, [1.5, 3.6, -163.0], [-.5, 1.4, -135], 46]], {stage: 'gov', shadowAt: V(0, 0, -150), shadowSize: 40}],
+    [K.yes - .05, K.s9, [[K.yes - .05, [0, 2.3, -158.6], [0, 1.6, -150], 44], [60.3, [0, 2.4, -158.9], [0, 1.7, -150], 44], [K.s9, [0, 26, -170], [0, 0, -128], 50]], {stage: 'gov', shadowAt: V(0, 0, -150), shadowSize: grow(60.3, K.s9, 30, 90)}],
+  ];
+}
+// ======================= assemble SHOTS from every scene =======================
+// auto framing: {t, fr: {subj: [characters], size, yaw | side: [x, z], rot, pitch, fov, x, pad}} -> camera key sized to the people in it (M2.frame).
+// Indoors the lens widens until the camera stands inside the room.
+function e3Frame(sc, k, map, lock = {}) { const o = k.fr, t = map ? map(k.t) : k.t; e3Pose(sc, t); sc.set.updateMatrixWorld(true);
+  const items = o.subj.map(ch => { const e = sc.cast.find(q => q.ch === ch), h = M2.standH(ch);
+    if (ch.visible) { ch.updateMatrixWorld(true); const top = new THREE.Box3().setFromObject(ch.userData.head).max.y, p = ch.getWorldPosition(new THREE.Vector3()); p.y = top - h; return {pos: p, h}; }
+    const q = e.A.path.at(t); return {pos: V(q.x, (typeof e.A.floor === 'function' ? e.A.floor(t) : e.A.floor) || 0, q.z), h}; });
+  let yaw = o.yaw; if (yaw == null) { const a = items[0].pos, b = items[items.length - 1].pos; let lx = b.x - a.x, lz = b.z - a.z; if (Math.hypot(lx, lz) < .1) { lx = 1; lz = 0; } let nx = -lz, nz = lx;
+    const cx = items.reduce((s2, i) => s2 + i.pos.x, 0) / items.length, cz = items.reduce((s2, i) => s2 + i.pos.z, 0) / items.length, sp = o.side || [0, 50]; if ((sp[0] - cx) * nx + (sp[1] - cz) * nz < 0) { nx = -nx; nz = -nz; } yaw = Math.atan2(-nx, -nz) + (o.rot || 0); }
+  let fov = o.fov || 40, r, pitch = o.pitch ?? -.06; const B = sc.set.userData.bounds, indoor = sc.set !== SETS.town2;
+  if (lock.dy != null) { yaw += lock.dy; pitch += lock.dp; fov *= lock.fk; }
+  else if (o.best !== false) { const subj = o.subj.filter(ch => ch.visible); if (subj.length) { sc.crowds.forEach(C => C.visible(false));
+    const ba = M2.bestAngle(sc.set, subj, {dir: V(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)), size: o.size || 'medium', fov, fitW: o.fitW ?? .95, span: o.span ?? 1.0});
+    const y1 = Math.atan2(ba.dir.x, ba.dir.z), p1 = Math.asin(clamp(ba.dir.y, -1, 1)); lock.dy = Math.atan2(Math.sin(y1 - yaw), Math.cos(y1 - yaw)); lock.dp = p1 - pitch; lock.fk = ba.fov / fov; yaw = y1; pitch = p1; fov = ba.fov; (E3.best = E3.best || []).push([sc.name, +k.t.toFixed(2), +ba.yawOff.toFixed(1), ba.fovK, +ba.blocked.toFixed(2), +ba.score.toFixed(2)]); } }
+  for (let n = 0; n < 12; n++) { r = M2.frame(items, {size: o.size || 'medium', yaw, pitch, fov, x: o.x, pad: o.pad, fitW: o.fitW ?? .95}); if (!indoor || (r.pos.x > B[0] + .3 && r.pos.x < B[1] - .3 && r.pos.z > B[2] + .3 && r.pos.z < B[3] - .3)) break; fov += 4; }
+  { const lift = Math.max(0, (o.minY ?? 1.35) - r.pos.y); r.pos.y += lift; r.look.y = Math.max(r.look.y + lift * .6, .95); }
+  if (indoor) r.pos.y = Math.min(r.pos.y, o.maxY || 3.3);
+  (E3.frames = E3.frames || []).push([sc.name, k.t, +r.fov.toFixed(0), r.pos.toArray().map(v => +v.toFixed(2))]);
+  return [k.t, r.pos.toArray(), r.look.toArray(), r.fov]; }
+function e3Shots() {
+  SHOTS.length = 0;
+  Object.values(E3.SC).forEach(sc => (sc.shots || []).forEach(([a, b, keys, o = {}]) => {
+    const lock = {}; keys = keys.map(k => k.fr ? e3Frame(sc, k, o.map, lock) : k);
+    const cp = STAGE.camPath(keys), setName = Object.keys(SETS).find(k => SETS[k] === sc.set);
+    SHOTS.push({a, b, set: setName, scene: sc.name, stage: o.stage, card: o.card, ffTag: o.ffTag, news: o.news, rewind: o.rewind, hud: o.hud, noHud: o.noHud, shadowAt: o.shadowAt, shadowSize: o.shadowSize, fill: o.fill, qa: Object.assign({}, (keys.find(k => k && k.intent) || {}).intent, o.qa || {}),
+      f: t => { const tt = o.map ? o.map(t) : t; sc.crowds.forEach(C => C.hide = clear.get(C)); cp(CAM, o.camT ? o.camT(t) : t); e3Pose(sc, tt, o.hide || []); }});
+    // keep the lens clear: crowd agents at the camera or on the line to what it looks at are left out of this shot (fixed for the whole shot, so nobody pops)
+    const clear = new Map(); sc.crowds.forEach(C => { const H = new Set(); for (let q = 0; q <= 6; q++) { const t = a + (b - a) * q / 6, tt = o.camT ? o.camT(t) : t, k = (() => { cp(CAM, tt); return [CAM.position.clone(), keys.reduce((m, kk) => kk[0] <= tt ? kk : m, keys[0])[2]]; })();
+        const P = k[0], L = V(...k[1]), len = Math.hypot(L.x - P.x, L.z - P.z); if (P.y > 5 || len > 18) continue; const tc = o.map ? o.map(t) : t;
+        for (let i = 0; i < C.count; i++) { const d = C.agents[i]; if (d.ts < 0) continue; const age = Math.max(0, tc - d.ts), x = d.x + d.vx * age, z = d.z + d.vz * age;
+          if (Math.hypot(x - P.x, z - P.z) < 1.3 || e3SegD(x, z, P.x, P.z, P.x + (L.x - P.x) * Math.max(0, 1 - 1.1 / Math.max(len, 1.2)), P.z + (L.z - P.z) * Math.max(0, 1 - 1.1 / Math.max(len, 1.2))) < .75) H.add(i); } }
+      if (H.size) clear.set(C, H); });
+    SHOTS[SHOTS.length - 1].clearN = [...clear.values()].reduce((m, h) => m + h.size, 0);
+  }));
+  SHOTS.sort((x, y) => x.a - y.a);
+  E3.gaps = []; for (let i = 1; i < SHOTS.length; i++) if (Math.abs(SHOTS[i].a - SHOTS[i - 1].b) > 1e-6) E3.gaps.push([+SHOTS[i - 1].b.toFixed(3), +SHOTS[i].a.toFixed(3)]);
+  QA.crowds = [...new Set(Object.values(E3.SC).flatMap(sc => sc.crowds))];
+}

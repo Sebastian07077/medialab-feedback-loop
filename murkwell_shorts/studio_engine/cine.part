@@ -1,0 +1,186 @@
+// ===================== CINE: reusable, subject-relative cinematography + camera validation =====================
+// Every camera can be described by WHAT it shows (shot type, subjects, angle, side) instead of world coordinates.
+// CINE.key(sc, t, spec) -> camera key [t, pos, look, fov] for e3Shots; candidates are generated and scored by
+// CINE.evaluate (face visibility, occlusion, crop, headroom, subtitle band, camera inside geometry, subject size).
+// CINE.check(scene, cam, o) is the same evaluation run on ANY existing camera (used by the camera validator, camqa.mjs).
+//
+// spec: {type: 'ecu'|'cu'|'mcu'|'ms'|'full'|'wide'|'two'|'ots'|'pov'|'insert'|'establish',
+//        subj: character (or [a, b] for two / ots: a = shoulder, b = face), target: Object3D|Vector3 (insert / pov),
+//        side: radians off the subject's facing (0 = straight on; default 0.45 = three-quarter), angle: 'eye'|'low'|'high',
+//        lead: lead room toward the facing direction (default by type), fov, allowBack, span (search range, rad), region: Box3 (establish)}
+const CINE = (() => {
+  const SAFE = {top: .04, bottom: .66, left: .04, right: .96};   // captions sit at 0.71-0.78 of the frame height: faces stay above 0.66
+  const TYPES = {   // fh: frame height in head-heights (cu) or body-heights (full/wide); eye: eye line from the top of frame
+    ecu: {fh: 1.35, ref: 'head', eye: .42, lead: .0, fov: 30}, cu: {fh: 2.5, ref: 'head', eye: .36, lead: .05, fov: 34}, mcu: {fh: 3.8, ref: 'head', eye: .33, lead: .08, fov: 36},
+    ms: {fh: .72, ref: 'body', eye: .3, lead: .1, fov: 38}, full: {fh: 1.3, ref: 'body', eye: .28, lead: .1, fov: 40}, wide: {fh: 3.2, ref: 'body', eye: .42, lead: .1, fov: 46}};
+  const ANG = {eye: 0, low: -.26, high: .3};   // camera elevation relative to the eye line (radians)
+  const _ray = new THREE.Raycaster(), _v = new THREE.Vector3(), _q = new THREE.Quaternion();
+  const vis = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+  // ---------- subject geometry ----------
+  function info(ch) {
+    ch.updateMatrixWorld(true); const u = ch.userData, hb = new THREE.Box3().setFromObject(u.head), bb = new THREE.Box3();
+    ch.traverse(o => { if (o.isMesh && o.visible) bb.expandByObject(o); });
+    const eyes = (u.eyes || []).map(e => e.getWorldPosition(new THREE.Vector3())), mouth = u.mouth ? u.mouth.getWorldPosition(new THREE.Vector3()) : hb.getCenter(new THREE.Vector3());
+    const eye = eyes.length ? eyes.reduce((a, b) => a.add(b), new THREE.Vector3()).multiplyScalar(1 / eyes.length) : hb.getCenter(new THREE.Vector3());
+    const hf = new THREE.Vector3(0, 0, 1).applyQuaternion(u.head.getWorldQuaternion(_q)); hf.y = 0; if (hf.lengthSq() < 1e-6) hf.set(0, 0, 1); hf.normalize();
+    const bf = new THREE.Vector3(0, 0, 1).applyQuaternion(ch.getWorldQuaternion(_q)); bf.y = 0; bf.normalize();
+    const torso = [u.chest ? u.chest.getWorldPosition(new THREE.Vector3()) : bb.getCenter(new THREE.Vector3()), bb.getCenter(new THREE.Vector3()).setY(bb.min.y + (bb.max.y - bb.min.y) * .3)];
+    return {ch, hb, bb, eyes, eye, mouth, torso, face: hf, body: bf, headH: hb.max.y - hb.min.y, bodyH: bb.max.y - bb.min.y, feet: bb.min.y}; }
+  const yawOf = v => Math.atan2(v.x, v.z), dirOf = (y, p = 0) => new THREE.Vector3(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p));
+  // ---------- occluders: every visible mesh that is not one of the subjects (cached per scene and frame) ----------
+  const _sph = new THREE.Sphere();
+  // near: {c: Vector3, r} keeps only meshes whose bounds come within r of c (town sets hold thousands of meshes; rays only matter near the subject)
+  function occluders(scene, ignore, near) { const ign = new Set(); ignore.forEach(c => c && c.traverse && c.traverse(x => ign.add(x))); const out = [];
+    scene.traverse(x => { if (!x.isMesh || ign.has(x) || x.userData.noOcclude || x.isInstancedMesh && x.count === 0) return;
+      if (near && !x.isInstancedMesh && x.geometry) { if (!x.geometry.boundingSphere) x.geometry.computeBoundingSphere(); _sph.copy(x.geometry.boundingSphere).applyMatrix4(x.matrixWorld); if (_sph.center.distanceTo(near.c) - _sph.radius > near.r) return; } const m = Array.isArray(x.material) ? x.material[0] : x.material;
+      if (m && (m.transparent && m.opacity < .5 || m.visible === false)) return; if (x.geometry && x.geometry.type === 'PlaneGeometry' && x.userData.noFx) { /* signs/screens still occlude */ } if (vis(x)) { const g = x.geometry; if (g && !g.boundsTree && g.attributes.position && g.attributes.position.count > 120) g.computeBoundsTree({indirect: !g.index}); out.push(x); } }); return out; }
+  function blocked(cam, p, occ) { const d = p.clone().sub(cam), L = d.length(); _ray.set(cam, d.normalize()); _ray.near = .05; _ray.far = L - .03; return _ray.intersectObjects(occ, false).length > 0; }
+  function insideGeometry(cam, occ) {   // camera inside a solid: cast 6 axis rays; inside a closed box every ray hits a back face within the box
+    let n = 0; for (const d of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]]) { _ray.set(cam, _v.set(...d)); _ray.near = 0; _ray.far = 40; const h = _ray.intersectObjects(occ, false)[0];
+      if (h && h.face && h.face.normal.clone().transformDirection(h.object.matrixWorld).dot(_v) > .2) n++; } return n >= 4; }
+  function near(cam, occ, r = .12) { for (const d of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]]) { _ray.set(cam, _v.set(...d)); _ray.near = 0; _ray.far = r; if (_ray.intersectObjects(occ, false).length) return true; } return false; }
+  // ---------- projection ----------
+  const _pc = new THREE.PerspectiveCamera(40, 9 / 16, .05, 2000);
+  function setCam(pos, look, fov) { _pc.position.copy(pos); _pc.up.set(0, 1, 0); _pc.lookAt(look); _pc.fov = fov; _pc.updateProjectionMatrix(); _pc.updateMatrixWorld(true); return _pc; }
+  function scr(cam, p) { const q = p.clone().project(cam); return {x: (q.x + 1) / 2, y: (1 - q.y) / 2, z: q.z}; }   // 0..1, y down
+  function boxScr(cam, b) { let x0 = 9, x1 = -9, y0 = 9, y1 = -9, behind = false; for (let k = 0; k < 8; k++) { const s = scr(cam, _v.set(k & 1 ? b.max.x : b.min.x, k & 2 ? b.max.y : b.min.y, k & 4 ? b.max.z : b.min.z)); if (s.z > 1) behind = true; x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); y0 = Math.min(y0, s.y); y1 = Math.max(y1, s.y); } return {x0, x1, y0, y1, behind}; }
+  // ---------- evaluation of one camera against its subjects ----------
+  // returns {pen (lower is better), issues: [[code, severity, detail]], m: measurements}
+  function evaluate(scene, cam, S, o = {}) {
+    const issues = [], m = {}, add = (c, sev, d) => issues.push([c, sev, d]); let pen = 0;
+    const occ = o.occ || occluders(scene, S.map(s => s.ch).concat(o.ignore || []));
+    if (insideGeometry(cam.position, occ)) { add('cam_inside_geometry', 'critical', ''); pen += 100; } else if (near(cam.position, occ)) { add('cam_grazing_geometry', 'high', '<12 cm from a surface'); pen += 25; }
+    // near-field obstruction: furniture/walls between the lens and the subjects filling part of the frame (grid of 5x7 rays)
+    if (S.length && o.type !== 'insert' && o.type !== 'ots') { const dS = Math.min(...S.map(s => cam.position.distanceTo(s.eye))), far = Math.max(.3, dS * .6); let hit = 0, n = 0; const nd = new THREE.Vector2();
+      for (let gx = 0; gx < 5; gx++) for (let gy = 0; gy < 7; gy++) { nd.set(-.8 + gx * .4, -.86 + gy * .2867); _ray.setFromCamera(nd, cam); _ray.near = .05; _ray.far = far; n++; const h = _ray.intersectObjects(occ, false).find(q => !(q.face && q.face.normal.clone().transformDirection(q.object.matrixWorld).y > .9 && q.point.y < .08)); if (h) hit++; }   // the floor itself is not an obstruction
+      const fr = hit / n; m.obstr = +fr.toFixed(2); if (fr > .18) { add('frame_obstructed', 'high', `${(fr * 100) | 0}% of the frame blocked by near geometry`); pen += 60 * fr; } }
+    S.forEach((s, i) => { if (o.faceOf && !o.faceOf.includes(i)) return;
+      const hs = boxScr(cam, s.hb); const toCam = cam.position.clone().sub(s.eye); toCam.y = 0; toCam.normalize(); const facing = Math.acos(clamp(toCam.dot(s.face), -1, 1));
+      const pts = [...s.eyes, s.mouth]; const occN = pts.filter(p => blocked(cam.position, p, occ)).length / Math.max(1, pts.length);
+      const fc = scr(cam, s.eye), hh = hs.y1 - hs.y0; m['s' + i] = {facing: +facing.toFixed(2), occ: +occN.toFixed(2), head: +hh.toFixed(3), eyeY: +fc.y.toFixed(3), eyeX: +fc.x.toFixed(3), top: +hs.y0.toFixed(3)};
+      if (hs.behind || fc.z > 1) { add('subject_behind_camera', 'critical', s.ch.name); pen += 100; return; }
+      if (occN > .5) { add('face_occluded', 'critical', `${s.ch.name} ${(occN * 100) | 0}%`); pen += 60 * occN; } else if (occN > 0) { add('face_partly_occluded', 'high', `${s.ch.name} ${(occN * 100) | 0}%`); pen += 45 * occN; }
+      if (['two', 'full', 'ms', 'wide'].includes(o.type)) { const bo = s.torso.filter(p => blocked(cam.position, p, occ)).length / s.torso.length; m['s' + i].body = bo; if (bo > .4) { add('body_occluded', 'high', `${s.ch.name} ${(bo * 100) | 0}% (foreground clutter)`); pen += 25 * bo; } }
+      if (!o.allowBack && facing > 1.75) { add('back_of_head', 'high', `${s.ch.name} ${(facing * 57) | 0}°`); pen += 30; } else if (!o.allowBack && facing > 1.3) { add('profile_or_worse', 'info', `${(facing * 57) | 0}°`); pen += 6; }
+      // cropping: features (eyes, mouth) must be in frame; a tight close-up may crop the top of the head, not the side of the face
+      const fo = pts.some(q => { const w = scr(cam, q); return w.x < 0 || w.x > 1 || w.y < 0 || w.y > 1; }); const hw = Math.max(1e-6, hs.x1 - hs.x0), side = Math.max(0, -hs.x0, hs.x1 - 1) / hw;
+      if (fo) { add('face_cropped', 'critical', s.ch.name); pen += 80; } else if (side > .35) { add('head_cropped_side', 'high', `${s.ch.name} ${(side * 100) | 0}% of the head`); pen += 20 * side; }
+      if (!fo && fc.y < .12 && o.type !== 'ecu') { add('eyes_too_high', 'high', `eyes at ${(fc.y * 100) | 0}% height`); pen += 10; }
+      const mY = scr(cam, s.mouth).y + (hs.y1 - hs.y0) * .08; m['s' + i].mouthY = +mY.toFixed(3);   // a little below the mouth: the chin line
+      if (o.captions !== false && Math.max(fc.y, Math.min(mY, .82)) > SAFE.bottom && fc.y < .82) { add('face_in_caption_band', 'high', `eyes ${(fc.y * 100) | 0}% / mouth ${(mY * 100) | 0}% vs captions from 66%`); pen += 12 + 30 * Math.max(0, Math.min(mY, .82) - SAFE.bottom); }   // eyes OR mouth/chin inside the caption band
+      if (o.want) { const w = o.want; if (w.head) { const r = hh / w.head; if (r < .6) { add('subject_too_small', 'high', `head ${(hh * 100).toFixed(1)}% of frame, want ${(w.head * 100).toFixed(0)}%`); pen += 10 * (1 - r); } else if (r > 1.6 && o.type !== 'ecu') { add('subject_too_large', 'high', `head ${(hh * 100).toFixed(1)}%`); pen += 6 * (r - 1); } }
+        if (w.eye != null) pen += 10 * Math.abs(fc.y - w.eye); }
+    });
+    // foreground subjects (the shoulder in an over-the-shoulder) must frame the shot, not fill it, and must not cover the face
+    (o.fg || []).forEach(f => { const b = boxScr(cam, f.bb), w = Math.max(0, Math.min(1, b.x1) - Math.max(0, b.x0)), h = Math.max(0, Math.min(1, b.y1) - Math.max(0, b.y0)), a = w * h; m.fg = +a.toFixed(2);
+      if (a > .45) { add('foreground_dominates', 'high', `${f.ch.name} covers ${(a * 100) | 0}% of the frame`); pen += 40 * (a - .3); } });
+    if (o.target && o.target.isObject3D && !vis(o.target)) { add('action_not_visible', 'critical', `${o.target.name || 'story prop'} is hidden`); pen += 80; }
+    if (o.target) { const tp = o.target.isVector3 ? o.target : (o.target.isBox3 ? o.target.clone() : new THREE.Box3().setFromObject(o.target)).getCenter(new THREE.Vector3()); const ts = scr(cam, tp); m.target = {x: +ts.x.toFixed(3), y: +ts.y.toFixed(3)};
+      if (ts.z > 1 || ts.x < .05 || ts.x > .95 || ts.y < .05 || ts.y > .95) { add('action_out_of_frame', 'critical', ''); pen += 60; } else if (blocked(cam.position, tp, o.target.isObject3D ? (o._occT || (o._occT = occluders(scene, [o.target], {c: tp, r: 30}))) : occ)) { add('action_occluded', 'critical', 'hidden behind a body or prop'); pen += 50; } }   // the subjects' own bodies can hide the action
+    return {pen, issues, m}; }
+  // ---------- placement for one subject ----------
+  function place(s, T, yaw, angle, fov, lead, dist) {
+    const span = T.ref === 'head' ? s.headH * T.fh : Math.max(s.bodyH * T.fh, s.headH * (T.minHeads || 3.4)),   // big-headed (child) proportions: a body framing never gets tighter than a medium close-up
+      d = dist ?? span / (2 * Math.tan(fov * Math.PI / 360)), el = ANG[angle] ?? 0;
+    const pos = s.eye.clone().add(dirOf(yaw).multiplyScalar(d * Math.cos(el))).add(V(0, d * Math.sin(el), 0));
+    const look = s.eye.clone().add(V(0, -(.5 - T.eye) * span, 0));   // eye line T.eye from the top
+    const side = new THREE.Vector3().crossVectors(V(0, 1, 0), dirOf(yaw)).normalize(), fl = s.face.dot(side); look.addScaledVector(side, -Math.sign(fl) * lead * span * 9 / 16);   // room in front of the face
+    if (pos.y < s.feet + .25) pos.y = s.feet + .25; return {pos, look, d, span}; }
+  // ---------- the public shot builder ----------
+  function shot(scene, spec) { const _t0 = performance.now(); const r = shot_(scene, spec); if (!spec._esc && !spec._inner) { const L = CINE.log[CINE.log.length - 1]; if (L) { L.ms = Math.round(performance.now() - _t0); if (window.CINE_VERBOSE) console.log("cine", L.type, L.subj.join("+"), L.ms); } } return r; }
+  function shot_(scene, spec) {
+    const subs = (Array.isArray(spec.subj) ? spec.subj : [spec.subj]).filter(Boolean), S = subs.map(info), type = spec.type || 'mcu', T = TYPES[type] || TYPES.mcu;
+    const S_c = S.reduce((a, q) => a.add(q.eye), new THREE.Vector3()).multiplyScalar(1 / Math.max(1, S.length)), nearR = S.length ? {c: S_c, r: spec.nearR ?? 30} : spec.target ? {c: (spec.target.isVector3 ? spec.target.clone() : (spec.target.isBox3 ? spec.target.clone() : new THREE.Box3().setFromObject(spec.target)).getCenter(new THREE.Vector3())), r: spec.nearR ?? 30} : null;
+    const occ = occluders(scene, subs.concat(spec.ignore || []), nearR), others = spec.others || [];
+    const occOTS = type === 'ots' ? occluders(scene, subs.slice(1).concat(spec.ignore || []), nearR) : null;
+    const cands = [], span = spec.span ?? 1.0, offs = [0]; for (let a = .2; a <= span + 1e-6; a += .2) offs.push(a, -a);
+    const fov0 = spec.fov || T.fov, angle = spec.angle || 'eye';
+    const build = (yaw, dk, fk) => {
+      const fov = fov0 * fk; let pos, look, want = {};
+      if (type === 'two') { const [a, b] = S, mid = a.eye.clone().add(b.eye).multiplyScalar(.5), w = Math.hypot(a.eye.x - b.eye.x, a.eye.z - b.eye.z) + Math.max(a.headH, b.headH) * 3.2;
+        const hspan = Math.max(w * 16 / 9 / .8, (Math.max(a.hb.max.y, b.hb.max.y) - Math.min(a.feet, b.feet)) * (spec.full ? 1.2 : .62)), d = hspan / (2 * Math.tan(fov * Math.PI / 360)) * dk;
+        pos = mid.clone().add(dirOf(yaw).multiplyScalar(d)).add(V(0, d * Math.sin(ANG[angle] || 0), 0)); look = mid.clone().add(V(0, -.18 * hspan, 0)); want = {eye: .34}; }
+      else if (type === 'ots') { const [a, b] = S, ab = b.eye.clone().sub(a.eye); ab.y = 0; const L = ab.length(); ab.normalize(); const sd = new THREE.Vector3().crossVectors(V(0, 1, 0), ab).normalize().multiplyScalar(yaw || 1);
+        pos = a.eye.clone().addScaledVector(ab, -(.55 + a.headH * .6) * dk).addScaledVector(sd, a.headH * 1.05); pos.y = lerp(a.eye.y, b.eye.y, .35) + a.headH * .2; look = b.eye.clone().add(V(0, -b.headH * .35, 0)); want = {head: .16, eye: .36}; }
+      else if (type === 'pov') { const [a] = S; pos = a.eye.clone().addScaledVector(a.face, .05); look = spec.target.isVector3 ? spec.target.clone() : new THREE.Box3().setFromObject(spec.target).getCenter(new THREE.Vector3()); }
+      else if (type === 'insert') { const bx = spec.target.isBox3 ? spec.target : new THREE.Box3().setFromObject(spec.target), c = bx.getCenter(new THREE.Vector3()), sz = bx.getSize(new THREE.Vector3()), r = Math.max(sz.x, sz.y, sz.z, .15);
+        const d = r / .45 / (2 * Math.tan(fov * Math.PI / 360)) * dk, el = spec.elev ?? .45; pos = c.clone().add(dirOf(yaw, el).multiplyScalar(d)); look = c.clone(); }
+      else if (type === 'establish') { const bx = spec.region, c = bx.getCenter(new THREE.Vector3()), sz = bx.getSize(new THREE.Vector3()), r = Math.max(sz.x, sz.z) * .6, el = spec.elev ?? .5;
+        const d = r / (2 * Math.tan(fov * Math.PI / 360) * 9 / 16) * dk; pos = c.clone().add(dirOf(yaw, el).multiplyScalar(d)); look = c.clone(); }
+      else { const s = S[0], p = place(s, T, yaw, angle, fov, spec.lead ?? T.lead); const d = p.d * dk; pos = s.eye.clone().add(p.pos.clone().sub(s.eye).normalize().multiplyScalar(d)); look = p.look;
+        if (T.ref === 'head') want = {head: 1 / T.fh, eye: T.eye}; else want = {eye: T.eye}; }
+      return {pos, look, fov, want}; };
+    // the requested bearing: relative to the subject's face (or the pair), straight-on = 0
+    let base; if (spec.yaw != null) base = spec.yaw; else if (type === 'two') { const [a, b] = S, ab = b.eye.clone().sub(a.eye); const n = V(-ab.z, 0, ab.x).normalize(); if (n.dot(a.face) + n.dot(b.face) < 0) n.negate(); base = yawOf(n); }
+    else if (type === 'ots' || type === 'pov') base = 1; else if (type === 'insert' || type === 'establish') base = spec.bearing ?? 0; else base = yawOf(S[0].face) + (spec.side ?? .45);
+    const dks = type === 'pov' ? [1] : type === 'ots' ? [1, 1.35, 1.7] : [1, .85, 1.18], fks = type === 'pov' ? [1] : [1, .85, 1.2];
+    for (const off of (type === 'ots' ? [1, -1, 1.6, -1.6] : offs)) for (const dk of dks) for (const fk of fks) { const yaw = type === 'ots' ? off : base + off, c = build(yaw, dk * (spec.dist ?? 1), fk); if (!c.pos) continue; setCam(c.pos, c.look, c.fov);
+      const faceOf = type === 'ots' ? [1] : type === 'pov' || type === 'insert' || type === 'establish' ? [] : undefined;
+      const ev = evaluate(scene, _pc, S, {occ: type === 'ots' ? occOTS : occ, fg: type === 'ots' ? [S[0]] : null, type, want: c.want, faceOf, allowBack: spec.allowBack, target: spec.target && (spec.targetFrom == null || spec._t == null || spec._t >= spec.targetFrom) ? spec.target : null, others, captions: spec.captions});
+      ev.pen += Math.abs(off) * (spec.stiff ?? 6) + Math.abs(dk - 1) * 4 + Math.abs(fk - 1) * 4;
+      if (spec.prev) { const [pp, pl] = spec.prev, d0 = c.look.clone().sub(c.pos).normalize(), d1 = pl.clone().sub(pp).normalize(); ev.pen += pp.distanceTo(c.pos) * (spec.cont ?? 10) + Math.acos(clamp(d0.dot(d1), -1, 1)) * 25; }   // continuity for moving cameras
+      cands.push({...c, ev, off, dk, fk}); }
+    cands.sort((a, b) => a.ev.pen - b.ev.pen);
+    // escalation: tight interiors / blocked bearings. If nothing acceptable was found, widen the bearing search and allow a closer camera with a wider lens
+    if (cands[0].ev.pen > 12 && type !== 'pov' && type !== 'ots' && !spec._esc) { const alt = shot_(scene, {...spec, _esc: true, span: Math.PI, fov: Math.min(70, fov0 * 1.45), stiff: (spec.stiff ?? 6) * .5, dist: .62});
+      let win = alt.ev.pen + 4 < cands[0].ev.pen ? alt : cands[0];
+      if (win.ev.pen > 12 && !spec.angle) for (const ang of ['high', 'low']) { const a2 = shot_(scene, {...spec, _esc: true, angle: ang, stiff: (spec.stiff ?? 6) * .5}); if (a2.ev.pen + 4 < win.ev.pen) win = a2; }   // a raised or lowered lens clears furniture
+      if (win !== cands[0]) return win; }
+    const best = cands[0];
+    (CINE.log = CINE.log || []).push({scene: scene.name || '', type, subj: subs.map(c => c.name), pen: +best.ev.pen.toFixed(1), off: best.off, issues: best.ev.issues.map(i => i.join(':'))});
+    return best; }
+  // key for e3Shots at time t (poses the scene first)
+  const intentOf = spec => ({targetFrom: spec.targetFrom, target: spec.target && spec.target.isObject3D ? (spec.target.name || (spec.target.name = 'prop_' + spec.target.id)) : undefined, type: spec.type || 'mcu', subj: (Array.isArray(spec.subj) ? spec.subj : [spec.subj]).filter(Boolean).map(c => c.name), insert: spec.type === 'insert' || spec.type === 'establish' || undefined, allowBack: spec.allowBack});
+  // ---------- solve cache: solved cameras are stored by scene + time + spec signature (+ solver version) and reused on the next load ----------
+  const VER = 'cine-3';
+  const norm = x => { if (x == null || typeof x === 'boolean' || typeof x === 'string') return x; if (typeof x === 'number') return +x.toFixed(4); if (typeof x === 'function') return undefined;
+    if (x.isObject3D) return '@' + (x.name || 'unnamed'); if (x.isVector3) return x.toArray().map(q => +q.toFixed(3)); if (x.isBox3) return [x.min, x.max].map(q => q.toArray().map(w => +w.toFixed(3)));
+    if (Array.isArray(x)) return x.map(norm); const o = {}; for (const k of Object.keys(x).sort()) { if (k[0] === '_' || k === 'prev') continue; const v = norm(x[k]); if (v !== undefined) o[k] = v; } return o; };
+  const sig = v => JSON.stringify(norm(v));   // Object3D.toJSON would run inside JSON.stringify, so the spec is normalised first (characters by name)
+  const CACHE = () => (typeof window !== 'undefined' && window.CINE_CACHE) || {}, NEW = {};
+  const cached = (id, make) => { const c = CACHE()[id]; if (c) { const ks = c.ks.map(k => k.slice()); ks.intent = c.intent; if (ks.length && c.intent) ks[0].intent = c.intent; return ks; } const ks = make(); NEW[id] = {ks: ks.map(k => k.slice ? k.slice() : k), intent: ks.intent || (ks[0] && ks[0].intent)}; return ks; };
+  // scene state at the solve time is part of the cache key: if staging changes (an actor moves, a prop appears), the camera is solved again
+  const stateSig = (sc, ts, spec) => { const subs = [].concat(spec.subj || [], spec.target && spec.target.isObject3D ? [spec.target] : []); const out = [];
+    for (const t of ts) { e3Pose(sc, t); sc.set.updateMatrixWorld(true); for (const o of subs) { const p = o.getWorldPosition(new THREE.Vector3()); out.push(vis(o) ? 1 : 0, ...p.toArray().map(v => Math.round(v * 50))); if (o.userData && o.userData.head) { const f = info(o).face; out.push(Math.round(Math.atan2(f.x, f.z) * 20)); } /* where the face points is part of the state */ } } return out.join(','); };
+  const _skip = sc => typeof window !== 'undefined' && window.CINE_ONLY && sc.name !== window.CINE_ONLY;   // dev: solve one scene only
+  function key(sc, t, spec) { if (_skip(sc)) { const k = [t, [0, 2, 5], [0, 1, 0], 40]; k.intent = intentOf(spec); return k; }
+    const r = cached(['k', VER, sc.name, +t.toFixed(3), sig(spec), stateSig(sc, [t], spec)].join('|'), () => { const k = key_(sc, t, spec); const w = [k]; w.intent = k.intent; return w; }); const k = r[0]; k.intent = r.intent; return k; }
+  function key_(sc, t, spec) { e3Pose(sc, t); sc.set.updateMatrixWorld(true); const b = shot(sc.set, {...spec, _t: t}); const k = [t, b.pos.toArray(), b.look.toArray(), b.fov]; k.intent = intentOf(spec); return k; }
+  // a moving camera: samples the shot every `step` seconds and smooths it (tracking / dolly / pullback via spec.dk(t) or spec.to)
+  // The whole shot is planned: several starting sides are tried and the run with the lowest total penalty wins, so a character who turns
+  // during the shot stays readable (the camera is placed where the face will be, not only where it starts). Continuity keeps it from flipping.
+  function track(sc, t0, t1, spec, o = {}) { if (_skip(sc)) return track_(sc, t0, t1, spec, o); return cached(['t', VER, sc.name, +t0.toFixed(3), +t1.toFixed(3), sig(spec), sig(o), stateSig(sc, [t0, (t0 + t1) / 2, t1], spec)].join('|'), () => { const ks = track_(sc, t0, t1, spec, o); ks.intent = ks[0].intent; return ks; }); }
+  function track_(sc, t0, t1, spec, o = {}) { const step = o.step ?? .5; if (_skip(sc)) { const ks = [[t0, [0, 2, 5], [0, 1, 0], 40], [t1, [0, 2, 5], [0, 1, 0], 40]]; ks[0].intent = intentOf(spec); return ks; }
+    const run = (side, st = step) => { const ks = []; let lockYaw = null, prev = null, tot = 0;
+      for (let t = t0; t <= t1 + 1e-6; t = Math.min(t1, t + st)) { const sp = {...spec, _inner: true, _t: t}; if (side != null) sp.side = side; if (lockYaw != null && o.world === true) { sp.yaw = lockYaw; sp.span = .4; } if (prev) sp.prev = prev;
+        if (o.dolly) { const u = (t - t0) / Math.max(1e-6, t1 - t0); sp.fov = (spec.fov || (TYPES[spec.type] || TYPES.mcu).fov) * (1 + (o.dolly - 1) * u); }
+        e3Pose(sc, t); sc.set.updateMatrixWorld(true); const b = shot(sc.set, sp); tot += b.ev.pen; prev = [b.pos.clone(), b.look.clone()]; if (lockYaw == null) lockYaw = Math.atan2(b.pos.x - b.look.x, b.pos.z - b.look.z); ks.push([t, b.pos.toArray(), b.look.toArray(), b.fov]); if (t >= t1) break; }
+      return {ks, tot}; };
+    const s0 = spec.side ?? .45, sides = spec.side != null || ['two', 'ots', 'pov', 'insert', 'establish'].includes(spec.type) ? [null] : [s0, -s0, 0, .9, -.9];
+    // pick the side on a coarse pass (start / middle / end), then solve the full track once on that side
+    let bs = sides[0]; if (sides.length > 1) { let bt = 1e18; const cs = (t1 - t0) > 2 ? (t1 - t0) / 3 - 1e-6 : step; for (const sd of sides) { const r = run(sd, cs); if (r.tot < bt) { bt = r.tot; bs = sd; } } }
+    let best = run(bs);
+    // coverage alternatives: when the preferred setup cannot be made clean, the next-best framing the director listed is used instead
+    if (spec.alts && best.tot / Math.max(1, best.ks.length) > 8) { for (const alt of spec.alts) { const r = track_(sc, t0, t1, {...alt, alts: null}, o); r.tot = r.tot ?? 0; const avg = r._avg ?? 1e9; if (avg + 2 < best.tot / Math.max(1, best.ks.length)) { r.intent = intentOf(alt); return r; } } }
+    const ks = best.ks; for (let k = 1; k < ks.length - 1; k++) for (const j of [1, 2]) for (let a = 0; a < 3; a++) ks[k][j][a] = (ks[k - 1][j][a] + 2 * ks[k][j][a] + ks[k + 1][j][a]) / 4;   // soften
+    ks[0].intent = intentOf(spec); ks._avg = best.tot / Math.max(1, ks.length); return ks; }
+  // ---------- validation of an existing camera: infers the primary subject (largest unoccluded head in frame) ----------
+  function check(scene, cam, o = {}) {
+    const rigs = []; scene.traverse(x => { if (x.userData && x.userData.head && x.userData.legs && vis(x) && x.scale.x > .3) rigs.push(x); });
+    cam.updateMatrixWorld(true); const cp = cam.position;
+    const S = rigs.map(info).map(s => { const h = boxScr(cam, s.hb), e = scr(cam, s.eye), tc = cp.clone().sub(s.eye); tc.y = 0; tc.normalize(); const fac = Math.acos(clamp(tc.dot(s.face), -1, 1));
+      const inF = !h.behind && e.z < 1 && e.x > 0 && e.x < 1 && e.y > 0 && e.y < 1; return {s, h, inF, fac, score: (h.y1 - h.y0) * (inF ? 1 : .15) * (fac < 1.75 ? 1 : .35) * (1 - Math.min(.6, Math.abs(e.x - .5)))}; })
+      .filter(q => !q.h.behind && q.h.x1 > 0 && q.h.x0 < 1 && q.h.y1 > 0 && q.h.y0 < 1).sort((a, b) => b.score - a.score);
+    if (o.insert) { const occ = occluders(scene, []); const iss = insideGeometry(cp, occ) ? [['cam_inside_geometry', 'critical', '']] : []; return {subject: null, insert: true, issues: iss, pen: 0, m: {}}; }
+    if (o.subj && o.subj.length) {   // declared subjects: evaluate exactly those (all of them must read), no inference
+      const D = rigs.filter(r => o.subj.includes(r.name)).map(info); if (D.length) { const ots = o.type === 'ots', fi = D.findIndex(d => d.ch.name === o.subj[1]), sh = D.find(d => d.ch.name === o.subj[0]);
+        const tg = o.target ? scene.getObjectByName(o.target) : null;
+        const ev = evaluate(scene, cam, D, {target: tg || undefined, type: o.type, allowBack: o.allowBack, others: rigs, captions: o.captions, faceOf: ots ? [fi] : undefined, fg: ots && sh ? [sh] : null, occ: ots ? occluders(scene, D.filter(d => d !== sh).map(d => d.ch)) : undefined}); return {subject: o.subj.join('+'), declared: true, ...ev}; } }
+    if (!S.length) return {subject: null, issues: [], pen: 0, m: {}};
+    const prim = S[0].s, hh = S[0].h.y1 - S[0].h.y0; if (hh < .035 && !o.subj) return {subject: null, wide: true, issues: [], pen: 0, m: {head: hh}};   // a wide / crowd shot: no single subject
+    const ev = evaluate(scene, cam, [prim], {type: o.type, allowBack: o.allowBack, others: rigs, captions: o.captions});
+    return {subject: prim.ch.name, ...ev}; }
+  return {TYPES, SAFE, info, shot, key, track, evaluate, check, occluders, setCam, cacheNew: () => NEW, VER};
+})();
+// shorthand used by scene code: a camera key described by what it shows
+const CK = (sc, t, spec) => CINE.key(sc, t, spec);
