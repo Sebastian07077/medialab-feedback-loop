@@ -139,3 +139,7 @@ A. Review:
 - murkwell-shorts/evil_child/final.mp4: overall 99. Low: pauses over 1.2 s at 10.6/18.9/24.1/31.8/51.0, 11% of motion events with a sound. 37 cuts, -14.4 LUFS.
 - clone_lies/v2/ep003_v2_final.mp4 (re-rendered since 7:42 PM): overall 97. Same 11.7 s shot; audio now flags a thin low end and harsh 1–3 kHz mids (low severity).
 B. Blockers: none. C. No engine work.
+
+## 7:42 AM Dec 20 — craft review run (engine frozen)
+A. Review: murkwell-shorts/evil_child/v4/evil_child_v4_final.mp4: overall 99, same low flags as v3 (five pauses over 1.2 s, 11% of motion events with a sound). 40 cuts, longest 6.9 s, -14.4 LUFS. evil_child/final.mp4 re-touched; same scores as 10:42 PM.
+B. Blockers: none. C. No engine work.
