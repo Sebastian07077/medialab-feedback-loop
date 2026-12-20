@@ -1,0 +1,485 @@
+// =====================================================================
+// MOTION v2 (2026-12-17). Opt-in acting layer for cubeling characters. Still stateless: every pose is
+// a pure function of t, so stills, previews and finals always agree. Builds on motion.part (articulate, rest).
+//
+//   Timing      M2.spring(x, settle, zeta)  step response with overshoot (anticipation/follow-through come from these)
+//               M2.ring(x, hz, decay)       decaying oscillation after an impulse (lanterns, bags, heads)
+//               M2.trap(u, acc)             trapezoid velocity profile: ease into and out of a move (M2.easeWalk)
+//               M2.keys(t, list, settle)    sum of spring steps between keyed values: [[t, value], ...]
+//               M2.lowpass(fn, t, win, n)   stateless smoothing of any function of time (camera targets)
+//   Locomotion  M2.locomote(ch, t, path)    distance-driven gait (feet don't skate), speed-scaled stride,
+//                                           start/stop blend, stop settle, path-facing with turn lag
+//   Grounding   M2.ground(ch, y)            lowers/raises hips so the lowest shoe sits exactly on the floor
+//   Gaze        M2.gaze(ch, t, keys, o)     keys [t, x, z, pitch]: pitch + looks DOWN, - looks UP (radians); eyes first, head follows, chest last; blinks on big saccades
+//   Face        M2.face(ch, t, o)           irregular blinks, syllable lip shapes, brows from emotion
+//   Body        M2.posture(ch, w)           emotion presets: tense, afraid, confident, sly, hurt, relaxed
+//               M2.breathe(ch, t, o)        breathing with in-breaths before phrases
+//               M2.gesture(ch, t, o)        talk beats with anticipation and hold, varied per phrase
+//               M2.react(ch, t, t0, kind)   flinch / startle recoil with recovery; returns a root offset
+//   Contact     M2.reach(ch, side, target)  two-bone arm IK: put a hand on a world point
+//               M2.blobs(ch, y)             soft contact shadows under each foot
+//   Camera      M2.cam(cam, o)              smoothed look target, eased dolly, low-frequency operator drift
+// =====================================================================
+const M2 = (() => {
+  const TAU = Math.PI * 2;
+  const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+  // critically-under-damped step response, 0 -> 1, overshoots by roughly e^(-pi*zeta/sqrt(1-zeta^2))
+  function spring(x, settle = .35, zeta = .55) {
+    if (x <= 0) return 0; const w = 4.6 / (zeta * settle), wd = w * Math.sqrt(1 - zeta * zeta);
+    return 1 - Math.exp(-zeta * w * x) * (Math.cos(wd * x) + zeta / Math.sqrt(1 - zeta * zeta) * Math.sin(wd * x));
+  }
+  const ring = (x, hz = 1.6, decay = .7) => x <= 0 ? 0 : Math.exp(-x / decay) * Math.sin(TAU * hz * x);
+  function trap(u, a = .25) {                   // position along a move whose velocity ramps up, cruises, ramps down
+    u = clamp(u); const vmax = 1 / (1 - a);
+    if (u < a) return .5 * vmax * u * u / a;
+    if (u > 1 - a) { const r = 1 - u; return 1 - .5 * vmax * r * r / a; }
+    return .5 * vmax * a + vmax * (u - a);
+  }
+  // eased onset (50 ms) for big moves: a bare spring starts at full acceleration, which reads as a one-frame jolt
+  const onset = (x, d = .05) => x <= 0 ? 0 : x < d ? x * x / (2 * d) : x - d / 2;
+  function keys(t, list, settle = .35, zeta = .6) {
+    let v = list[0][1]; for (let i = 1; i < list.length; i++) v += (list[i][1] - list[i - 1][1]) * spring(onset(t - list[i][0]), list[i][2] ?? settle, zeta); return v;
+  }
+  function lowpass(fn, t, win = .4, n = 6) {    // centred, triangular-weighted average of fn over [t - win/2, t + win/2]: smooth, and no lag
+    let acc = null, wsum = 0;                     // (offline renders can look ahead, so the camera never trails its subject)
+    for (let i = -n; i <= n; i++) { const w = n + 1 - Math.abs(i), v = fn(t + win * .5 * i / n); wsum += w;
+      if (typeof v === 'number') acc = (acc || 0) + v * w; else { acc = acc || v.clone().multiplyScalar(0); acc.addScaledVector(v, w); } }
+    return typeof acc === 'number' ? acc / wsum : acc.multiplyScalar(1 / wsum);
+  }
+  const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+  // ---------- locomotion ----------
+  // path: {at(t) -> {x, z} in world, t0, t1, kind: 'walk'|'run'|'sneak'|'limp', y(t)? floor height}
+  const KIND = {walk: {th: .52, kn: .8, sh: .42, el: -.32, bob: .045, lean: .05, tw: .13, stride: 1.25},
+                run: {th: .9, kn: 1.4, sh: .85, el: -1.25, bob: .09, lean: .18, tw: .2, stride: 2.4},
+                sneak: {th: .4, kn: .95, sh: .18, el: -.9, bob: .02, lean: .22, tw: .06, stride: .8},
+                limp: {th: .4, kn: .55, sh: .3, el: -.3, bob: .07, lean: .08, tw: .16, stride: .85},
+                lunge: {th: .95, kn: 1.5, sh: .3, el: -.5, bob: .09, lean: .3, tw: .1, stride: 2.6}};   // infected sprint (arms reach in the scene)
+  // stride that matches the leg swing: a planted foot moves back at L * dTheta/dt, so phase rate = v / (L * thigh * amp)
+  const LEG = .74, ampOf = v => .55 + .45 * clamp(v / 1.4), onOf = v => clamp(v / .45);
+  const CYCLE = {walk: 1.15, run: 1.6, sneak: .8, limp: .9, lunge: 2.2};   // longest full stride (m) these short legs can plant without dragging
+  const phaseRate = (v, P, kind) => Math.max(v * Math.PI / 2 / (LEG * Math.sin(P.th) * Math.max(.25, onOf(v) * ampOf(v))), v / (CYCLE[kind] || 1.15) * TAU);   // mean stance foot speed = v, cadence rises with speed
+  function speedAt(path, t) { const a = path.at(t - .02), b = path.at(t + .02); return Math.hypot(b.x - a.x, b.z - a.z) / .04; }
+  function phaseAt(path, t, P) {                // integral of speed / stride from the start of the path: feet plant
+    const t0 = path.t0, t1 = Math.min(t, path.t1 + .6); if (t1 <= t0) return 0; const n = Math.max(8, Math.ceil((t1 - t0) * 40));
+    let ph = 0, prev = path.at(t0); const dt = (t1 - t0) / n; for (let i = 1; i <= n; i++) { const q = path.at(t0 + dt * i), v = Math.hypot(q.x - prev.x, q.z - prev.z) / dt; ph += phaseRate(v, P, path.kind) * dt; prev = q; }
+    return ph;
+  }
+  function locomote(ch, t, path, o = {}) {
+    const u = ch.userData, P = KIND[path.kind || 'walk'], v = speedAt(path, t), on = onOf(v), ph = phaseAt(path, t, P) + (o.phase || 0);
+    const amp = on * ampOf(v), s = Math.sin(ph), c = Math.cos(ph);
+    u.legs[0].rotation.x = s * P.th * amp; u.legs[1].rotation.x = -s * P.th * amp;
+    if (u.knees) { u.knees[0].rotation.x = (Math.max(0, -c) * P.kn + .1) * amp + .03; u.knees[1].rotation.x = (Math.max(0, c) * P.kn + .1) * amp + .03; }
+    // swing clearance: the swinging thigh flexes a little more mid-swing so the shoe clears the floor (reads as a step, not a shuffle)
+    u.legs[0].rotation.x -= .22 * Math.max(0, -c) * amp; u.legs[1].rotation.x -= .22 * Math.max(0, c) * amp;
+    if (path.kind === 'limp') { u.knees[1].rotation.x *= .35; u.legs[1].rotation.x *= .6; }
+    // acceleration lean: body tips into acceleration, back when braking
+    const acc = (speedAt(path, t + .08) - speedAt(path, t - .08)) / .16;
+    u.hips.position.y = (Math.abs(c) * P.bob - P.bob * .35) * amp + (path.kind === 'limp' ? Math.max(0, -s) * .05 * amp : 0);
+    u.hips.rotation.x = P.lean * amp + clamp(acc * .03, -.12, .12);
+    u.hips.rotation.y = -s * P.tw * .5 * amp; u.hips.rotation.z = .05 * Math.sin(ph) * amp;
+    u.hips.position.x = Math.sin(ph) * .035 * amp;                      // weight moves over the planted foot (pelvis over the stance leg)
+    // contact compression: a short dip right after each foot lands sells weight (cos crosses zero at contact)
+    u.hips.position.y -= .018 * Math.pow(Math.max(0, 1 - Math.abs(c) * 1.6), 2) * amp;
+    if (u.chest) { u.chest.rotation.y = s * P.tw * amp; u.chest.rotation.x = (path.kind === 'sneak' ? .2 : 0) - clamp(acc * .02, -.06, .06); u.chest.scale.y = 1 + .015 * Math.abs(c) * amp; }
+    u.arms[0].rotation.x = -s * P.sh * amp + (path.kind === 'sneak' ? -.5 : 0) + clamp(-acc * .04, -.15, .15);
+    u.arms[1].rotation.x = s * P.sh * amp + (path.kind === 'sneak' ? -.5 : 0) + clamp(-acc * .04, -.15, .15);
+    u.arms.forEach((a, i) => a.rotation.z = (i ? 1 : -1) * (.07 + .03 * amp));
+    if (u.elbows) { u.elbows[0].rotation.x = P.el * (.4 + .6 * amp) - Math.max(0, s) * .3 * amp; u.elbows[1].rotation.x = P.el * (.4 + .6 * amp) - Math.max(0, -s) * .3 * amp; }
+    u.head.rotation.y = -(u.chest ? u.chest.rotation.y : 0) * .85; u.head.rotation.x = -P.lean * .5 * amp + c * .025 * amp;
+    if (path.kind === 'run') {   // sprint style: chest drives forward, hands pump up and across the body, the head stays level (eyes on the horizon)
+      if (u.chest) u.chest.rotation.x += .14 * amp;
+      u.arms.forEach((a, i) => { const fwd = Math.max(0, (i ? s : -s)); a.rotation.z += (i ? -1 : 1) * .16 * fwd * amp; a.rotation.x -= .12 * fwd * amp; });
+      u.head.rotation.x -= .14 * amp + (Math.abs(c) - .5) * .04 * amp;   // cancel the extra chest pitch and most of the bob nod
+    }
+    // stop settle: after the path ends the body sways back once, then forward, then rests
+    // anticipation before each departure (weight onto the stance foot, slight lean back), settle after every stop, not only the last
+    let sinceStop = t - path.t1, toGo = 1e9;
+    if (path.runs && path.runs.length) { const done = path.runs.filter(r => r.t1 <= t); sinceStop = done.length ? t - done[done.length - 1].t1 : -1;
+      const nxt = path.runs.find(r => r.t0 > t); if (nxt) toGo = nxt.t0 - t; if (path.runs.some(r => t > r.t0 && t < r.t1)) sinceStop = -1; }
+    if (toGo < .35) { const a = Math.sin(Math.PI * clamp(1 - toGo / .35)); const ff = path._ff && path._ff.find(e => e.t >= t + toGo - .05); const stance = ff ? 1 - ff.foot : 1;
+      u.hips.position.x += (stance ? 1 : -1) * .03 * a; u.hips.rotation.z += (stance ? -1 : 1) * .03 * a; u.hips.rotation.x -= .03 * a; if (u.chest) u.chest.rotation.x -= .02 * a; }
+    if (sinceStop > 0) { const k = M2.ring(sinceStop, 1.3, .35) * .07; u.hips.rotation.x += k; if (u.chest) u.chest.rotation.x += k * .6; u.head.rotation.x -= k * .8; u.arms.forEach(a => a.rotation.x += k * 2.2); }
+    // facing: yaw follows the travel direction with a lag (the body turns into a curve, not on a pin)
+    if (o.face !== false) { const a = path.at(t - .25), b = path.at(Math.min(t + .05, path.t1)); if (Math.hypot(b.x - a.x, b.z - a.z) > .02) ch.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); }
+    return {speed: v, on, phase: ph};
+  }
+
+  // heel strikes: phase crosses pi/2 + k*pi. Returns [{t, foot}] inside [ta, tb] (for dust, footstep sounds, camera bumps)
+  function footfalls(path, ta, tb, o = {}) {
+    const P = KIND[path.kind || 'walk'], out = [], dt = 1 / 120, t0 = Math.min(path.t0, ta);
+    let ph = o.phase || 0, prev = path.at(t0), prevPh = ph;
+    for (let t = t0 + dt; t <= Math.min(tb, path.t1 + .6); t += dt) {
+      const q = path.at(t), v = Math.hypot(q.x - prev.x, q.z - prev.z) / dt;
+      if (t > path.t0) ph += phaseRate(v, P, path.kind) * dt;
+      const k0 = Math.floor((prevPh - Math.PI / 2) / Math.PI), k1 = Math.floor((ph - Math.PI / 2) / Math.PI);
+      if (k1 > k0 && t >= ta && v > .3) out.push({t, foot: ((k1 % 2) + 2) % 2, speed: v});
+      prev = q; prevPh = ph;
+    }
+    return out;
+  }
+  // two-bone leg IK: keep feet planted at stance positions while the hips shift, bob, crouch or twist.
+  // w: [left, right] 0..1 (0 = leave the leg as posed). Stance spot in the character's root space: x = +-width, z = fwd[i].
+  const _q = new THREE.Vector3();
+  function legIK(ch, i, world, k = 1) {             // exact two-bone solve for this rig (Euler XYZ: roll about z, then pitch about x; knee bends back)
+    const u = ch.userData, leg = u.legs[i], L1 = .36, L2 = .39; _q.copy(world); u.hips.worldToLocal(_q); _q.sub(leg.position);
+    const Dm = L1 + L2 - .001, Dr = _q.length(), Dk = .9 * Dm, D = clamp(Dr > Dk ? Dk + (Dm - Dk) * Math.tanh((Dr - Dk) / (Dm - Dk)) : Dr, .12, Dm);   // soft limit near full extension: the knee eases straight instead of popping
+    const bend = Math.acos(clamp((D * D - L1 * L1 - L2 * L2) / (2 * L1 * L2), -1, 1));
+    const A = L1 + L2 * Math.cos(bend), B = L2 * Math.sin(bend), gam = Math.asin(clamp(_q.x / Math.max(A, 1e-4), -1, 1));
+    const alpha = wrap(Math.atan2(_q.z, _q.y) - Math.atan2(-B, -A * Math.cos(gam)));
+    leg.rotation.x = lerp(leg.rotation.x, alpha, k); leg.rotation.z = lerp(leg.rotation.z, gam, k); leg.rotation.y = lerp(leg.rotation.y, 0, k); u.knees[i].rotation.x = lerp(u.knees[i].rotation.x, bend, k);
+  }
+  // ankle: the rig has no ankle joint, so a tilted shin drives the toe or heel corner into the floor. Counter-rotate the
+  // shoe block about its own centre so the sole stays parallel to the ground (k = 0..1 blend; toe-off can pass k < 1).
+  function flatFeet(ch, k = 1) { const u = ch.userData; if (!u.knees) return;
+    u.knees.forEach((kn, i) => { const shoe = kn.children[kn.children.length - 1]; if (!shoe || shoe === kn.children[0]) return;
+      const d = shoe.userData; if (!d.p0) { shoe.geometry.computeBoundingBox(); d.p0 = shoe.position.clone(); d.h = -shoe.geometry.boundingBox.min.y; }
+      shoe.rotation.x = -k * (u.hips.rotation.x + u.legs[i].rotation.x + kn.rotation.x); shoe.rotation.z = -k * (u.hips.rotation.z + u.legs[i].rotation.z);
+      _q.set(0, d.h, 0).applyEuler(shoe.rotation); shoe.position.set(d.p0.x, d.p0.y - d.h, d.p0.z).add(_q); }); }   // pivot about the sole, not the block centre, so a planted sole does not creep
+  // procedural stepping: each foot is planted at a world spot from its heel strike until lift-off, then arcs to the
+  // next spot. No sliding by construction. path as in locomote; o.width, o.lift (swing height), o.hipH (standing hip height)
+  function stepFeet(ch, t, path, o = {}) {
+    const u = ch.userData; if (!u.knees) return; const width = o.width ?? .16, liftH = o.lift ?? (path.kind === 'run' || path.kind === 'lunge' ? .2 : .13);
+    if (!path._ff) { path._ff = footfalls(path, path.t0 - .01, path.t1 + .5, {phase: o.phase || 0}); }
+    const heading = tt => { const a = path.at(tt - .05), b = path.at(tt + .05); const dx = b.x - a.x, dz = b.z - a.z; return Math.hypot(dx, dz) > 1e-4 ? Math.atan2(dx, dz) : null; };
+    const yaw0 = heading(path.t0 + .1) ?? ch.rotation.y, yaw1 = heading(path.t1 - .1) ?? ch.rotation.y;
+    const spot = (tt, i, yaw) => { const p = path.at(tt), sgn = i ? 1 : -1;   /* left leg (index 0) sits at local -x */ return new THREE.Vector3(p.x + Math.cos(yaw) * width * sgn, (path.y ? path.y(tt) : p.y || 0), p.z - Math.sin(yaw) * width * sgn); };
+    const fast = path.kind === 'run' || path.kind === 'lunge', swF = fast ? .72 : .42, CL = .36;
+    // contact plan (cached per path object): gait contacts + closing steps at every stop + stepping turns in place
+    if (!path._plan) {
+      const ys = o.startYaw ?? yaw0, P = [[{t: -1e9, p: spot(path.t0, 0, ys)}], [{t: -1e9, p: spot(path.t0, 1, ys)}]];   // o.startYaw: facing before the first step (e.g. after standing up)
+      [0, 1].forEach(i => { const mine = path._ff.filter(e => e.foot === i);
+        // a planted foot sits where the hips will be at mid-stance (fast gaits) so it stays in reach for the whole contact
+        mine.forEach((e, n) => { const T = n + 1 < mine.length ? Math.min(mine[n + 1].t - e.t, 1.2) : .5, mid = e.t + T * (1 - swF) * (fast ? .5 : .4);
+          P[i].push({t: e.t, p: spot(Math.min(mid, path.t1), i, heading(Math.min(e.t, path.t1 - .1)) ?? yaw1)}); }); });
+      // stops: wherever the root comes to rest, the trailing foot closes beside the lead, then the lead squares up if needed
+      const stops = []; let moving = false;
+      for (let tt = path.t0; tt <= path.t1 + .6; tt += 1 / 30) { const a = path.at(tt - 1 / 60), b = path.at(tt + 1 / 60), v = Math.hypot(b.x - a.x, b.z - a.z) * 30;
+        if (v > .15) moving = true; else if (moving && v < .03) { stops.push(tt); moving = false; } }
+      if (moving) stops.push(path.t1 + .5);
+      stops.forEach(ts => { const lastT = [0, 1].map(i => P[i].filter(c => c.t < ts).reduce((m, c) => Math.max(m, c.t), -1e9)); if (Math.max(...lastT) < -1e8) return;
+        const tr = lastT[0] < lastT[1] ? 0 : 1, ld = 1 - tr, yS = (o.endYaw != null && ts > path.t1) ? o.endYaw : (heading(ts - .25) ?? yaw1), t1c = Math.max(...lastT) + .08 + CL;
+        P[tr].push({t: t1c, p: spot(ts, tr, yS), close: true});
+        const lp = P[ld].filter(c => c.t < ts).pop().p, want = spot(ts, ld, yS); if (lp.distanceTo(want) > .09) P[ld].push({t: t1c + CL - .04, p: want, close: true}); });
+      // turns in place: o.turns = [[ta, tb, yawFrom, yawTo]]; two or three alternating steps, the foot on the turning side first
+      (o.turns || []).forEach(([ta, tb, yF, yT]) => { const d = wrap(yT - yF), n = Math.abs(d) > 1.6 ? 3 : 2, first = d > 0 ? 0 : 1;
+        for (let s = 1; s <= n; s++) { const i = (first + s - 1) % 2, f = s / n; P[i].push({t: ta + (tb - ta) * f, p: spot(ta + (tb - ta) * f, i, s >= n - 1 ? yT : yF + d * Math.min(1, f + .15)), close: true}); } });   // the last two steps square both feet to the new facing
+      P.forEach(c => c.sort((x, y) => x.t - y.t)); path._plan = P;
+    }
+    for (let i = 0; i < 2; i++) {
+      const C = path._plan[i];
+      let k = 0; while (k < C.length - 1 && C[k + 1].t <= t) k++;
+      const a = C[k], b = C[Math.min(k + 1, C.length - 1)]; let pos = a.p.clone();
+      if (b !== a && b.t > t) { const T = b.t - Math.max(a.t, b.t - 1.2), sw = b.close ? Math.min(CL, b.t - a.t - .02) : clamp(T * swF, fast ? .12 : .18, .5), lo = b.t - sw;
+        if (t > lo) { const q = (t - lo) / sw, far = Math.max(1, a.p.distanceTo(b.p) / .9); pos.lerpVectors(a.p, b.p, smooth01(clamp((q - .24) / .56)));   /* lift before travelling, set down before weight: no scuff; long strides lift higher so the toe clears */ pos.y += liftH * far * (b.close ? .6 : 1) * Math.sin(Math.PI * q) * (1 - .4 * q);
+          if (fast && !b.close) { const yw = heading(t) ?? yaw1, kick = .22 * Math.sin(Math.PI * Math.min(1, q * 1.4)) * (1 - q); pos.x -= Math.sin(yw) * kick; pos.z -= Math.cos(yw) * kick; pos.y += .12 * Math.sin(Math.PI * q); }   // heel recovery: the shin folds up behind before reaching forward
+        } }
+      u._ft = u._ft || []; u._ft[i] = pos;
+    }
+    // hips drop so both targets are reachable (a long stride needs a lower pelvis), then IK both legs
+    ch.updateMatrixWorld(true); const hp = new THREE.Vector3();
+    const nd = u.legs.map((leg, i) => { leg.getWorldPosition(hp); const d = Math.hypot(u._ft[i].x - hp.x, u._ft[i].z - hp.z), hmax = Math.sqrt(Math.max(0, .745 * .745 - d * d)); return (hp.y - u._ft[i].y) - hmax; });
+    // smooth max of both legs and a smooth ramp from zero: a hard max() kinks the pelvis (and so every knee) at each hand-over
+    const sm = .02, m = (nd[0] + nd[1] + Math.sqrt((nd[0] - nd[1]) ** 2 + sm * sm)) / 2;   /* >= the true max, so both feet stay in reach */
+    let need = m <= -sm ? 0 : m >= sm ? m : (m + sm) ** 2 / (4 * sm);
+    need = Math.min(need, o.maxDrop ?? .16); if (need > 0) { u.hips.position.y -= need; ch.updateMatrixWorld(true); }   // never squat to the floor; past this the leg simply reaches
+    legIK(ch, 0, u._ft[0], 1); legIK(ch, 1, u._ft[1], 1); flatFeet(ch, o.ankle ?? 1);
+  }
+  function plantFeet(ch, w = [1, 1], o = {}) {
+    const u = ch.userData; if (!u.knees) return; const width = o.width ?? .16, fwd = o.fwd || [0, 0];
+    ch.updateMatrixWorld(true);
+    u.legs.forEach((leg, i) => { const k = w[i] ?? 0; if (k <= 0) return;
+      const dy = u._footYaw ? wrap(u._footYaw[i] - ch.rotation.y) : 0, lx = (i ? 1 : -1) * width, lz = fwd[i] + .04;   // a foot that has not stepped yet keeps its old heading
+      const p = new THREE.Vector3(lx * Math.cos(dy) + lz * Math.sin(dy), (u._lift ? u._lift[i] : 0) * .1, -lx * Math.sin(dy) + lz * Math.cos(dy)); ch.localToWorld(p);
+      legIK(ch, i, p, k); }); flatFeet(ch, o.ankle ?? 1);
+  }
+  // turning on the spot: head leads, body follows on a spring, and the feet step (no turntable spin).
+  // Returns the root yaw; steps = one per ~50 degrees, alternating feet, each lifts and plants.
+  function turn(ch, t, t0, from, to, o = {}) {
+    const u = ch.userData, dur = o.dur || .9, d = wrap(to - from), q = spring(t - t0 - .08, dur, .85), yaw = from + d * q;
+    const nSteps = Math.max(1, Math.round(Math.abs(d) / .9)), x = (t - t0 - .05) / dur;
+    if (x > 0 && x < 1.1) {
+      const k = Math.min(nSteps - 1, Math.floor(x * nSteps)), f = x * nSteps - k, lift = Math.sin(Math.PI * clamp(f)) * (x < 1 ? 1 : 0);
+      const foot = (k + (d > 0 ? 1 : 0)) % 2;                      // lead with the foot on the turning side
+      u._lift = [0, 0]; u._lift[foot] = lift;
+      const yawAtX = xx => from + d * spring(xx * dur + .05 - .08, dur, .85), fy = [from, from];
+      for (let j = 0; j <= k; j++) { const fj = (j + (d > 0 ? 1 : 0)) % 2; fy[fj] = j < k ? yawAtX((j + 1) / nSteps) : lerp(fy[fj], yawAtX((j + 1) / nSteps), smooth01(clamp(f))); }
+      u._footYaw = fy;
+      u.legs[foot].rotation.x += -.3 * lift; if (u.knees) u.knees[foot].rotation.x += .55 * lift; u.legs[foot].rotation.z += (foot ? -1 : 1) * .05 * lift;
+      u.hips.position.y += .015 * lift; u.hips.position.x += (foot ? 1 : -1) * .025 * lift;                    // weight shifts onto the planted foot
+      if (u.chest) u.chest.rotation.y += -d * .12 * (1 - q);        // shoulders lag the hips a touch, then catch up
+    }
+    u.head.rotation.y += clamp(d * .35, -.5, .5) * clamp(1 - q) * (spring(onset(t - t0 + .15, .1), .35, .9));   // head leads (starts a beat early, never whips)
+    return yaw;
+  }
+  // ---------- grounding and contact ----------
+  const _v = new THREE.Vector3(), _b = new THREE.Box3();
+  function shoes(ch) { const u = ch.userData; return (u.knees || []).map(j => j.children[j.children.length - 1]); }
+  function ground(ch, y, maxUp = .2) {         // the lowest shoe touches y (removes floating and sinking from poses)
+    ch.updateMatrixWorld(true); let lo = Infinity;
+    shoes(ch).forEach(s => { _b.setFromObject(s); lo = Math.min(lo, _b.min.y); });
+    if (!isFinite(lo)) return 0; const d = clamp(y - lo, -maxUp, maxUp); ch.userData.hips.position.y += d; ch.updateMatrixWorld(true); return d;
+  }
+  let BLOBT = null;
+  function blobTex() { if (BLOBT) return BLOBT; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 4, 64, 64, 62);
+    gr.addColorStop(0, 'rgba(0,0,0,0.85)'); gr.addColorStop(.45, 'rgba(0,0,0,0.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+    BLOBT = new THREE.CanvasTexture(c); return BLOBT; }
+  function blobs(ch, y, strength = .75) {      // soft contact shadow per foot + one under the body (AO alone misses these at half res)
+    const u = ch.userData; if (!u.blobs) { u.blobs = [0, 1, 2].map(i => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({map: blobTex(), transparent: true, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -2, fog: false}));
+      m.rotation.x = -Math.PI / 2; m.renderOrder = 2; m.userData.noFx = true; ch.parent.add(m); return m; }); }
+    ch.updateMatrixWorld(true); const sh = shoes(ch);
+    sh.forEach((s, i) => { _b.setFromObject(s); _b.getCenter(_v); const h = Math.max(0, _b.min.y - y), m = u.blobs[i];
+      m.visible = ch.visible; m.position.set(_v.x, y + .012, _v.z); m.scale.set(.55 + h * 1.2, .7 + h * 1.2, 1); m.material.opacity = strength * clamp(1 - h * 3.2); });
+    const hp = new THREE.Vector3(); u.hips.getWorldPosition(hp); const m = u.blobs[2]; m.visible = ch.visible; m.position.set(hp.x, y + .011, hp.z); m.scale.set(1.25, 1.1, 1); m.material.opacity = strength * .45;
+  }
+  function hideBlobs(ch) { (ch.userData.blobs || []).forEach(m => m.visible = false); }
+
+  // ---------- gaze: eyes lead, head follows, chest last ----------
+  // keys: [[t, worldX, worldZ, (pitch)]] ; o: {headMax, chestShare, lag}
+  function gaze(ch, t, list, o = {}) {
+    const u = ch.userData, yaw0 = ch.rotation.y, rel = k => { const w = wrap(Math.atan2(k[1] - ch.position.x, k[2] - ch.position.z) - yaw0); return Math.abs(w) > 2.6 ? 1.5 * (o.side ?? 1) : clamp(w, -1.5, 1.5); };   // straight behind: keep one shoulder (no +-pi flip)
+    const tgt = list.map(k => [k[0], rel(k), k[3] || 0]);
+    const eyes = keys(t, tgt.map(k => [k[0], k[1], .06]), .06, .9);
+    const hs = .32 * (o.slow ?? 1), head = keys(t, tgt.map((k, i) => [k[0] + .07, k[1], hs * (1 + .9 * Math.abs(k[1] - (i ? tgt[i - 1][1] : k[1])))]), hs, .7);   // bigger head turns take longer (a 1 rad turn ~0.6 s), no whip   // o.slow > 1: a heavier, less whippy head
+    const chest = keys(t, tgt.map(k => [k[0] + .16, k[1], .6]), .6, .7);
+    const pitch = keys(t, tgt.map(k => [k[0] + .07, k[2], .3]), .3, .6);
+    const hm = o.headMax ?? 1.0, cs = o.chestShare ?? .35;
+    const sc = (x, m) => { const a = Math.abs(x), k = .8 * m; return a <= k ? x : Math.sign(x) * (k + (m - k) * Math.tanh((a - k) / (m - k))); };   // soft limit: the neck eases into its stop
+    const cy = sc(chest * cs, .6);
+    if (u.chest) u.chest.rotation.y += cy;
+    u.head.rotation.y += sc(head - (u.chest ? cy : 0), hm) * (o.w ?? 1);
+    u.head.rotation.x += pitch;
+    const eyeOff = clamp((eyes - head) * .09, -.05, .05);           // eyes sit ahead of the head while it catches up
+    if (u.rest) u.eyes.forEach((e, i) => e.position.x = u.rest.eyeX[i] + eyeOff);
+    // a blink rides on any big saccade (people blink when they turn their head)
+    let sacc = 0; for (let i = 1; i < tgt.length; i++) if (Math.abs(tgt[i][1] - tgt[i - 1][1]) > .45 && t > tgt[i][0] && t < tgt[i][0] + .16) sacc = 1;
+    u._saccBlink = sacc;
+    return head;
+  }
+
+  // ---------- face ----------
+  // o: {seed, talk: [[s,e],...], emotion: 'neutral'|'worried'|'afraid'|'angry'|'sly'|'surprised', env(t)->0..1}
+  const BROW = {neutral: [0, 0], worried: [.28, .025], afraid: [.38, .06], angry: [-.32, -.03], sly: [-.15, -.01], surprised: [.05, .08], hurt: [.3, 0]};
+  function blinkAt(t, seed) {                  // irregular blink train: 2-5.5 s apart, 70 ms close, 110 ms open
+    const base = Math.floor(t / 4), cands = [base - 1, base, base + 1].map(k => k * 4 + .4 + hash(k * 7.3 + seed) * 3.2);
+    let a = 0; cands.forEach(tb => { const x = t - tb; if (x > 0 && x < .07) a = Math.max(a, x / .07); else if (x >= .07 && x < .18) a = Math.max(a, 1 - (x - .07) / .11); }); return a;
+  }
+  function syllables(t, win, seed) {           // mouth openness from a syllable train inside talk windows (no audio needed)
+    for (const [s, e] of win) { if (t < s || t > e) continue; const x = t - s, rate = 4.6 + hash(Math.floor(s * 10) + seed) * 1.2, k = Math.floor(x * rate), f = x * rate - k;
+      const amp = .45 + .55 * hash(k * 3.1 + seed + s), shape = Math.sin(Math.PI * clamp(f / .8)); const fade = clamp((e - t) / .12) * clamp(x / .06);
+      return {open: amp * shape * fade, wide: hash(k * 5.7 + seed) > .6 ? 1 : 0, stress: hash(k * 1.9 + seed + 4) > .72 ? shape * fade : 0}; }
+    return {open: 0, wide: 0, stress: 0};
+  }
+  // eyelids (skin-coloured blocks in front of the eye whites) give block faces real expressions: squint, wide, heavy, blink
+  const LID = {neutral: .14, worried: .22, afraid: 0, angry: .38, sly: .48, surprised: 0, hurt: .34, tired: .55};
+  const PUPIL = {afraid: .72, surprised: .82};
+  const MOUTH = {sly: [.17, .035, 0], afraid: [0, 0, .35], worried: [-.06, 0, 0], angry: [0, 0, .1], surprised: [0, 0, .7], hurt: [-.1, -.01, .15]};
+  function lids(ch) {
+    const u = ch.userData; if (u.lids || u.kind) return u.lids;
+    const skinM = u.head.children[0] && u.head.children[0].material; if (!skinM) return null;
+    u.lids = u.eyes.map(e => { const l = box(.19, .17, .02, skinM, e.position.x - .01, .4, .336, u.head); l.castShadow = false; l.scale.y = .001; return l; });
+    u.pupilBase = u.eyes.map(e => e.scale.clone()); return u.lids;
+  }
+  function face(ch, t, o = {}) {
+    const u = ch.userData, seed = o.seed || 0, em = o.emotion || 'neutral';
+    const sy = o.env ? {open: o.env(t), wide: o.env(t + .03) > o.env(t) ? 1 : 0, stress: o.env(t) > .7 ? 1 : 0} : syllables(t, o.talk || [], seed);
+    const bl = Math.max(blinkAt(t, seed), u._saccBlink ? 1 : 0);
+    const L = lids(ch);
+    if (L) {   // eyelids carry the blink and the expression; pupils stay full size (no squashing)
+      const cover = clamp(Math.max(bl, (LID[em] ?? .14) + (o.squint || 0)), 0, 1);
+      L.forEach((l, i) => { l.scale.y = Math.max(.001, cover); l.position.y = .485 - .085 * cover; l.rotation.z = (em === 'angry' ? (i ? .25 : -.25) : em === 'worried' || em === 'hurt' ? (i ? -.2 : .2) : em === 'sly' ? (i ? .12 : -.12) : 0) * (1 - bl); });
+      const ps = PUPIL[em] ?? 1; u.eyes.forEach(e => { e.scale.set(ps, ps * (u.kind ? .7 : 1), 1); e.position.y = .39 + (o.pitch || 0) * .03; });
+    } else u.eyes.forEach(e => e.scale.y = Math.max(.12, 1 - bl * .88) * (u.kind ? .7 : 1));
+    if (o.darts !== false && u.rest) {   // idle micro-saccades: a small eye jump about every 0.9 s (60 ms move), on top of gaze
+      const ph = t + seed * .37, k = Math.floor(ph / .9), f = clamp((ph - k * .9) / .06), hsh = n => { const v = Math.sin(n * 78.233 + seed * 12.9898) * 43758.5453; return v - Math.floor(v); };
+      const dx = lerp((hsh(k - 1) - .5) * .036, (hsh(k) - .5) * .036, f), dy = lerp((hsh(k + 50) - .5) * .014, (hsh(k + 51) - .5) * .014, f) * (L ? 1 : 0);
+      u.eyes.forEach(e => { e.position.x += dx; e.position.y += dy; });
+    }
+    const [mr, mx, mo] = MOUTH[em] || [0, 0, 0];
+    u.mouth.scale.y = 1 + (sy.open + mo * (1 - sy.open)) * 3.4; u.mouth.scale.x = 1 + (sy.wide ? .25 : -.1) * sy.open + (em === 'afraid' ? .2 : 0);
+    u.mouth.position.y = .2 - sy.open * .02; u.mouth.position.x = mx; u.mouth.rotation.z = mr * (1 - .6 * sy.open);
+    u.head.rotation.x += sy.stress * .045 + sy.open * .015;     // the jaw leads the head a little on stressed syllables
+    if (u.brows && !u.kind) { const [rz, dy] = BROW[em] || BROW.neutral, lift = sy.stress * .02;
+      u.brows.forEach((b, i) => { b.rotation.z = (i ? -1 : 1) * rz; b.position.y = .52 + dy + lift; }); }
+    return sy;
+  }
+
+  // ---------- body ----------
+  const POST = {relaxed: {cx: -.02, hx: -.02, az: .06, ax: .03, el: -.12, hy: 0, sh: 0},
+                tense: {cx: .1, hx: .08, az: .03, ax: -.12, el: -.5, hy: -.03, sh: .035},
+                afraid: {cx: -.08, hx: -.04, az: .12, ax: -.3, el: -.7, hy: -.05, sh: .05},
+                confident: {cx: -.08, hx: -.06, az: .1, ax: .08, el: -.15, hy: .01, sh: -.01},
+                sly: {cx: .06, hx: .12, az: .02, ax: .02, el: -.25, hy: 0, sh: .015},
+                hurt: {cx: .3, hx: .25, az: .05, ax: -.25, el: -.6, hy: -.12, sh: .03}};
+  function posture(ch, w) {                     // w: {tense: .6, sly: .4}  (weights, blended additively from relaxed)
+    const u = ch.userData, out = {cx: 0, hx: 0, az: 0, ax: 0, el: 0, hy: 0, sh: 0}; let tot = 0;
+    for (const k in w) { tot += w[k]; for (const f in out) out[f] += POST[k][f] * w[k]; }
+    if (tot < 1) for (const f in out) out[f] += POST.relaxed[f] * (1 - tot);
+    if (u.chest) u.chest.rotation.x += out.cx; u.head.rotation.x += out.hx; u.hips.position.y += out.hy;
+    u.arms.forEach((a, i) => { a.rotation.z += (i ? 1 : -1) * out.az; a.rotation.x += out.ax; a.position.y += out.sh; });
+    if (u.elbows) u.elbows.forEach(e => e.rotation.x += out.el);
+    return out;
+  }
+  function breathe(ch, t, o = {}) {
+    const u = ch.userData, seed = o.seed || 0, rate = o.rate || .27, ph = t * rate * TAU + seed + .4 * Math.sin(t * .31 + seed);
+    let b = .5 + .5 * Math.sin(ph);
+    for (const [s] of (o.talk || [])) { const x = t - s + .35; if (x > 0 && x < .5) b = Math.max(b, Math.sin(Math.PI * x / .5)); }   // in-breath before speaking
+    if (u.chest) { u.chest.scale.y *= 1 + .016 * b * (o.depth || 1); u.chest.rotation.x -= .012 * b; }
+    u.arms.forEach(a => a.position.y += .012 * b); u.head.rotation.x -= .01 * b;
+  }
+  function idle2(ch, t, o = {}) {              // standing: slow weight transfer with a settle, shoulders, micro head motion
+    const u = ch.userData, s = o.seed || 0, e = o.energy ?? 1;
+    const w = Math.sin(t * .21 + s) + .35 * Math.sin(t * .53 + s * 2), shift = Math.tanh(w * 2.2);   // spends time on one foot, then moves
+    u.hips.position.x += shift * .04 * e; u.hips.rotation.z += -shift * .035 * e;
+    u.legs.forEach((l, i) => { const load = clamp((i ? -shift : shift) * .5 + .5); l.rotation.z = (i ? -1 : 1) * (.03 + .02 * (1 - load)) * e; if (u.knees) u.knees[i].rotation.x += (1 - load) * .16 * e; l.rotation.x += -(1 - load) * .07 * e; });
+    if (u.chest) { u.chest.rotation.z += shift * .03 * e; u.chest.rotation.y += n1(t * .23, s) * .05 * e; }
+    u.head.rotation.z += -shift * .03 * e + n1(t * .31, s + 3) * .015; u.head.rotation.y += n1(t * .27, s + 5) * .06 * e; u.head.rotation.x += n1(t * .37, s + 7) * .025;
+    u.arms.forEach((a, i) => { a.rotation.x += n1(t * .29, s + i * 2) * .035; a.rotation.z += (i ? 1 : -1) * .015 * Math.sin(t * .4 + i); });
+  }
+  // talk gestures: each phrase picks a gesture; a small counter-move anticipates each stressed beat, then it holds
+  const GEST = [{arm: 1, x: -.75, z: .25, el: -1.0, beat: -.32},     // open hand
+                {arm: 0, x: -.95, z: -.15, el: -.7, beat: -.28},     // point
+                {arm: 2, x: -.6, z: .32, el: -1.2, beat: -.22},      // both hands, palms out
+                {arm: 1, x: -.4, z: .12, el: -1.4, beat: -.4}];      // chop
+  function gesture(ch, t, o = {}) {
+    const u = ch.userData, seed = o.seed || 0; let best = 0;
+    for (const [s, e] of (o.talk || [])) {
+      const g = GEST[Math.floor(hash(s * 3.3 + seed) * GEST.length)], up = spring(onset(t - s + .05, .12), .4, .6) * (1 - spring(t - e - .15, .55, .8));
+      if (up <= .001) continue; best = Math.max(best, up);
+      const k = Math.floor((t - s) * 2.3), f = (t - s) * 2.3 - k, hit = hash(k + s * 7 + seed) > .35 ? 1 : .3;
+      const b = (f < .25 ? -.35 * Math.sin(Math.PI * f / .25) : Math.sin(Math.PI * clamp((f - .25) / .45))) * hit * clamp(e - t);    // anticipate, hit, hold
+      const arms = g.arm === 2 ? [0, 1] : [g.arm];
+      arms.forEach(i => { const side = i ? 1 : -1; u.arms[i].rotation.x += (g.x + g.beat * b) * up; u.arms[i].rotation.z += side * g.z * up; if (u.elbows) u.elbows[i].rotation.x += (g.el - .25 * b) * up; });
+      if (u.chest) { u.chest.rotation.x += (.03 * b - .02) * up; u.chest.rotation.y += (g.arm === 0 ? .08 : g.arm === 1 ? -.08 : 0) * up; }
+      u.head.rotation.x += .05 * b * up;
+    }
+    return best;
+  }
+  // reaction: kind 'flinch' (recoil, guard, small step back) | 'startle' (jolt up, freeze) | 'nod'
+  function react(ch, t, t0, kind = 'flinch', amt = 1) {
+    const u = ch.userData, x = t - t0; if (x < -.1) return {back: 0};
+    const hit = spring(onset(x, .08), .24, .55), rec   /* eased onset: a bare .14 spring put the flinch at full speed in one frame (621 rad/s2) */ = spring(x - .45, .9, .75), k = (hit - rec * .85) * amt;
+    if (kind === 'flinch') {
+      if (u.chest) u.chest.rotation.x += -.2 * k; u.head.rotation.x += -.12 * k + ring(x, 3, .25) * .04 * amt; u.hips.rotation.x += -.05 * k;
+      u.arms.forEach((a, i) => { a.rotation.x += (i ? -.75 : -.45) * k; a.rotation.z += (i ? 1 : -1) * .1 * k; }); if (u.elbows) u.elbows.forEach((e, i) => e.rotation.x += (i ? -1.1 : -.7) * k);
+      u.knees && u.knees.forEach(n => n.rotation.x += .18 * k); u.hips.position.y -= .05 * k;
+      return {back: .22 * (hit - rec * .4) * amt};
+    }
+    if (kind === 'startle') { u.hips.position.y += .04 * k; if (u.chest) u.chest.rotation.x += -.12 * k; u.head.rotation.x += -.15 * k; u.arms.forEach((a, i) => a.rotation.z += (i ? 1 : -1) * .3 * k); return {back: .05 * k}; }
+    if (kind === 'nod') { u.head.rotation.x += .18 * Math.sin(Math.PI * clamp(x / .5)) * amt; return {back: 0}; }
+    return {back: 0};
+  }
+  // two-bone IK for an arm: shoulder pitch/roll + elbow bend so the hand reaches `target` (world). w blends from the current pose.
+  const _m = new THREE.Matrix4(), _p = new THREE.Vector3();
+  function reach(ch, side, target, w = 1) {
+    const u = ch.userData, a = u.arms[side], el = u.elbows && u.elbows[side]; if (!el || w <= 0) return;
+    ch.updateMatrixWorld(true); a.parent.updateMatrixWorld(true);
+    _p.copy(target); a.parent.worldToLocal(_p); _p.sub(a.position);           // target in the shoulder's frame
+    const L1 = .36, L2 = .42, D = clamp(_p.length(), .15, L1 + L2 - .01);
+    const roll = Math.atan2(_p.x, Math.hypot(_p.y, _p.z)) * .9;
+    let phi = Math.atan2(_p.z, -_p.y); if (phi < -Math.PI / 2) phi += 2 * Math.PI;   // angle forward from hanging straight down; kept continuous through overhead (a target just behind the shoulder plane must not flip the arm)
+    const inner = Math.acos(clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1)), bend = Math.PI - Math.acos(clamp((L1 * L1 + L2 * L2 - D * D) / (2 * L1 * L2), -1, 1));
+    a.rotation.x = lerp(a.rotation.x, -(phi - inner), w); a.rotation.z = lerp(a.rotation.z, roll, w); el.rotation.x = lerp(el.rotation.x, -bend, w);
+  }
+
+  // ---------- camera ----------
+  // o: {pos: Vector3, look: Vector3, fov, t, shake: 0..1}  (pass lowpassed targets for smooth follow)
+  function cam(c, o) {
+    c.position.copy(o.pos); c.lookAt(o.look);
+    const t = o.t || 0, a = o.shake ?? .5;                  // operator: slow breathing sway + tiny tremor, more yaw than roll
+    c.rotation.x += (Math.sin(t * .9 + 1) * .0035 + n1(t * 1.7, 2) * .0012) * a; c.rotation.y += (Math.sin(t * .7 + 2) * .005 + n1(t * 1.5, 5) * .0015) * a; c.rotation.z += Math.sin(t * .5 + 3) * .002 * a;
+    if (o.fov && c.fov !== o.fov) { c.fov = o.fov; c.updateProjectionMatrix(); }
+  }
+  // ---------- framing ----------
+  // Shot sizes for a PORTRAIT frame (9:16). part = share of the body shown from the top of the head down; fill = share of the
+  // frame height that part covers; head = headroom above the head (share of frame height). Tuned so a head is never cropped.
+  const SHOTS = {wide: {part: 1, fill: .34, head: .2}, full: {part: 1, fill: .6, head: .13}, mediumFull: {part: .78, fill: .62, head: .12},
+                 medium: {part: .62, fill: .6, head: .12}, mcu: {part: .45, fill: .52, head: .12}, cu: {part: .3, fill: .45, head: .1}};
+  const _fb = new THREE.Box3(), _fv = new THREE.Vector3(), _fc = new THREE.Vector3();
+  function standH(c) { const u = c.userData;   // standing height, measured once in the rest pose (a crouch or a stumble must not change the shot size)
+    if (!u._standH) { const saved = []; c.traverse(o => saved.push([o, o.position.clone(), o.rotation.clone(), o.scale.clone()]));
+      const st = {_lift: u._lift, _footYaw: u._footYaw, _saccBlink: u._saccBlink}; begin(c); Object.assign(u, st); c.rotation.set(0, 0, 0); c.updateMatrixWorld(true); _fb.setFromObject(c); u._standH = (_fb.max.y - c.getWorldPosition(_fv).y) / Math.max(1e-3, c.getWorldScale(_fc).y);
+      saved.forEach(([o, p, r, k]) => { o.position.copy(p); o.rotation.copy(r); o.scale.copy(k); }); c.updateMatrixWorld(true); }
+    return u._standH * c.getWorldScale(_fc).y; }
+  // frame(subjects, o) -> {pos, look, fov}: places the camera along a chosen direction so the subjects sit at a named shot size.
+  //   subjects: characters (Object3D, root at the feet) or {pos: Vector3, h: height}; the first is the one the headroom is set on
+  //   o.size: key of SHOTS (default 'full'); o.dir: Vector3 camera -> subject (only its heading and pitch are used), or o.yaw / o.pitch (rad)
+  //   o.fov (deg, default 40), o.aspect (default 9/16), o.x: horizontal placement of the group centre, 0..1 (default .5)
+  //   o.fitW: max share of the frame width the group may span (default .84); o.dist: minimum distance
+  function frame(subjects, o = {}) {
+    const S = SHOTS[o.size || 'full'] || SHOTS.full, fov = o.fov ?? 40, asp = o.aspect ?? 9 / 16, tn = Math.tan(fov * Math.PI / 360);
+    const items = subjects.map(x => x.isObject3D ? {pos: x.getWorldPosition(new THREE.Vector3()), h: standH(x)} : x);
+    let dir; if (o.dir) dir = o.dir.clone().normalize(); else { const y = o.yaw ?? 0, p = o.pitch ?? -.08; dir = new THREE.Vector3(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)); }
+    const flat = new THREE.Vector3(dir.x, 0, dir.z).normalize(), right = new THREE.Vector3(-flat.z, 0, flat.x);
+    const top = Math.max(...items.map(i => i.pos.y + i.h)), h0 = items[0].h, span = S.part * h0;
+    let xs = items.map(i => i.pos.dot(right)); const xMin = Math.min(...xs) - .35 - (o.pad ?? 0), xMax = Math.max(...xs) + .35 + (o.pad ?? 0);   // shoulders (+ o.pad: how far a lean or gesture reaches past them in this shot)
+    const fh = span / S.fill;                                                                                            // frame height at the subject
+    let D = fh / (2 * tn); D = Math.max(D, (xMax - xMin) / (o.fitW ?? .84) / (2 * tn * asp), o.dist ?? 0);
+    const FH = 2 * D * tn, cy = top + S.head * FH - FH / 2;                                                            // frame centre height at the subject plane
+    const ctr = items.reduce((a, i) => a.add(i.pos), new THREE.Vector3()).multiplyScalar(1 / items.length);
+    const xc = (xMin + xMax) / 2, shift = ((o.x ?? .5) - .5) * FH * asp;
+    const look = ctr.clone().addScaledVector(right, xc - ctr.dot(right) - shift); look.y = cy;
+    const pos = look.clone().addScaledVector(dir, -D);
+    return {pos, look, fov, dist: D};
+  }
+  // bestAngle(scene, subjects, o) -> {dir, blocked, yawOff}: searches camera headings around the requested one (o.dir) and returns the
+  // nearest whose line of sight to every subject (head, chest, hips) is clear of scenery and other characters.
+  // o: as frame() plus o.span (max heading change, rad, default 1.4), o.ignore (objects that may block, e.g. an OTS shoulder)
+  const _rc = new THREE.Raycaster();
+  const _pc = new THREE.PerspectiveCamera(40, 9 / 16, .05, 200), _pv = new THREE.Vector3();
+  function bestAngle(scene, subjects, o = {}) {
+    // o.poses: optional [fn, ...]; each poses the scene at another moment of the shot. Every candidate angle is then
+    // scored at all of them (summed), so a subject walking behind a pole later in the shot counts, not only the middle.
+    const ign = new Set(); [...subjects, ...(o.ignore || [])].forEach(c => c.isObject3D && c.traverse(x => ign.add(x)));
+    const solids = []; scene.traverse(x => { if (!x.isMesh || ign.has(x) || !x.visible || x.userData.noOcclude) return; const m = Array.isArray(x.material) ? x.material[0] : x.material;
+      if (m && (m.transparent && !m.depthWrite || m.opacity < .5)) return; let v = true; for (let p = x.parent; p; p = p.parent) if (!p.visible) { v = false; break; } if (v) solids.push(x); });
+    const base = o.dir.clone().normalize(), yaw0 = Math.atan2(base.x, base.z), pit0 = Math.asin(clamp(base.y, -1, 1)), span = o.span ?? 1.4;
+    const offs = [0]; for (let a = .2; a <= span + 1e-6; a += .2) offs.push(a, -a);
+    const boxes = solids.map(x => new THREE.Box3().setFromObject(x)).filter(b => { const z = b.getSize(new THREE.Vector3()); return Math.max(z.x, z.z) < 4 && z.y > .05; });   // props and poles, not the hull or the ground
+    const fov0 = o.fov ?? 40, cands = [];
+    for (const fz of [1, 1.25, 1.5, .8]) for (const dp of [0, .12, -.06]) for (const off of offs) cands.push({fz, dp, off, score: Math.abs(off) + Math.abs(dp) * 2 + Math.abs(fz - 1) * 2,   /* .8 = tighter: crops a neighbour's stray arm out of a single */ hit: 0, n: 0, near: false, see: 1});
+    const poses = o.poses && o.poses.length ? o.poses : [null];
+    poses.forEach((pose, pi) => {
+      const pr = pose ? pose() : null;   // a pose may return {dir}: where the shot's own camera points at that moment
+      const b0 = pr && pr.dir ? pr.dir.clone().normalize() : base, yawP = Math.atan2(b0.x, b0.z), pitP = Math.asin(clamp(b0.y, -1, 1));
+      const pts = []; subjects.forEach(c => { c.updateMatrixWorld(true); const u = c.userData; [u.head, u.chest || u.hips, u.hips].forEach(j => j && pts.push(j.getWorldPosition(new THREE.Vector3()))); });   // the pose as it is now (a crouch hides lower)
+      // other people in the scene: a sliver of one at the frame edge (an arm or half a head poking in) reads as a mistake
+      const others = []; scene.traverse(x => { if (x.userData && x.userData.head && x.visible && !subjects.includes(x)) { let v = true; for (let p = x.parent; p; p = p.parent) if (!p.visible) { v = false; break; } if (!v) return; const bb = new THREE.Box3().setFromObject(x); const c = []; for (let k = 0; k < 8; k++) c.push(new THREE.Vector3(k & 1 ? bb.max.x : bb.min.x, k & 2 ? bb.max.y : bb.min.y, k & 4 ? bb.max.z : bb.min.z)); others.push(c); } });
+      const faces = (o.face ?? true) ? subjects.map(c => { const q = new THREE.Quaternion(); c.userData.head.getWorldQuaternion(q); return new THREE.Vector3(0, 0, 1).applyQuaternion(q); }) : [];
+      for (const cd of cands) {
+        const y = yawP + cd.off, pt = pitP - cd.dp, dir = new THREE.Vector3(Math.sin(y) * Math.cos(pt), Math.sin(pt), Math.cos(y) * Math.cos(pt));
+        const f = frame(subjects, {...o, dir, fov: fov0 * cd.fz}); let hit = 0;
+        pts.forEach(tgt => { const d = tgt.clone().sub(f.pos), L = d.length(); _rc.set(f.pos, d.multiplyScalar(1 / L)); _rc.far = L - .15; if (_rc.intersectObjects(solids, false).length) hit++; });
+        const near = boxes.some(b => b.distanceToPoint(f.pos) < .9);   // scenery right at the lens fills a corner of the frame
+        // clutter: a prop or pole between the lens and the subjects that covers the middle of the frame (it need not touch them)
+        _pc.fov = fov0 * cd.fz; _pc.aspect = o.aspect ?? 9 / 16; _pc.position.copy(f.pos); _pc.lookAt(f.look); _pc.updateProjectionMatrix(); _pc.updateMatrixWorld(true);
+        const dSub = pts.reduce((m, q) => Math.min(m, q.distanceTo(f.pos)), 1e9), yFloor = pts.reduce((m, q) => Math.min(m, q.y), 1e9) - 1.2; let clutter = 0, cn = 0;
+        for (let gx = -2; gx <= 2; gx++) for (let gy = -3; gy <= 3; gy++) {   // a 5x7 grid over the middle of the frame: anything in front of the subjects?
+          _pv.set(gx * .2, gy * .17, .5).unproject(_pc).sub(f.pos).normalize(); _rc.set(f.pos, _pv); _rc.far = dSub - .3; cn++;
+          const I = _rc.intersectObjects(solids, false); if (I.length && I[0].point.y > yFloor + .25) clutter++; }   // the floor under them doesn't count
+        clutter = clutter / cn * 4;   // 1 = a quarter of the middle covered
+        let sliver = 0; others.forEach(c => { let x0 = 9, x1 = -9, y0 = 9, y1 = -9, behind = false; c.forEach(q => { _pv.copy(q).project(_pc); if (_pv.z > 1) behind = true; x0 = Math.min(x0, _pv.x); x1 = Math.max(x1, _pv.x); y0 = Math.min(y0, _pv.y); y1 = Math.max(y1, _pv.y); });
+          if (behind) return; const A = (x1 - x0) * (y1 - y0), ix = Math.max(0, Math.min(1, x1) - Math.max(-1, x0)), iy = Math.max(0, Math.min(1, y1) - Math.max(-1, y0)), fr = A > 0 ? ix * iy / A : 0;
+          if (fr > .02 && fr < .45) sliver = Math.max(sliver, 1); });
+        const see = faces.reduce((m, fv) => Math.min(m, -fv.dot(dir)), 1);   // 1 = face square to the lens, < 0 = back of the head
+        cd.score += (hit / pts.length * 10 + (near ? 3 : 0) + 3 * Math.min(1, clutter) + Math.max(0, .35 - see) * 2.5 + 2.5 * sliver) / poses.length;
+        cd.hit += hit; cd.n += pts.length; cd.cl = (cd.cl || 0) + clutter / poses.length; cd.sl = (cd.sl || 0) + sliver / poses.length; cd.near = cd.near || near; cd.see = Math.min(cd.see, see); cd.dir = dir;
+      }
+    });
+    const b = cands.reduce((m, c) => c.score < m.score ? c : m);
+    return {score: b.score, see: +b.see.toFixed(2), dir: b.dir, fov: fov0 * b.fz, fovK: b.fz, blocked: b.hit / b.n, yawOff: b.off, pitchOff: b.dp, near: b.near, why: cands.slice().sort((a, c) => a.score - c.score).slice(0, 4).map(c => `y${c.off.toFixed(1)} p${c.dp} f${c.fz} s${c.score.toFixed(2)} cl${(c.cl || 0).toFixed(2)} sl${(c.sl || 0).toFixed(2)} see${c.see.toFixed(2)}`)
+      .concat(cands.filter(c => c.off === 0 && c.dp === 0 && c.fz === 1).map(c => `BASE s${c.score.toFixed(2)} cl${(c.cl || 0).toFixed(2)} sl${(c.sl || 0).toFixed(2)} hit${c.hit}/${c.n}`))};
+  }
+  // framing check: share of frames where any listed subject has its head cropped, sits at the very edge, or is tiny
+  function frameCheck(cam, subjects) {
+    cam.updateMatrixWorld(true); const out = [];
+    subjects.forEach(c => { const h = standH(c), p = c.getWorldPosition(new THREE.Vector3()), t = p.clone(); t.y += h * 1.02; t.project(cam); const b = p.clone().project(cam);
+      out.push({headCropped: t.y > 1, edge: Math.abs(t.x) > .9, tiny: (t.y - b.y) / 2 < .12, h: +((t.y - b.y) / 2).toFixed(2)}); });
+    return out;
+  }
+  // call first every frame: rest pose + clears the per-frame state that the layers above accumulate into
+  function begin(ch) { const u = ch.userData; rest(ch); u.arms.forEach(a => a.position.y = u.chest ? .55 : 1.5); u._saccBlink = 0; u._lift = [0, 0]; u._footYaw = null;
+    if (u.rest) u.eyes.forEach((e, i) => e.position.x = u.rest.eyeX[i]); u.mouth.scale.set(1, 1, 1); u.mouth.position.set(0, .2, u.mouth.position.z); u.mouth.rotation.z = 0;
+    if (u.knees) u.knees.forEach(kn => { const sh = kn.children[kn.children.length - 1]; if (sh && sh !== kn.children[0]) sh.rotation.set(0, 0, 0); if (sh.userData.p0) sh.position.copy(sh.userData.p0); }); }
+  return {onset, legIK, flatFeet, stepFeet, plantFeet, turn, footfalls, phaseAt, speedAt, begin, spring, ring, trap, easeWalk: u => trap(u, .28), keys, lowpass, wrap, locomote, ground, blobs, hideBlobs, gaze, face, blinkAt, posture, breathe, idle2, gesture, react, reach, cam, frame, frameCheck, standH, bestAngle, SHOTS, KIND, POST};
+})();

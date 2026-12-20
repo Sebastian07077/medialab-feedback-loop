@@ -1,0 +1,155 @@
+
+// ---------- Episode 003 shots ----------
+function actor(m, x, z, yaw, t, o = {}) { resetChar(m); place(m, x, z, yaw); m.scale.setScalar(1); stand(m, t, {energy: o.energy ?? .6, seed: o.seed || 0}); if (o.em) expr(m, t, o.em); return m; }
+function pointAt(m, side = 1, k = 1) { const u = m.userData; u.arms[side].rotation.x = -1.5 * k; u.arms[side].rotation.z = (side ? -1 : 1) * .15 * k; u.elbows[side].rotation.x = -.1 * k; }
+function shrug(m, t, k = 1) { const u = m.userData; u.arms.forEach((a, i) => { a.rotation.x = -.5 * k; a.rotation.z = (i ? -1 : 1) * .5 * k; }); u.elbows.forEach(e => e.rotation.x = -1.4 * k); u.chest.position.y += .03 * k * Math.sin(t * 3); }
+function holdCtrl(m, k = 1) { const u = m.userData; u.arms.forEach((a, i) => { a.rotation.x = -.9 * k; a.rotation.z = (i ? 1 : -1) * .25 * k; }); u.elbows.forEach(e => e.rotation.x = -1.0 * k); }
+function mash(m, t) { holdCtrl(m); m.userData.elbows.forEach((e, i) => e.rotation.x += .08 * Math.sin(t * 30 + i)); }
+function sideEye(m, t, dir = 1) { const u = m.userData; u.eyes.forEach(e => e.position.x += .05 * dir); u.brows.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * -.15; b.position.y = .5; }); }
+const popT = key => K[key + '_pop'];
+function crowdLayout(C, name, fn) { if (C.layout === name) return; C.layout = name; C.D.forEach(d => { d.ts = -1; d.vx = d.vz = 0; d.act = 0; }); fn(C.D); }
+function streetCrowd(C) { crowdLayout(C, 'street', D => { let i = 0; for (let r = 0; r < 110 && i < 6900; r++) for (let c = -30; c <= 30 && i < 6900; c++) { const x = c * 1.25 + (hsh(i) - .5) * .5, z = -2.6 - r * 1.3 + (hsh(i + 1) - .5) * .5; if (r < 2 && Math.abs(x) < 2.6) continue; if (x > 7.5 && z > -9) continue;
+  const d = D[i++]; d.x = x; d.z = z; d.yaw = (hsh(i + 2) - .5) * 1.2; d.ts = 0; d.act = hsh(i + 3) > .93 ? 2 : hsh(i + 4) > .7 ? 1 : 0; if (hsh(i + 5) > .9) { d.vx = (hsh(i + 6) - .5) * 1.6; } } C.count = i; }); }
+function cityCrowd(C, t0, t1) { crowdLayout(C, 'city', D => { let i = 0; const N = 6800; for (; i < N; i++) { const d = D[i], lane = Math.floor(hsh(i) * 7) - 3, along = (hsh(i + 1) - .5) * 520, side = (hsh(i + 2) - .5) * 5.5;
+  if (hsh(i + 3) > .5) { d.x = lane * 40 + side; d.z = along; d.vz = (hsh(i + 4) > .5 ? 1 : -1) * (.8 + hsh(i + 5) * .8); } else { d.x = along; d.z = lane * 40 + side; d.vx = (hsh(i + 4) > .5 ? 1 : -1) * (.8 + hsh(i + 5) * .8); }
+  if (hsh(i + 7) > .55) { d.x = (hsh(i + 8) - .5) * 220; d.z = -10 - hsh(i + 9) * 400; d.vx = d.vz = 0; d.yaw = hsh(i + 10) * 6; d.act = hsh(i + 11) > .8 ? 1 : 0; }
+  const r = Math.hypot(d.x, d.z - 0); d.ts = lerp(t0, t1, clamp(r / 300)) + hsh(i + 12) * .4 - .4; } C.count = N; }); }
+function govCrowd(C) { crowdLayout(C, 'gov', D => { let i = 0; for (let r = 0; r < 80; r++) for (let c = -45; c <= 45; c++) { if (i >= 7000) break; const x = c * 1.15 + (r % 2) * .57 + (hsh(i) - .5) * .3, z = -46.5 - r * 1.15 + (hsh(i + 1) - .5) * .3; const first = (r + c) % 2 === 0;
+  const d = D[i++]; d.x = x; d.z = z; d.yaw = (hsh(i) - .5) * .4; d.ph = hsh(i + 2) * 7; d.ts = first && r < 40 && Math.abs(c) < 26 ? 0 : K.yes_pop + .02 * Math.hypot(c, r) * .25 + hsh(i + 3) * .2; } C.count = i; }); }
+function buildShotsCL() {
+  SHOTS.length = 0;
+  // ================= STREET: confrontation (cold open, S7, S9 share the framing) =================
+  const street = (t, o = {}) => { const s = SETS.town, m = NG.tMax, gf = NG.gf; NG.town.scale.setScalar(1); hideAll(NG.tRigs); NG.reporter.visible = NG.camOp.visible = false; NG.stage.visible = false; NG.bus3.visible = false;
+    actor(m, 0, 0, 0, t, {energy: .5}); actor(gf, 0, 1.75, Math.PI, t, {energy: .3}); expr(gf, t, 'calm'); gf.userData.head.rotation.y = 0; NG.tPoof.reset();
+    streetCrowd(NG.tCrowd); NG.tCrowd.visible(true); NG.tCrowd.update(t, {lookAt: V(0, 0, 1.5), bounds: [-40, 40, -150, -2]}); return {m, gf}; };
+  const gags = (t, t0) => { const R = NG.tRigs; const spots = [[-1.3, -1.2, .3], [1.5, -1.6, -.4], [-2.6, -2.4, .2], [2.4, -3.0, -.2], [-.6, -3.4, 0], [3.4, -1.0, -.8], [-3.6, -.8, .6], [.9, -4.6, 0]];
+    spots.forEach(([x, z, y], i) => { const r = R[i]; actor(r, x, z, y, t, {energy: .7, seed: i}); expr(r, t, ['grin', 'wide', 'tired', 'calm', 'grin', 'wide', 'calm', 'tired'][i]); });
+    pointAt(R[0], 1); R[0].userData.head.rotation.y = .5; R[1].userData.arms[0].rotation.x = -2.7 + .3 * Math.sin(t * 9); R[1].userData.arms[0].rotation.z = .3;   // wave
+    const hide = R[4]; hide.position.set(-.55, 0, -3.95); hide.userData.hips.position.y -= .35; hide.userData.head.rotation.y = .4;   // hiding behind an identical clone
+    R[6].userData.arms[1].rotation.x = -2.6; R[6].userData.arms[1].rotation.z = -.2; R[3].userData.arms[0].rotation.x = -1.2; shrug(R[2], t, .8); };
+  // S1 cold open: question, lie, pop, the reveal pulls back and up
+  S(0, K.atW_pop - .05, 'town', (t) => { const {m, gf} = street(t); gags(t); expr(m, t, 'worried'); m.userData.head.rotation.x = .1; m.userData.eyes.forEach(e => e.position.x += .04 * Math.sin(t * 5));
+    if (t > K.atW) m.userData.mouth.scale.set(1.2, 2 * Math.abs(Math.sin(t * 18)), 1);
+    const tg = V(-.1, 1.85, .85); camFM(t, 0, K.atW_pop, tg, 3.3, tg.clone().add(V(-.05, 0, -.1)), 2.7, 86, 3, 38, 80, 3); }, {stage: 'street', hud: 'small'});
+  const reveal = (t, t0, t1, far, popKey, nClone = 8) => { const {m, gf} = street(t); gags(t); const R = NG.tRigs, c = R[nClone]; actor(c, -.85, .15, .25, t, {energy: .4, seed: 9}); popIn(c, t, popT(popKey)); NG.tPoof.fire(V(-.85, 0, .15), t, popT(popKey));
+    expr(c, t, 'wide'); c.userData.head.rotation.y = -.6; expr(m, t, t > popT(popKey) + .2 ? 'terror' : 'worried'); m.userData.head.rotation.y = .7 * sstep(popT(popKey) + .2, popT(popKey) + .45, t);
+    gf.userData.head.rotation.y = -.45 * sstep(popT(popKey) + .3, popT(popKey) + 1.1, t); expr(gf, t, 'calm'); (gf.userData.lids || []).forEach(l => { l.scale.y = .35; l.position.y = .455; });
+    const u = mj((t - (popT(popKey) + .25)) / (t1 - popT(popKey) - .2)), tg = V(lerp(-.2, 0, u), lerp(1.8, 0, u), lerp(.6, -far * .35, u)); camSet(F(tg, lerp(2.4, far, Math.pow(u, 1.6)), lerp(80, 35, u), lerp(3, 30, u), 38).add(V(0, 0, 0)), tg, 38); return {m, gf, u}; };
+  S(K.atW_pop - .05, K.rw, 'town', (t) => reveal(t, K.atW_pop, K.rw, 60, 'atW'), {stage: 'street', hud: 'small'});
+  S(K.rw, K.s2, 'town', (t) => reveal(K.rw - .01 - (t - K.rw) * 3, K.atW_pop, K.rw, 60, 'atW'), {stage: 'street', rewind: true});
+  // ================= S2 the bedroom =================
+  const bed = (t) => { const s = SETS.home, m = NG.homeMax; hideAll(NG.hRigs); NG.hCrowd.visible(false); NG.hPoof.reset(); NG.tvScreen.userData.set(Math.floor(t * 8) / 2);
+    actor(m, -4.8, 1.4, Math.PI, t, {energy: .3}); sit(m, .45); m.position.y = 0; mash(m, t); const mom = NG.mom; actor(mom, .8, .7, -Math.PI / 2, t, {energy: .4}); expr(mom, t, 'calm'); mom.userData.arms.forEach((a, i) => { a.rotation.x = -.3; a.rotation.z = (i ? -1 : 1) * -.5; }); mom.userData.elbows.forEach(e => e.rotation.x = -1.6);
+    return {m, mom}; };
+  S(K.s2, K.mom - .05, 'home', (t) => { const {m} = bed(t); expr(m, t, 'tired'); const u = mj((t - K.s2) / (K.mom - K.s2)); const tg = V(-3.8, 1.3, 0); camSet(F(tg, lerp(5.2, 4.4, u), lerp(16, 8, u), 4, 38), tg, 38); }, {stage: 'morning', card: 'EARLIER THAT MORNING'});
+  S(K.mom - .05, K.yeah_pop - .03, 'home', (t) => { const {m, mom} = bed(t); expr(m, t, 'tired'); if (inWin(t, K.mom, K.mom_end)) mom.userData.mouth.scale.set(1.1, 2, 1); if (inWin(t, K.yeah, K.yeah_end)) m.userData.mouth.scale.set(1.2, 1.8, 1);
+    const tg = V(-2.1, 1.3, .8); camSet(F(tg, 5.0, 8, 3, 38), tg, 38); }, {stage: 'morning'});
+  S(K.yeah_pop - .03, K.s3, 'home', (t) => { const {m, mom} = bed(t); const c = NG.hRigs[0]; actor(c, -4.05, 1.4, Math.PI, t, {energy: .3, seed: 5}); sit(c, .45); holdCtrl(c); popIn(c, t, K.yeah_pop); NG.hPoof.fire(V(-4.05, 0, 1.4), t, K.yeah_pop);
+    const turn = sstep(K.yeah_pop + .35, K.yeah_pop + .75, t); m.userData.head.rotation.y = -.9 * turn; c.userData.head.rotation.y = .9 * turn; expr(m, t, 'wide'); expr(c, t, 'wide');
+    const blame = sstep(K.look + .45, K.look + .6, t); if (blame > 0) { pointAt(c, 0, blame); c.userData.arms[0].rotation.y = .6; mom.userData.head.rotation.y = .25 * Math.sin(t * 5); expr(m, t, 'furious'); }
+    const tg = V(-4.42, 1.2, 1.4); camFM(t, K.yeah_pop, K.s3, tg, 2.5, tg, 2.3, 180, 6, 60); }, {stage: 'morning'});
+  // ================= S3 the life hack: living room =================
+  const liv = (t) => { const s = SETS.home, m = NG.homeMax; hideAll(NG.hRigs); NG.hCrowd.visible(false); NG.hPoof.reset(); [NG.plate, NG.drink, NG.trash, NG.basket, NG.wallet, NG.cereal, ...NG.controllers].forEach(o => o.position.y = -9); NG.vac.position.set(0, -9, 0); NG.fridgeDoor.rotation.y = 0; NG.fridgeDoor.position.set(7.9, 1.1, -2.07); return m; };
+  S(K.s3, K.lv1 - .05, 'home', (t) => { const m = NG.homeMax; bed(t); const c = NG.hRigs[0]; actor(c, -4.05, 1.4, Math.PI, t, {energy: .3, seed: 5}); sit(c, .45); holdCtrl(c);
+    const k1 = keysY(t, [[K.s3, 0], [K.s3 + .9, -.9], [K.s3 + 1.8, .8], [K.s3 + 2.7, -.9]], .25); m.userData.head.rotation.y = k1; m.userData.head.rotation.x = .1 * (k1 > .5 ? 1 : 0); expr(m, t, t > K.s3 + 2.5 ? 'greedy' : 'calm'); expr(c, t, 'calm'); c.userData.head.rotation.y = .2;
+    if (t > K.s3 + 2.5) m.userData.brows.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * -.35; b.position.y = .5; });
+    const tg = headC(m); camFM(t, K.s3, K.lv1, tg.clone().add(V(-.3, -.35, 0)), 2.3, tg.clone().add(V(0, -.2, 0)), 1.7, 180, 4, 60); }, {stage: 'morning'});
+  const lies = [['lv1', 'vac'], ['lv2', 'dish'], ['lv3', 'badge']];
+  S(K.lv1 - .05, K.mont - .05, 'home', (t) => { const m = liv(t); actor(m, 3.6, .2, 0, t, {energy: .8}); expr(m, t, 'greedy'); m.userData.arms[1].rotation.x = -1.2; m.userData.elbows[1].rotation.x = -.8;
+    lies.forEach(([k], i) => { const c = NG.hRigs[i]; actor(c, 4.6 + i * 1.1, .2 - i * .2, -.3, t, {energy: .5, seed: i}); popIn(c, t, popT(k)); NG.hPoof.fire(V(4.6 + i * 1.1, 0, .2 - i * .2), t, popT(k)); expr(c, t, 'wide'); if (t > popT(k) + .3) c.userData.head.rotation.y = -.7; });
+    const talk = lies.some(([k]) => inWin(t, K[k], K[k + '_end'])); if (talk) m.userData.mouth.scale.set(1.8, 1.6 + Math.abs(Math.sin(t * 15)), 1);
+    const n = lies.filter(([k]) => t > popT(k)).length; const tg = V(4.2 + .55 * n, 1.5, .1); camSet(F(tg, 3.4 + n * .7, 8, 4, 38), tg, 38); }, {stage: 'bright'});
+  S(K.mont - .05, K.king - .05, 'home', (t) => { const m = liv(t); actor(m, 4.7, -.85, 0, t, {energy: .3}); sit(m, .5); mash(m, t); expr(m, t, 'smug');   // montage: lateral track across the chores
+    const jobs = [[2.2, .9, 'vac'], [3.1, -2.2, 'dish'], [6.0, .6, 'fold'], [7.4, 1.2, 'trash'], [8.2, -1.2, 'badge'], [4.4, -2.3, 'cook']];
+    jobs.forEach(([x, z, j], i) => { const c = NG.hRigs[i]; actor(c, x, z, j === 'dish' || j === 'cook' ? Math.PI : (j === 'trash' ? Math.PI / 2 : 0), t, {energy: .8, seed: i}); expr(c, t, ['tired', 'calm', 'calm', 'tired', 'grin', 'calm'][i]);
+      const u = c.userData; if (j === 'vac') { gait(c, t, {speed: .6}); c.position.x = x + .5 * Math.sin(t * 2.4); NG.vac.position.set(c.position.x + .15, 0, z + .55); u.arms[1].rotation.x = -.6 + .3 * Math.sin(t * 4.8); }
+      if (j === 'dish' || j === 'cook') { u.arms.forEach((a, k) => { a.rotation.x = -1.1 + .25 * Math.sin(t * 9 + k * 2); }); u.elbows.forEach(e => e.rotation.x = -.8); }
+      if (j === 'fold') { u.arms.forEach((a, k) => { a.rotation.x = -1.0; a.rotation.z = (k ? -1 : 1) * (-.3 + .5 * Math.max(0, Math.sin(t * 5))); }); NG.basket.position.set(x, .15, z + .5); }
+      if (j === 'trash') { gait(c, t, {speed: .7}); c.position.x = x + ((t * 1.2) % 2.4); NG.trash.position.set(c.position.x, .35, z + .3); u.arms[0].rotation.x = -.3; }
+      if (j === 'badge') { u.arms[0].rotation.x = -1.4; u.elbows[0].rotation.x = -1.2; } popIn(c, t, i < 3 ? -1 : K['mt' + (i - 3) + '_pop'] ?? -1); });
+    NG.mt = 1; const u2 = mj((t - K.mont) / (K.king - K.mont)); const tg = V(lerp(2.4, 6.2, u2), 1.3, -.4); camSet(F(tg, 4.6, 0, 8, 38), tg, 38); }, {stage: 'bright', ffTag: true});
+  S(K.king - .05, K.s4, 'home', (t) => { const m = liv(t); actor(m, 4.7, -.85, 0, t, {energy: .3}); sit(m, .5); m.userData.arms.forEach(a => { a.rotation.x = -.3; a.rotation.z = 0; }); m.userData.arms[0].rotation.z = 1.2; expr(m, t, 'smug');
+    const c1 = NG.hRigs[0], c2 = NG.hRigs[1]; actor(c1, 3.8, .2, -.6, t, {energy: .5}); actor(c2, 5.7, .25, .6, t, {energy: .5, seed: 3}); NG.drink.position.copy(wpos(c1.userData.elbows[1])).add(V(.1, -.45, .1)); c1.userData.arms[1].rotation.x = -1.3; NG.plate.position.copy(wpos(c2.userData.elbows[0])).add(V(-.1, -.45, .1)); c2.userData.arms[0].rotation.x = -1.3;
+    if (t > K.king + .5) lookAtCam(m, CAM, sstep(K.king + .5, K.king + .7, t)); const tg = V(4.7, 1.1, -.6); camSet(F(tg, 3.6, 0, 3, 38), tg, 38); }, {stage: 'bright'});
+  // ================= S4 the clones have other plans: office =================
+  const off3 = (t) => { const s = SETS.office2; hideAll(NG.oRigs); NG.oPoof.reset(); NG.offMax.visible = false; NG.cows.forEach((p, i) => { actor(p, [-3.0, 3.0, -2.6, 2.4][i], [-2.0, -2.0, 2.3, 2.4][i], Math.atan2(-[-3.0, 3.0, -2.6, 2.4][i], -[-2.0, -2.0, 2.3, 2.4][i]), t, {energy: .6, seed: i}); expr(p, t, 'calm'); p.userData.arms[1].rotation.x = -1.0 + .3 * Math.sin(t * 2 + i); });
+    NG.tiles.forEach(tl => { tl.visible = true; tl.position.copy(tl.userData.home); }); NG.chairSeat.position.y = .5; NG.chairPole.scale.y = 1; NG.chairBack.position.y = .85; NG.desk.position.y = 0; NG.desk.rotation.x = 0;
+    const mgr = NG.mgr; actor(mgr, 1.5, 1.3, -2.3, t, {energy: .6}); expr(mgr, t, 'calm'); if (inWin(t, K.mgr, K.mgr_end)) mgr.userData.mouth.scale.set(1.2, 2.2, 1); return {mgr}; };
+  S(K.s4, K.mgr - .05, 'office2', (t) => { off3(t); const c = NG.oRigs[0]; const arr = sstep(K.s4, K.s4 + 1.8, t); actor(c, lerp(-4, -.1, arr), lerp(3.5, .5, arr), lerp(.8, 0, arr), t, {energy: .4}); if (arr < 1) gait(c, t, {speed: .9}); expr(c, t, t > K.s4 + 2.6 ? 'tired' : 'calm');
+    NG.mgr.position.set(lerp(4, 1.5, sstep(K.s4 + 2.2, K.s4 + 3.6, t)), 0, 1.3); if (t < K.s4 + 3.6) gait(NG.mgr, t, {speed: .8}); const tg = V(.2, 1.4, .6); camFM(t, K.s4, K.mgr, tg.clone().add(V(-1, 0, 1)), 5.0, tg, 3.6, 20, 6, 38); }, {stage: 'office'});
+  S(K.mgr - .05, K.home - .05, 'office2', (t) => { off3(t); const R = NG.oRigs; const c0 = R[0]; actor(c0, -.1, .5, .4, t, {energy: .5}); expr(c0, t, 'smug'); if (inWin(t, K.ofc, K.ofc_end)) c0.userData.mouth.scale.set(1.3, 1.8, 1);
+    const c1 = R[1]; actor(c1, -1.2, .3, .5, t, {energy: .5, seed: 2}); popIn(c1, t, K.ofc_pop); NG.oPoof.fire(V(-1.2, 0, .3), t, K.ofc_pop); expr(c1, t, 'wide'); if (inWin(t, K.fin, K.fin_end)) c1.userData.mouth.scale.set(1.3, 1.8, 1);
+    const c2 = R[2]; actor(c2, -2.3, .1, .6, t, {energy: .5, seed: 4}); popIn(c2, t, K.fin_pop); NG.oPoof.fire(V(-2.3, 0, .1), t, K.fin_pop); expr(c2, t, 'wide');
+    // the report travels down the line and nobody does it
+    const hp = [c0, c1, c2].map(c => wpos(c.userData.elbows[0]).add(V(0, -.45, .2))); let p; if (t < K.ofc_pop + .25) p = hp[0]; else if (t < K.fin_pop + .25) p = hp[0].clone().lerp(hp[1], sstep(K.ofc_pop + .25, K.ofc_pop + .55, t)); else p = hp[1].clone().lerp(hp[2], sstep(K.fin_pop + .25, K.fin_pop + .55, t));
+    NG.paper.position.copy(p); NG.paper.rotation.set(0, .3, 0); [c0, c1, c2].forEach(c => { c.userData.arms[0].rotation.x = -1.0; c.userData.elbows[0].rotation.x = -.5; });
+    expr(NG.mgr, t, t > K.ofc_pop + .2 ? 'wide' : 'calm'); NG.mgr.userData.head.rotation.y = .4 * Math.sin(Math.max(0, t - K.ofc_pop) * 3) * (t > K.ofc_pop ? 1 : 0);
+    const u = mj((t - K.mgr) / (K.home - K.mgr)); const tg = V(lerp(.3, -.9, u), 1.55, .5); camSet(F(tg, lerp(3.6, 5.0, u), 28, 5, 38), tg, 38); }, {stage: 'office'});
+  S(K.home - .05, K.s5, 'home', (t) => { const m = liv(t); actor(m, 4.7, -.85, 0, t, {energy: .3}); sit(m, .5); mash(m, t); expr(m, t, 'furious'); m.userData.head.rotation.y = .35;
+    const sitters = [[3.6, -.85], [5.8, -.85], [3.0, -.6]]; sitters.forEach(([x, z], i) => { const c = NG.hRigs[4 + i]; actor(c, x, z, 0, t, {energy: .3, seed: i}); sit(c, .5); mash(c, t + i); expr(c, t, 'smug'); NG.controllers[i].position.copy(wpos(c.userData.elbows[0])).add(V(.15, -.35, .25)); });
+    const a = NG.hRigs[0], b = NG.hRigs[1]; actor(a, 5.0, .9, -.4, t, {energy: .5}); actor(b, 6.0, .7, -1.3, t, {energy: .5, seed: 3}); popIn(b, t, K.cln_pop); NG.hPoof.fire(V(6.0, 0, .7), t, K.cln_pop); expr(a, t, 'smug'); expr(b, t, t > K.cln_pop + .2 ? 'wide' : 'calm');
+    if (inWin(t, K.cln, K.cln_end)) a.userData.mouth.scale.set(1.3, 1.8, 1); const give = sstep(K.cln_pop + .15, K.cln_pop + .4, t); NG.vac.position.set(lerp(5.2, 5.75, give), 0, lerp(1.4, 1.2, give));
+    if (t > K.cln_pop + .4) { const flop = sstep(K.cln_pop + .4, K.cln_pop + .55, t); a.position.set(lerp(5.0, 6.5, flop), 0, lerp(.9, -.75, flop)); a.rotation.y = 0; sit(a, .5 * flop + 0); }
+    const tg = V(4.9, 1.0, -.2); camSet(F(tg, 4.6, -10, 8, 38), tg, 38); }, {stage: 'bright'});
+  // ================= S5 nobody wants to work =================
+  S(K.s5, K.mkt - .05, 'home', (t) => { const m = liv(t); actor(m, 4.7, -.85, 0, t, {energy: .3}); sit(m, .5); expr(m, t, 'terror'); m.userData.arms.forEach(a => a.rotation.x = -.4); NG.hCrowd.visible(true);
+    crowdLayout(NG.hCrowd, 'apt', D => { let i = 0; for (let x = 1.9; x < 8.8; x += .78) for (let z = -2.3; z < 1.0; z += .7) { if (z < -.3 && Math.abs(x - 4.7) < 1.9) continue; if (Math.abs(x - 7.9) < .7 && z < -1.8) continue; const d = D[i]; d.x = x + (hsh(i) - .5) * .2; d.z = z + (hsh(i + 1) - .5) * .2; d.yaw = (hsh(i + 2) - .5) * 3; d.act = hsh(i + 3) > .6 ? 1 : 0; d.ts = K.s5 - .2 + hsh(i + 4) * 2.4 * (z > 1.5 ? 1 : .2); i++; } NG.hCrowd.count = i; });
+    NG.hCrowd.update(t, {});
+    const fr = NG.hRigs[0]; actor(fr, 7.4, -1.5, Math.PI, t, {energy: .4}); const op = sstep(K.s5 + .5, K.s5 + .9, t); NG.fridgeDoor.position.set(7.45 + .5 * Math.cos(op * 1.6), 1.1, -2.07 + .5 * Math.sin(op * 1.6)); NG.fridgeDoor.rotation.y = -op * 1.6; expr(fr, t, 'tired'); fr.userData.head.rotation.x = .2;
+    const ce = NG.hRigs[1]; actor(ce, 3.2, .4, .3, t, {energy: .4, seed: 2}); NG.cereal.position.copy(wpos(ce.userData.elbows[0])).add(V(0, -.3, .25)); ce.userData.arms[0].rotation.x = -1.3; ce.userData.arms[1].rotation.x = -1.6 + .4 * Math.abs(Math.sin(t * 6)); expr(ce, t, 'grin');
+    const fa = NG.hRigs[2], fb = NG.hRigs[3]; actor(fa, 5.7, .9, -.9, t, {energy: .9}); actor(fb, 6.6, .8, -2.2, t, {energy: .9, seed: 4}); const tug = Math.sin(t * 7) * .25; [fa, fb].forEach((c, i) => { c.userData.arms.forEach(a => a.rotation.x = -1.4); c.userData.chest.rotation.y = (i ? -1 : 1) * tug; expr(c, t, 'furious'); }); NG.controllers[0].position.set(6.15 + tug * .3, 1.15, .85);
+    const wl = NG.hRigs[4]; actor(wl, 2.6, -1.0, .5, t, {energy: .3, seed: 6}); NG.wallet.position.copy(wpos(wl.userData.elbows[1])).add(V(0, -.4, .2)); wl.userData.arms[1].rotation.x = -1.3; wl.userData.head.rotation.x = .3; expr(wl, t, 'wide');
+    const u = mj((t - K.s5) / (K.mkt - K.s5)); const tg = V(5.0, 1.3, -.2); camSet(F(tg, lerp(5.0, 7.5, u), lerp(-5, 8, u), lerp(16, 26, u), 38), tg, 38); }, {stage: 'bright'});
+  const mkt = (t) => { const s = SETS.market; hideAll(NG.mRigs); NG.mPoof.reset(); const cs = NG.cashier; actor(cs, 1.9, .8, -Math.PI / 2, t, {energy: .3}); expr(cs, t, 'tired'); NG.term.userData.set(t > K.card - .6 ? 1 : 0);
+    crowdLayout(NG.mCrowd, 'queue', D => { let i = 0; for (let k = 0; k < 380; k++) { const lane = Math.floor(k / 60), j = k % 60; const d = D[i++]; d.x = lane % 2 ? -1.0 - lane * 2.2 : -lane * 2.2; d.z = -2.0 - j * .78 + (lane ? 0 : 0); if (lane === 0) d.x = 0; d.x += (hsh(k) - .5) * .25; d.yaw = lane ? Math.PI * (lane % 2) : 0; d.act = hsh(k + 3) > .8 ? 1 : 0; d.ts = 0; } NG.mCrowd.count = i; });
+    NG.mCrowd.update(t, {}); return cs; };
+  S(K.mkt - .05, K.card - .05, 'market', (t) => { mkt(t); NG.mRigs.slice(0, 4).forEach((r, i) => { actor(r, (hsh(i) - .5) * .3, -.0 - i * .85, 0, t, {energy: .6, seed: i}); expr(r, t, ['calm', 'tired', 'grin', 'calm'][i]); if (i === 2) { r.userData.arms[1].rotation.x = -1.2; r.userData.head.rotation.x = .3; } });
+    const u = mj((t - K.mkt) / (K.card - K.mkt)); const tg = V(-.5, 1.3, -6); camSet(F(tg, lerp(7, 8.5, u), lerp(-20, -12, u), lerp(6, 5, u), 40), tg, 40); }, {stage: 'market'});
+  S(K.card - .05, K.bus - .05, 'market', (t) => { const cs = mkt(t); const c0 = NG.mRigs[0]; actor(c0, .2, .9, Math.PI / 2 - .3, t, {energy: .5}); expr(c0, t, t > K.yeah2_pop + .2 ? 'wide' : 'smug'); c0.userData.arms[1].rotation.x = -1.2; NG.card.position.copy(wpos(c0.userData.elbows[1])).add(V(.2, -.4, 0));
+    if (inWin(t, K.card, K.card_end)) cs.userData.mouth.scale.set(1.1, 1.8, 1); const c1 = NG.mRigs[1]; actor(c1, -.6, 1.6, 1.2, t, {energy: .5, seed: 2}); popIn(c1, t, K.yeah2_pop); NG.mPoof.fire(V(-.6, 0, 1.6), t, K.yeah2_pop); expr(c1, t, 'grin'); c1.userData.arms[1].rotation.x = -1.2;
+    if (t > K.yeah2_pop + .2) { cs.userData.head.rotation.y = -.5 * sstep(K.yeah2_pop + .2, K.yeah2_pop + .5, t); expr(cs, t, 'wide'); }
+    NG.mRigs.slice(2, 5).forEach((r, i) => { actor(r, (hsh(i) - .5) * .3, -.4 - i * .85, 0, t, {energy: .6, seed: i}); });
+    const tg = V(.6, 1.45, 1.0); camSet(F(tg, 3.6, 15, 5, 38), tg, 38); }, {stage: 'market'});
+  S(K.bus - .05, K.s6, 'town', (t) => { NG.town.scale.setScalar(1); NG.tCrowd.visible(false); hideAll(NG.tRigs); NG.tMax.visible = NG.gf.visible = NG.reporter.visible = NG.camOp.visible = false; NG.stage.visible = false; const b = NG.bus3; b.visible = true; b.rotation.y = Math.PI / 2; b.position.set(14 + (t - K.bus) * 4, 0, 30);
+    const C = NG.tCrowd; C.visible(true); crowdLayout(C, 'bus', D => { let i = 0; for (let r = 0; r < 12; r++) for (const sx of [-.8, .8]) { const d = D[i++]; d.z = 30 + sx; d.x = r * 1.0 - 6; d.yaw = (hsh(i) - .5) * 2; d.ts = 0; } C.count = i; });
+    C.D.slice(0, C.count).forEach((d, i) => { d.x = b.position.x - 6 + Math.floor(i / 2) * 1.0; d.yaw = Math.PI / 2 + (hsh(i) - .5) * 2; }); C.update(t, {}); C.D.forEach(() => {}); for (const k in C.P) C.P[k].position.y = .9;
+    const dr = NG.busRigs[0]; actor(dr, .3, 6.3, 0, t, {energy: .2}); sit(dr, .9); dr.position.y = .9 - .3; expr(dr, t, 'tired'); if (t > K.bus + .35) lookAtCam(dr, CAM, sstep(K.bus + .35, K.bus + .55, t));
+    const tg = V(b.position.x + 1.5, 2.2, 30); camSet(F(tg, 11, 35, 3, 38), tg, 38); }, {stage: 'town', after: () => { for (const k in NG.tCrowd.P) NG.tCrowd.P[k].position.y = 0; }});
+  // ================= S6 the whole city =================
+  const city = (t) => { const s = SETS.town; NG.town.scale.setScalar(1); NG.bus3.visible = false; NG.stage.visible = false; hideAll(NG.tRigs); NG.tMax.visible = NG.gf.visible = false; for (const k in NG.tCrowd.P) NG.tCrowd.P[k].position.y = 0;
+    cityCrowd(NG.tCrowd, K.s6 - .5, K.lower + 1.6); NG.tCrowd.visible(true); NG.tCrowd.update(t, {bounds: [-260, 260, -420, 260]}); const r = NG.reporter, co = NG.camOp; actor(r, 1.2, 4, -1.2, t, {energy: .5}); actor(co, 3.0, 5.4, -2.2, t, {energy: .3}); r.userData.arms[1].rotation.x = -1.4; r.userData.elbows[1].rotation.x = -.9; expr(r, t, 'calm');
+    const c = NG.tRigs[0]; actor(c, 0, 3.3, .8, t, {energy: .5}); expr(c, t, 'calm'); return {r, c}; };
+  S(K.s6, K.rep - .05, 'town', (t) => { city(t); NG.reporter.visible = NG.camOp.visible = false; NG.tRigs[0].visible = false; const u = mj((t - K.s6) / (K.rep - K.s6)); const tg = V(lerp(0, 0, u), 1.6, lerp(10, -30, u)); camSet(F(tg, lerp(16, 24, u), lerp(180, 200, u), lerp(12, 16, u), 40).add(V(0, 0, 0)), tg, 40); }, {stage: 'town'});
+  S(K.rep - .05, K.lower + .5, 'town', (t) => { const {r, c} = city(t); if (inWin(t, K.rep, K.rep_end)) r.userData.mouth.scale.set(1.1, 2, 1); if (inWin(t, K.no, K.no_end)) c.userData.mouth.scale.set(1.2, 1.6, 1);
+    const c2 = NG.tRigs[1]; actor(c2, -.8, 3.6, .9, t, {energy: .5, seed: 3}); popIn(c2, t, K.no_pop); NG.tPoof.reset(); NG.tPoof.fire(V(-.8, 0, 3.6), t, K.no_pop); expr(c2, t, 'grin'); c.userData.head.rotation.y = -.5 * sstep(K.no_pop + .2, K.no_pop + .4, t);
+    const low = sstep(K.lower, K.lower + .5, t); r.userData.arms[1].rotation.x = lerp(-1.4, -.2, low); r.userData.elbows[1].rotation.x = lerp(-.9, -.1, low); if (t > K.no_pop) expr(r, t, 'tired');
+    const tg = V(.4, 1.7, 3.7); camSet(F(tg, 3.8, 25, 4, 38), tg, 38); }, {stage: 'town', news: true});
+  S(K.lower + .5, K.s7, 'town', (t) => { city(t); const u = mj((t - K.lower - .5) / (K.s7 - K.lower - .5)); const tg = V(0, lerp(1.5, 0, u), lerp(3.6, -80, u)); camSet(F(tg, lerp(5, 150, Math.pow(u, 1.5)), 40, lerp(10, 55, u), 40), tg, 40); }, {stage: 'town'});
+  // ================= S7 she arrives =================
+  S(K.s7, K.atW2_pop - .05, 'town', (t) => { const {m, gf} = street(t); gags(t); const w = sstep(K.s7, K.gfW2 - .1, t); gf.position.set(lerp(6, 0, w), 0, lerp(4, 1.75, w)); if (w < 1) { gait(gf, t, {speed: .9}); gf.rotation.y = Math.atan2(-6, -2.25); } expr(gf, t, 'calm');
+    if (inWin(t, K.gfW2, K.gfW2_end)) gf.userData.mouth.scale.set(1.1, 1.8, 1); expr(m, t, t > K.s7 + .6 ? 'terror' : 'calm'); m.userData.head.rotation.y = lerp(-.3, 0, w); if (inWin(t, K.atW2, K.atW2_end)) m.userData.mouth.scale.set(1.2, 1.8, 1);
+    const tg = V(lerp(2.5, -.1, w), 1.8, lerp(2.5, .85, w)); camSet(F(tg, lerp(4.2, 2.4, w), lerp(80, 60, w), 4, 38), tg, 38); }, {stage: 'street'});
+  S(K.atW2_pop - .05, K.ser - .05, 'town', (t) => { const o = reveal(t, K.atW2_pop, K.ser, 40, 'atW2', 8); }, {stage: 'street'});
+  S(K.ser - .05, K.s8, 'town', (t) => { const {m, gf} = street(t); gags(t); const c8 = NG.tRigs[8]; actor(c8, -.85, .15, .25, t, {energy: .4, seed: 9}); expr(c8, t, 'calm'); const c9 = NG.tRigs[9]; actor(c9, .8, .8, -.4, t, {energy: .3, seed: 11}); popIn(c9, t, K.only_pop); NG.tPoof.fire(V(.8, 0, .8), t, K.only_pop); expr(c9, t, 'wide');
+    gf.userData.head.rotation.y = -.5 * (1 - sstep(K.ser + .9, K.ser + 1.2, t)); if (inWin(t, K.ser, K.ser_end)) gf.userData.mouth.scale.set(1.1, 1.6, 1); expr(gf, t, 'calm'); (gf.userData.lids || []).forEach(l => { l.scale.y = .4; l.position.y = .45; });
+    expr(m, t, 'worried'); if (inWin(t, K.only, K.only_end)) { m.userData.mouth.scale.set(1.4, 1.6 + Math.abs(Math.sin(t * 14)), 1); shrug(m, t, .7); }
+    if (t > K.only_pop + .3) { c9.userData.head.rotation.y = .9; c9.userData.arms[0].rotation.x = -2.6; c9.userData.arms[0].rotation.z = .3; }   // the new one waves at her
+    const tg = V(0, 1.75, .9); const ci = t < K.only - .1; camSet(F(tg, ci ? 1.6 : 2.8, ci ? 10 : 45, 3, 38), ci ? V(0, 1.95, 1.75) : tg, 38); if (ci) camSet(F(V(0, 1.9, 1.75), 2.0, 120, 3, 38), V(0, 1.9, 1.75), 38); }, {stage: 'street'});
+  // ================= S8 the government =================
+  const gov3 = (t) => { const s = SETS.town; NG.town.scale.setScalar(1); NG.stage.visible = true; NG.bus3.visible = false; hideAll(NG.tRigs); NG.tMax.visible = NG.gf.visible = NG.reporter.visible = NG.camOp.visible = false; for (const k in NG.tCrowd.P) NG.tCrowd.P[k].position.y = 0;
+    govCrowd(NG.tCrowd); NG.tCrowd.visible(true); const raise = sstep(K.hands - .1, K.hands + .2, t) * (1 - sstep(K.oops, K.oops + .6, t)); NG.tCrowd.update(t, {raise, raiseLag: true});
+    NG.offs3.forEach((p, i) => { actor(p, -2.2 + i * 2.2, -.5, 0, t, {energy: .4, seed: i}); p.position.set(-2.2 + i * 2.2, 1.62, -.5); expr(p, t, t > K.yes_pop ? 'wide' : 'calm'); });
+    const o = NG.offs3[0]; o.userData.arms[1].rotation.x = -1.6 * (1 - sstep(K.oops, K.oops + .7, t)); o.userData.elbows[1].rotation.x = -1.3 * (1 - sstep(K.oops, K.oops + .7, t)); if (inWin(t, K.raise, K.raise_end) || inWin(t, K.truth, K.truth_end)) o.userData.mouth.scale.set(1.2, 2, 1);
+    NG.offs3[2].userData.arms[0].rotation.x = -1.7; const lv = NG.offs3[1]; if (t > K.oops + .2) { const x = t - K.oops - .2; lv.rotation.y = Math.PI / 2; lv.position.x = .0 + x * 1.2; gait(lv, t, {speed: .7}); } return o; };
+  S(K.s8, K.raise_end + .05, 'town', (t) => { gov3(t); const u = mj((t - K.s8) / (K.raise_end - K.s8)); const tg = V(0, 2.6, -40); camSet(F(tg, lerp(22, 13, u), 180, lerp(20, 12, u), 40), tg, 40); }, {stage: 'gov'});
+  S(K.raise_end + .05, K.yes - .05, 'town', (t) => { gov3(t); const u = mj((t - K.raise_end) / (K.yes - K.raise_end)); const tg = V(0, 3.2, -40); camSet(F(tg, lerp(11, 8.5, u), 180, lerp(10, 7, u), 40), tg, 40); }, {stage: 'gov'});
+  S(K.yes - .05, K.s9, 'town', (t) => { gov3(t); const u = mj((t - K.yes_pop) / (K.s9 - K.yes_pop)); const tg = V(0, 0, lerp(-62, -95, u)); camSet(F(tg, lerp(30, 85, u), 180, lerp(30, 50, u), 40), tg, 40); if (t > K.yes_pop && t < K.yes_pop + .3) shake(.15, t); }, {stage: 'gov'});
+  // ================= S9 "Never." =================
+  S(K.s9, K.end + .5, 'town', (t) => { const {m, gf} = street(t); gags(t); [8, 9].forEach((k, i) => { const c = NG.tRigs[k]; actor(c, [-.85, -1.7][i], [.15, -.6][i], .25, t, {energy: .4, seed: 9 + i}); expr(c, t, 'calm'); });
+    const c = NG.tRigs[10]; actor(c, .95, .35, -.5, t, {energy: .3, seed: 13}); popIn(c, t, K.nev_pop); NG.tPoof.fire(V(.95, 0, .35), t, K.nev_pop); expr(c, t, 'calm');
+    const look = sstep(K.nev_pop + .25, K.nev_pop + .45, t); c.userData.head.rotation.y = -.9 * look * (1 - sstep(K.nev_pop + .6, K.nev_pop + .8, t)); m.userData.head.rotation.y = .8 * look * (1 - sstep(K.nev_pop + .6, K.nev_pop + .8, t));
+    if (inWin(t, K.gfN, K.gfN_end)) gf.userData.mouth.scale.set(1.1, 1.7, 1); if (inWin(t, K.nev, K.nev_end)) m.userData.mouth.scale.set(1.2, 1.6, 1); expr(m, t, t > K.nev_pop + .1 ? 'tired' : 'calm');
+    const fold = sstep(K.nev_pop + .55, K.nev_pop + .85, t); gf.userData.arms.forEach((a, i) => { a.rotation.x = -1.1 * fold; a.rotation.z = (i ? -1 : 1) * -.6 * fold; }); gf.userData.elbows.forEach(e => e.rotation.x = -1.6 * fold); expr(gf, t, 'calm'); (gf.userData.lids || []).forEach(l => { l.scale.y = .45; l.position.y = .45; });
+    if (t > K.look2) lookAtCam(m, CAM, sstep(K.look2, K.look2 + .2, t));
+    const u = mj((t - K.s9) / (K.nev - K.s9)); const tg = t < K.look2 ? V(.2, 1.85, .85) : headC(m).add(V(0, -.15, 0)); camSet(F(tg, t < K.look2 ? lerp(3.0, 2.5, u) : 2.0, t < K.look2 ? 62 : 40, 4, 38), tg, 38); }, {stage: 'street'});
+}

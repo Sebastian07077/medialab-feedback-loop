@@ -1,0 +1,69 @@
+
+// ===================== WHAT IF 003: every lie creates another you =====================
+// population = 1 + qualifying lies. Discrete lies come from the timeline (MEV); mass events are documented ramps (RAMP).
+const CL = {};
+// ---------- the clone "poof": fast, readable, reusable ----------
+function makePoofs(parent, n = 8) {
+  const arr = []; const ringM = new THREE.MeshBasicMaterial({color: 0xbff2ff, transparent: true, opacity: .9, depthWrite: false}); const cubeM = new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .9, depthWrite: false});
+  for (let i = 0; i < n; i++) { const g2 = new THREE.Group(); parent.add(g2); const ring = new THREE.Mesh(new THREE.TorusGeometry(1, .05, 6, 28), ringM.clone()); ring.rotation.x = Math.PI / 2; g2.add(ring);
+    const cubes = []; for (let k = 0; k < 10; k++) { const c = new THREE.Mesh(new THREE.BoxGeometry(.12, .12, .12), cubeM.clone()); c.userData.d = V(Math.cos(k * 2.4) * (.6 + hsh(k) * .5), .3 + hsh(k + 3) * 1.8, Math.sin(k * 2.4) * (.6 + hsh(k) * .5)); g2.add(c); cubes.push(c); }
+    g2.userData = {ring, cubes}; g2.visible = false; g2.traverse(o => o.userData.noFx = true); arr.push(g2); }
+  let used = 0; arr.reset = () => { used = 0; arr.forEach(p => p.visible = false); };
+  arr.fire = (pos, t, t0, sc = 1) => { const x = t - t0; if (x < -.02 || x > .45 || used >= arr.length) return; const p = arr[used++]; p.visible = true; p.position.copy(pos); p.scale.setScalar(sc); const u = clamp(x / .45);
+    p.userData.ring.scale.setScalar(.3 + 1.4 * u); p.userData.ring.position.y = .1 + 1.1 * u; p.userData.ring.material.opacity = .9 * (1 - u);
+    p.userData.cubes.forEach(c => { c.position.copy(c.userData.d).multiplyScalar(.4 + u * .9); c.scale.setScalar(1.4 * (1 - u)); c.material.opacity = 1 - u; }); };
+  return arr;
+}
+// a clone materialises: squash-stretch pop from a sliver, then settles
+function popIn(ch, t, t0, base = 1) { const x = t - t0; if (x < 0) { ch.visible = false; return 0; } ch.visible = true; const s = M2.spring(clamp(x / .22), .22, .38);
+  ch.scale.set(base * Math.max(.05, s * (1 + .15 * Math.sin(Math.min(x, .3) * 20) * Math.exp(-x * 8))), base * Math.max(.05, s * (1 - .1 * Math.sin(Math.min(x, .3) * 20) * Math.exp(-x * 8))), base * Math.max(.05, s)); return s; }
+// ---------- the girlfriend (recurring): mustard coat, black bob with a fringe, round glasses, teal scarf ----------
+function makeGF() {
+  const ch = makeChar({skin: 0xd9a07a, hair: 0x15100e, shirt: 0xe0a52a, sleeve: 0xe0a52a, pants: 0x4a2a46, seed: 91});
+  const u = ch.userData; box(.74, .14, .1, 0x15100e, 0, .62, .3, u.head); [-1, 1].forEach(s => box(.12, .55, .62, 0x15100e, s * .38, .38, -.02, u.head));
+  [-.15, .15].forEach(x => { const r = new THREE.Mesh(new THREE.TorusGeometry(.105, .02, 6, 18), lam(0x8a5a2a)); r.position.set(x, .4, .33); u.head.add(r); });
+  box(.62, .14, .52, 0x2a9a9a, 0, .44, 0, u.chest); box(.14, .3, .04, 0x2a9a9a, .12, .25, .25, u.chest);
+  [-1, 1].forEach(s => box(.03, .07, .03, std(0xe8c050, {map: null, metalness: .9, roughness: .2}), s * .37, .18, .1, u.head));
+  box(.05, .62, .02, 0x5a3a20, -.1, .05, .24, u.chest).rotation.z = .6; box(.26, .2, .08, 0x5a3a20, .26, -.32, .27, u.chest);
+  box(.8, .08, .5, 0xc88a1a, 0, -.36, 0, u.chest);
+  return ch;
+}
+// ---------- instanced crowd of identical Maxes (background scale) ----------
+// parts share one root transform per person; arms pivot at the shoulder for the hand-raise
+function makeCrowdC(parent, N) {
+  const mk = (w, h, d, c, oy) => { const gg = new THREE.BoxGeometry(w, h, d); gg.translate(0, oy, 0); const m = new THREE.InstancedMesh(gg, new THREE.MeshStandardMaterial({color: c, roughness: .8}), N); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; parent.add(m); return m; };
+  const P = {legs: mk(.6, .72, .32, 0x2f3c56, .36), torso: mk(.78, .9, .46, 0xd8463a, 1.17), head: mk(.7, .66, .62, MAX_SKIN, .33), hair: mk(.74, .22, .66, MAX_HAIR, .72), armL: mk(.22, .78, .28, 0xd8463a, -.36), armR: mk(.22, .78, .28, 0xd8463a, -.36)};
+  const D = []; for (let i = 0; i < N; i++) D.push({x: 0, z: 0, yaw: 0, ts: -1, vx: 0, vz: 0, ph: hsh(i) * 7, act: 0, look: null});
+  const M = new THREE.Matrix4(), A = new THREE.Matrix4(), B = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), Z = new THREE.Matrix4().makeScale(0, 0, 0);
+  const C = {N, D, P, count: N};
+  C.update = (t, o = {}) => { const raise = o.raise ?? 0, bounds = o.bounds;
+    for (let i = 0; i < C.count; i++) { const d = D[i]; if (d.ts < 0 || t < d.ts) { for (const k in P) P[k].setMatrixAt(i, Z); continue; }
+      const age = t - d.ts, s = age < .35 ? Math.max(.05, M2.spring(age / .25, .25, .4)) : 1; let x = d.x + d.vx * age, z = d.z + d.vz * age;
+      if (bounds && (d.vx || d.vz)) { const L = bounds; x = ((x - L[0]) % (L[1] - L[0]) + (L[1] - L[0])) % (L[1] - L[0]) + L[0]; z = ((z - L[2]) % (L[3] - L[2]) + (L[3] - L[2])) % (L[3] - L[2]) + L[2]; }
+      const walk = (d.vx || d.vz) ? 1 : 0, ph = t * (walk ? 7.5 : 1.3) + d.ph, bob = walk ? Math.abs(Math.sin(ph)) * .06 : Math.sin(ph) * .015;
+      let yaw = walk ? Math.atan2(d.vx, d.vz) : d.yaw; if (o.lookAt && !walk) yaw = lerp(yaw, Math.atan2(o.lookAt.x - x, o.lookAt.z - z), d.act > .5 ? 0 : .85);
+      M.compose(V(x, bob, z), q.setFromEuler(e.set(0, yaw, walk ? 0 : Math.sin(ph * .7) * .03)), V(s, s, s));
+      P.legs.setMatrixAt(i, M); P.torso.setMatrixAt(i, M);
+      const hy = (d.act > .5 ? .5 * Math.sin(t * 1.7 + d.ph) : .25 * Math.sin(t * .9 + d.ph * 2)); A.compose(V(0, 1.62, 0), q.setFromEuler(e.set(-.05, hy, 0)), V(1, 1, 1)); B.multiplyMatrices(M, A); P.head.setMatrixAt(i, B); P.hair.setMatrixAt(i, B);
+      const rz = raise * clamp((raise > 0 ? 1 : 0)), sw = walk ? Math.sin(ph) * .5 : .05 * Math.sin(ph);
+      const late = o.raiseLag ? clamp((raise - d.ph * .02) * 1.2) : raise;
+      A.compose(V(.5, 1.52, 0), q.setFromEuler(e.set(sw - 2.9 * late, 0, -.12 * late)), V(1, 1, 1)); B.multiplyMatrices(M, A); P.armR.setMatrixAt(i, B);
+      const wave = d.act === 2 ? -2.6 + .4 * Math.sin(t * 9 + d.ph) : -sw; A.compose(V(-.5, 1.52, 0), q.setFromEuler(e.set(wave, 0, d.act === 2 ? .3 : 0)), V(1, 1, 1)); B.multiplyMatrices(M, A); P.armL.setMatrixAt(i, B); }
+    for (const k in P) { P[k].instanceMatrix.needsUpdate = true; P[k].count = C.count; } };
+  C.visible = v => { for (const k in P) P[k].visible = v; };
+  return C;
+}
+// ---------- population HUD: small, top-centre, pops on change ----------
+function maxIcon(x, y, s) { g.fillStyle = '#d8463a'; g.fillRect(x - s * .5, y + s * .1, s, s * .6); g.fillStyle = '#f0c39c'; g.fillRect(x - s * .35, y - s * .55, s * .7, s * .62); g.fillStyle = '#1b1410'; g.fillRect(x - s * .38, y - s * .62, s * .76, s * .2); g.fillRect(x - s * .05, y - s * .78, s * .14, s * .2); }
+function popHud(t, o = {}) {
+  const n = 1 + countRaw(t); let ev = null; for (const e of MEV) if (e[0] <= t && (!ev || e[0] >= ev[0])) ev = e;
+  const since = ev && ev[2] !== 'set' ? t - ev[0] : 9, inRamp = RAMP.some(([a, b]) => t >= a && t <= b);
+  const big = [16, 64, 512, 1024, 32768, 65539].some(m => n >= m && 1 + countRaw(t - .6) < m);
+  let sc = 1 + .18 * Math.exp(-since * 8) * Math.cos(since * 24) * (since < .7 ? 1 : 0) + (big ? .12 : 0); if (inRamp) sc *= 1 + .025 * Math.sin(t * 40);
+  const cx = W / 2, cy = o.y || 270, s = 'MAXES: ' + n.toLocaleString('en-US'); g.save(); g.translate(cx, cy); g.scale(sc, sc);
+  g.font = `900 64px ${FONT}`; const w = g.measureText(s).width + 150, h = 104; g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 24; g.shadowOffsetY = 8;
+  g.fillStyle = n >= 10000 ? '#3a0a0a' : n >= 100 ? '#2a1806' : '#101626'; rr(-w / 2, -h / 2, w, h, 52); g.fill(); g.shadowColor = 'transparent'; g.lineWidth = 5; g.strokeStyle = n >= 10000 ? '#ff4a3a' : n >= 100 ? '#ffb02a' : '#ff6a5a'; rr(-w / 2, -h / 2, w, h, 52); g.stroke();
+  if (since < .45) { g.globalAlpha = .5 * (1 - since / .45); g.lineWidth = 5 + 36 * since; rr(-w / 2, -h / 2, w, h, 52); g.stroke(); g.globalAlpha = 1; }
+  maxIcon(-w / 2 + 58, 0, 52); g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText(s, -w / 2 + 104, 23);
+  if (since < .8 && !inRamp && ev && ev[2] !== 'set') { g.globalAlpha = clamp(1 - since / .8); g.fillStyle = '#7affc0'; g.font = `900 46px ${FONT}`; g.textAlign = 'right'; g.fillText('+1', w / 2 + 10, -h / 2 - 8 - since * 60); g.globalAlpha = 1; }
+  g.restore(); }
