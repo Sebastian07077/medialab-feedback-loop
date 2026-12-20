@@ -42,7 +42,12 @@ function e5BuildDealer() {
   E5S.plinths = []; [[-4.6, -2.6, .6, 4], [0, -3.0, -.35, 1], [4.6, -2.6, -.7, 0]].forEach(([x, z, ry, ci]) => { const pl = cyl(2.6, 2.6, .12, std(0x2a2c32, {map: null, roughness: .2, metalness: .4}), x, .06, z, s, 40); STAGE.solid(pl, {name: 'plinth'}); const c = e5Supercar(s, x, z, E5S.CARC[ci], ry); c.position.y = .12; E5S.plinths.push(c); });
   // the price placard by the hero car (after the reset: the whole car costs three dollars)
   { const pg = new THREE.Group(); pg.position.set(-1.7, 0, -.9); pg.rotation.y = .35; s.add(pg); cyl(.03, .03, 1.1, 0x9aa0aa, 0, .55, 0, pg, 8); cyl(.25, .25, .04, 0x2a2c32, 0, .02, 0, pg, 16);
-    sign(pg, 'SUPERCAR\n$3.00', .9, .6, '#ffffff', '#c4161c', 0, 1.35, 0, {}); }
+    // portrait price card: the old price struck through, the new one huge (the hook's price reveal reads without sound)
+    const pc = screenMesh(pg, .78, 1.0, 0, 1.45, .02, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = '#1e2026'; g.fillRect(0, 0, w, h * .16); g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = '#e8c46a'; g.font = `900 ${h * .075}px ${FONT}`; g.fillText('MURKWELL MOTORS', w / 2, h * .08); g.fillStyle = '#1e2026'; g.font = `900 ${h * .1}px ${FONT}`; g.fillText('SUPERCAR', w / 2, h * .26);
+      g.fillStyle = '#3a3e48'; g.font = `900 ${h * .13}px ${FONT}`; g.fillText('$248,000', w / 2, h * .42); const ow = g.measureText('$248,000').width; g.save(); g.translate(w / 2, h * .42); g.rotate(-.12); g.fillStyle = '#c4161c'; g.fillRect(-ow / 2 - 14, -h * .02, ow + 28, h * .04); g.restore();
+      g.font = `900 ${h * .25}px ${FONT}`; g.fillStyle = '#c4161c'; g.fillText('$3.00', w / 2, h * .66); }, {res: 600});
+    pc.material = new THREE.MeshStandardMaterial({map: pc.userData.tex, roughness: .5, emissive: 0xffffff, emissiveMap: pc.userData.tex, emissiveIntensity: .25}); box(.82, 1.04, .03, 0x2a2c32, 0, 1.45, 0, pg); E5S.placard = pg; }
   // sales desk with a monitor and a key tray
   const dk = new THREE.Group(); dk.position.set(5.6, 0, 2.6); dk.rotation.y = -.5; s.add(dk); STAGE.solid(box(2.2, .9, .8, std(0xf2f2f2, {map: null, roughness: .3}), 0, .45, 0, dk), {name: 'desk'}); box(2.3, .06, .9, dark, 0, .93, 0, dk);
   box(.7, .45, .04, 0x111111, .4, 1.25, -.2, dk); box(.08, .2, .08, 0x222222, .4, 1.02, -.2, dk); [-1.2, 1.2].forEach(xx => { const ch = new THREE.Group(); ch.position.set(xx * .4, 0, .85); dk.add(ch); box(.5, .45, .5, 0x1e2026, 0, .45, 0, ch); box(.5, .55, .08, 0x1e2026, 0, .85, -.22, ch); });
@@ -75,9 +80,10 @@ function e5BuildRestaurant() {
   table(-.6, -2.3, .5); chair(-.6, -2.95, 0); chair(-.6, -1.65, Math.PI);
   [[2.6, -1.8], [-3.4, .2], [2.4, 1.4], [-1.0, 2.2]].forEach(([x, z]) => table(x, z));
   // the TV on the back wall behind her right shoulder (viewer's left in the reverse): breaking news
-  const tv = new THREE.Group(); tv.position.set(-1.0, 2.55, -3.92); s.add(tv); box(1.75, 1.0, .06, 0x0c0c0c, 0, 0, 0, tv);
+  // the TV on the left wall, about 65 deg off her eyeline: she has to turn her head to see it, and her face stays to camera
+  const tv = new THREE.Group(); tv.position.set(-4.93, 2.35, -1.2); tv.rotation.y = Math.PI / 2; s.add(tv); E5S.tv = tv; box(1.75, 1.0, .06, 0x0c0c0c, 0, 0, 0, tv);
   E5S.tvScr = screenMesh(tv, 1.62, .9, 0, 0, .035, (g, w, h, k) => e5DrawNews(g, w, h, k || 0), {res: 300}); E5S.tvScr.userData.set(0);
-  const tvL = new THREE.PointLight(0x9ab8ff, 1.6, 3, 1.6); tvL.position.set(-1.0, 2.4, -3.4); s.add(tvL);
+  const tvL = new THREE.PointLight(0x9ab8ff, 1.6, 3, 1.6); tvL.position.set(-4.4, 2.3, -1.2); s.add(tvL);
   // pendant lamps
   [[2.6, -1.8], [-3.4, .2], [2.4, 1.4], [-1.0, 2.2]].forEach(([x, z]) => { cyl(.01, .01, 1.0, 0x111111, x, 3.1, z, s, 4); const sh = cyl(.12, .3, .26, std(0xb87a3a, {map: null, metalness: .7, roughness: .3, side: THREE.DoubleSide}), x, 2.5, z, s, 16); sh.castShadow = false; const l = new THREE.PointLight(0xffc080, 3.2, 4.5, 1.6); l.position.set(x, 2.3, z); s.add(l); });
   e3Plant(s, 4.4, -3.4, 1.0); e3Plant(s, -4.4, 3.2, .9);

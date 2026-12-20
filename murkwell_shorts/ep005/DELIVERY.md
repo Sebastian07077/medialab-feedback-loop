@@ -1,6 +1,13 @@
 # What If #5: "What if you woke up from a coma as the richest man alive?" (Part 1)
 
-Status: **v4 ready for Sebastian to watch. Not posted.**
+Status: **v6 ready for Sebastian to watch. Not posted. Not at the 8.0 bar (independent score 6.3, 0 critical).**
+
+## v6 (current, Dec 20 final refinement pass)
+- **v6/ep005_v6_final.mp4** (captions burned in) and **v6/ep005_v6_clean.mp4**: 71.8 s, 1080x1920, 30 fps.
+- **v6/DEFECT_REPORT.md**: timestamped list of what was fixed and what is still open. **v6/before_after.jpg**: eight v4 → v6 pairs.
+- Reviews: **review_v6/REVIEW_v4.md, REVIEW_v5.md, REVIEW_v6.md** (fresh reviewer each time, stills only).
+- The AI disclosure now sits on the end card. Captions and the platform AI label still apply.
+
 
 ## v4 (current)
 - **v4/ep005_v4_final.mp4** (captions burned in) and **v4/ep005_v4_clean.mp4**: 67.98 s, 1080x1920, 30 fps. **v4/check_sheet.jpg** is my frame check.

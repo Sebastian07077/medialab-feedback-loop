@@ -23,7 +23,7 @@ ev.append([K['ig'] + .3, K['smile'] - .05, ['"FINALLY', 'FOUND', 'SOMEONE', 'SUC
 ev.sort(key=lambda e: e[0])
 for i in range(len(ev) - 1):
     if ev[i][1] > ev[i + 1][0]: ev[i][1] = ev[i + 1][0]
-ev[-1][1] = min(ev[-1][1], K['black'])
+ev[-1][1] = min(ev[-1][1], K['react'])
 out = []
 for e in ev:
     if e[1] - e[0] < .08: continue

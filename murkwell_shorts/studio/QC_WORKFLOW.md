@@ -20,7 +20,8 @@ Each role is a separate pass with its own inputs. The reviewer is always a fresh
 
 1. **Script lock.** Every beat names what the viewer must see (the "story beat visible" check). Gate: Sebastian approves story changes.
 2. **Shot list with intent.** Each shot declares `type` (cu/mcu/ms/full/two/ots/insert), `subj`, optional `target` prop, `allowBack`, `insert`. Gate: no shot without intent.
-3. **Storyboard / animatic.** `storyboard.mjs --per 3 --scale .33` (3 frames per shot, about 1 min) plus `sheet_board.py`. The director reads every tile. Gate: every beat readable at thumbnail size.
+3. **Script-to-shot checklist (added after Ep005).** Every scripted beat (each action, prop move and reaction) maps to at least one shot where it is visible. A beat hidden in a cut fails the gate (E5-14).
+3a. **Storyboard / animatic.** `storyboard.mjs --per 3 --scale .33` (3 frames per shot, about 1 min) plus `sheet_board.py`. The director reads every tile. Gate: every beat readable at thumbnail size.
 4. **Camera validation.** `camqa.mjs --fps 6`. Gate: 0 critical; every high is fixed or written into the registry as an accepted exception with a reason.
 5. **Motion validation.** `qa.mjs --fps 30` on changed ranges. Gate: no new flags against the last accepted report.
 6. **Regression.** `regress.mjs WORKDIR`. Gate: all pass. Every fixed engine defect adds a test.
@@ -28,6 +29,16 @@ Each role is a separate pass with its own inputs. The reviewer is always a fresh
 8. **Shot-level re-render.** `reshoot.py diff` finds the shots whose picture changed. `reshoot.py render --changed diff.json --jobs 4` renders only those frame ranges and splices them into the master, then verifies the frame count.
 9. **Mux and phone check.** Narration mix plus burned captions. Check a phone-size contact sheet for caption and face collisions.
 10. **Publish decision.** Sebastian only. Nothing is posted by Claude.
+
+## Storyboard checklist (added after Ep005; read every tile)
+- Premise readable in the first 3 s with the sound off.
+- Every speaking or reacting character shows a face (three-quarter or frontal) for at least 70% of the line.
+- No important face or graphic cut by the frame edge (90% safe area).
+- Look targets 60–90° off the eyeline; nobody "looks" at something behind them.
+- Props in hand at the cut or reached for over 10+ frames; held props stay attached to the hand.
+- Declared emotion matches the face on each key line.
+- Money/graphics: every figure matches the episode ledger; cards held long enough to read (1.2 s headline, 1.8 s comparison).
+- Cliffhanger: last shot is an isolated reaction with no caption, then 0.2 s black and a card of 1.5 s or less.
 
 ## Render, review, correct loop
 

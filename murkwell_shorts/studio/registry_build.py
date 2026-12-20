@@ -1,7 +1,7 @@
 import json
 D=[]
-def d(id,cat,sev,desc,ts,evidence,root,corr,valid,test,status,origin='v2 shipped'):
-    D.append(dict(id=id,category=cat,severity=sev,description=desc,episode='Ep004 Evil Child',timestamp=ts,evidence=evidence,root_cause=root,correction=corr,validation=valid,regression_test=test,status=status,origin=origin))
+def d(id,cat,sev,desc,ts,evidence,root,corr,valid,test,status,origin='v2 shipped',ep='Ep004 Evil Child'):
+    D.append(dict(id=id,category=cat,severity=sev,description=desc,episode=ep,timestamp=ts,evidence=evidence,root_cause=root,correction=corr,validation=valid,regression_test=test,status=status,origin=origin))
 T='camqa (camera validator) on the v2 master'
 d('D001','tooling','high','Animation validator thresholds were per-frame at 30 fps: at 6 fps any walk above 1.2 m/s was reported as a teleport, so reports were noisy and ignored','all',"6 fps qa run on v2: false teleports on normal walks",'RC3 thresholds not rate-based','qa.part: teleport >6 m/s, snap/whip >9 rad/s, foot slide only when dt<1/20','same scene gives the same verdict at 6 and 30 fps','regress: D001 (two tests)','fixed','tooling')
 d('D002','camera','high','Lie scene: Max5 shown from behind across five shots, including the "I didn\'t do it" denial','11.9-19.9 s (flags at 12.0, 13.33, 16.83, 18.0)',T+': back_of_head 112-176 deg','RC1 literal coordinates + e4CU with no facing awareness','All 7 lie-scene shots rebuilt as CINE templates (two-shot, insert, medium, over-the-shoulder, close-ups, push-in)','camqa: 0 issues on shots 7-13; frames checked by eye','regress: D002','fixed')
@@ -69,6 +69,7 @@ for i,(desc,ts,root,corr) in enumerate([
  ('Crowds hidden by default (ts -50)','plaza','API default','default 0'),
  ('Throne pose and crown leaking into the council chamber','39-40 s','shared character objects','per-scene reset')],start=1):
     D.append(dict(id=f'V{i:02d}',category='camera' if i in (1,3,4,5,6) else 'engine',severity='high',description=desc,episode='Ep004 Evil Child',timestamp=ts,evidence='v1 review (earlier pass)',root_cause=root,correction=corr,validation='v2 frames by eye',regression_test='regress: D-v1' if i in (7,8) else '-',status='fixed',origin='v1 shipped, fixed in v2'))
+exec(open(__file__.replace('registry_build.py','registry_ep005.py')).read())
 json.dump({'schema':'id, category, severity, description, episode, timestamp, evidence, root_cause, correction, validation, regression_test, status, origin','defects':D},open('/mnt/project-files/murkwell-shorts/studio/defect_registry.json','w'),indent=1)
 from collections import Counter
 v2=[x for x in D if x['origin']=='v2 shipped']

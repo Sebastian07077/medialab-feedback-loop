@@ -30,3 +30,11 @@
 
 - Every dialogue line shows either the speaker's face or the listener's reaction. Never show the backs of both heads (D043).
 - Each beat declares the intended emotion. When the reviewer reads a different one (for example "Mom?" read as a sneer), log it.
+
+## Added after Ep005 (Coma Reset), Dec 20
+- **Look targets sit 60–90° off the eyeline, never behind the character.** A TV, door or person the character must look at is placed so the look keeps the face toward camera (E5-01). If the script puts it behind them, move the prop, not the head.
+- **Props never pop.** A prop is either already in hand at the cut or arrives with a reach of at least 10 frames. Never ramp a prop's hold weight across a cut (E5-04, E5-12).
+- **Turns and walk starts happen off camera** (during an insert or before the cut) unless the turn is the beat (E5-16).
+- **Vehicles are set dressing.** No getting in or out of cars, no sinking behind doors. Use a standing two-shot by the car (E5-05).
+- **Every line declares its emotion** and the face table must have it: `cold` (heavy lids, flat mouth), `happy` (wide open smile), `awe` (wide eyes, open mouth), `tired`. Reviewers check each key line against the declared emotion (E5-03, E5-06, E5-17).
+- **Celebrations read as V-arms over the head with a wind-up of at least 0.4 s.** Fists at the face read as distress (E5-09).

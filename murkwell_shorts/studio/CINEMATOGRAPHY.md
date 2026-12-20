@@ -50,3 +50,11 @@ Angles: `angle: 'eye' | 'low' | 'high'` (elevation -0.26 / 0 / +0.3 rad). Side: 
 
 ## Reference frames
 `reference_frames/` holds approved examples per shot type from Evil Child (after correction). Compare new storyboards against them.
+
+## Added after Ep005 (Coma Reset), Dec 20
+- **Hook rule:** the first 3 s must state the premise visually without sound. Shoot the object of the premise (car, price, document) as its own close-up or insert, then the reaction close-up (E5-02).
+- **Reaction and payoff shots are CU or MCU.** A wide is allowed only as a separate 0.8 s geography shot before the reaction (E5-06, E5-09).
+- **Key graphics (TV headlines, price cards) are fully in frame and held at least 1.2 s; comparison cards at least 1.8 s.** Never alternate two numbers in 0.5 s cuts (E5-07, E5-18).
+- **Isolated reaction before a cliffhanger has no caption over it.** End the caption at the cut to the reaction (E5-01).
+- **Check the solver in tight rooms.** In the hospital and dealership the solver twice returned a back-of-head or torso-only camera (E5-20). Every solved shot is read on the storyboard; replace with explicit keys when it fails.
+- **Practical lights behind faces** (floor lamps, windows) are capped or balanced with `fill` so the face is the brightest skin in frame (E5-11).

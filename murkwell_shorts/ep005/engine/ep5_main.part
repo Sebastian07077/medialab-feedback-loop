@@ -21,7 +21,7 @@ const UI = {
 function e5Bank(t, sh, which) { const k = clamp((t - sh.a) / .22), s = UI.phone(mj(k)); const {x, y, w, h} = s;
   g.save(); g.beginPath(); g.roundRect(x, y, w, h, 62); g.clip();
   const gr = g.createLinearGradient(0, y, 0, y + h * .5); gr.addColorStop(0, '#0f5a46'); gr.addColorStop(1, '#16805f'); g.fillStyle = gr; g.fillRect(x, y, w, h * .52);
-  UI.txt('NESTEGG BANK', W / 2, y + 120, 36, 'rgba(255,255,255,.85)', {ls: 8}); UI.txt(which === 'bank0' ? 'SAVINGS ACCOUNT ••••4417' : 'CHECKING + SAVINGS ••••4417', W / 2, y + 172, 26, 'rgba(255,255,255,.6)', {w: 600});
+  UI.txt('NESTEGG BANK', W / 2, y + 120, 36, 'rgba(255,255,255,.85)', {ls: 8}); UI.txt('SAVINGS ACCOUNT ••••4417', W / 2, y + 172, 26, 'rgba(255,255,255,.6)', {w: 600});
   let label = which === 'bank0' ? 'BALANCE' : 'AVAILABLE BALANCE', val = which === 'bank0' ? E5.TXT.bank0 : E5.TXT.bank1, pull = 0;
   if (which === 'bank1' && t > K.refresh && t < K.refresh + .5) pull = bump(K.refresh, K.refresh + .12, K.refresh + .38, K.refresh + .5, t);
   UI.txt(label, W / 2, y + 300 + pull * 60, 30, 'rgba(255,255,255,.75)', {ls: 4});
@@ -83,11 +83,21 @@ function e5Photo(t, sh) { const z = 1 + (t - sh.a) * .06, k = clamp((t - sh.a) /
   g.restore(); }
 function e5UI(t, sh) { const u = sh.ui;
   if (u === 'earlier') return e5Card(t, sh, u);
-  if (u === 'part2') { g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, 0, W, H); UI.txt('PART 2', W / 2, 960, 170, '#ffffff', {w: 900, ls: 10}); g.fillStyle = '#c4161c'; g.fillRect(W / 2 - 220, 1010, 440, 10); UI.txt('FOLLOW TO SEE WHO IT IS', W / 2, 1100, 40, 'rgba(255,255,255,.85)', {w: 800, ls: 4}); return; }
+  if (u === 'part2') { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); if (t < K.card) return; const p = clamp((t - K.card) / .12); g.save(); g.globalAlpha = p; UI.txt('PART 2', W / 2, 960, 170, '#ffffff', {w: 900, ls: 10}); g.fillStyle = '#c4161c'; g.fillRect(W / 2 - 220, 1010, 440, 10); UI.txt('FOLLOW TO SEE WHO IT IS', W / 2, 1120, 64, 'rgba(255,255,255,.9)', {w: 900, ls: 4}); g.restore(); return; }
+  if (u === 'compare') { g.save(); g.fillStyle = 'rgba(4,6,10,.55)'; g.fillRect(0, 0, W, H); g.restore(); return e5Compare(t, sh); }
   g.save(); g.fillStyle = 'rgba(4,6,10,.35)'; g.fillRect(0, 0, W, H); g.restore();
   if (u === 'photo') return e5Photo(t, sh);
   if (u === 'bank0' || u === 'bank1' || u === 'bank1s') e5Bank(t, sh, u === 'bank1s' ? 'bank1' : u); else if (u === 'bill') e5Bill(t, sh); else if (u === 'prices') e5Prices(t, sh); else if (u === 'news') e5News(t, sh); else if (u === 'ig') e5IG(t, sh);
   if (u === 'monitor') {} }
+// one comparison card: the world's richest man (news style) against your balance (bank style), bars to scale
+function e5Compare(t, sh) { const x = t - sh.a, a1 = clamp(x / .2), a2 = clamp((x - .3) / .2), b1 = mj(clamp((x - .1) / .45)), b2 = mj(clamp((x - .45) / .55)), win = clamp((x - 1.05) / .15);
+  const L = 90, Wd = W - 180, row = (y, a, label, sub, val, frac, col, bg, glow) => { if (a <= 0) return; g.save(); g.globalAlpha = a; g.translate(0, (1 - a) * 40);
+    if (glow) { g.shadowColor = col; g.shadowBlur = 50 * glow; } UI.rr(L, y, Wd, 400, 30, bg); g.shadowBlur = 0; UI.txt(label, W / 2, y + 85, 50, '#ffffff', {w: 900, max: Wd - 60, ls: 2}); UI.txt(sub, W / 2, y + 130, 28, 'rgba(255,255,255,.65)', {w: 600, ls: 3});
+    UI.txt(val, W / 2, y + 255, 112, col, {w: 900, max: Wd - 60}); UI.rr(L + 50, y + 305, Wd - 100, 42, 21, 'rgba(255,255,255,.14)'); if (frac > 0) UI.rr(L + 50, y + 305, (Wd - 100) * frac, 42, 21, col); g.restore(); };
+  row(170, a1, "WORLD'S RICHEST MAN", 'NET WORTH · LIVE NEWS', E5.TXT.richest, b1 * 15000 / 24999.95, '#e8c46a', 'rgba(14,26,58,.96)', 0);
+  UI.txt('vs', W / 2, 650, 60, `rgba(255,255,255,${a2 * .8})`, {w: 900});
+  row(700, a2, 'YOU', 'NESTEGG BANK · SAVINGS', E5.TXT.bank1, b2, '#3ae08a', 'rgba(15,90,70,.96)', win);
+  if (win > 0) { g.save(); g.globalAlpha = win; g.translate(W / 2, 1160); g.rotate(-.04); UI.rr(-250, -54, 500, 80, 16, '#c4161c'); UI.txt('#1 RICHEST', 0, 8, 50, '#ffffff', {w: 900, ls: 4}); g.restore(); } }
 // the hospital monitor that carries "Until an accident put you into a coma." (full frame, ECG trace, the beep)
 function e5Monitor(t, sh) { g.fillStyle = '#04100a'; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(60,220,140,.12)'; g.lineWidth = 2; for (let x = 0; x < W; x += 60) { g.beginPath(); g.moveTo(x, 300); g.lineTo(x, 1220); g.stroke(); } for (let y = 300; y <= 1220; y += 60) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
   const head = ((t - sh.a) * 520) % (W + 200), ecg = u => { const p = (u % 300) / 300; return p > .42 && p < .46 ? -260 * Math.sin((p - .42) / .04 * Math.PI) : p > .46 && p < .5 ? 90 * Math.sin((p - .46) / .04 * Math.PI) : p > .62 && p < .72 ? -40 * Math.sin((p - .62) / .1 * Math.PI) : 0; };
@@ -116,7 +126,7 @@ window.renderAt = (t, q = .9) => {
   // his balance after the purchase, over the lot
   if (sh.scene === 'lot' && t > K.bal2) { const a = clamp((t - K.bal2) / .2); g.save(); g.globalAlpha = a; g.translate(0, (1 - a) * -40); UI.rr(170, 190, W - 340, 210, 40, 'rgba(255,255,255,.95)'); UI.txt('NESTEGG BANK · BALANCE', W / 2, 250, 28, '#16805f', {ls: 4}); UI.txt(E5.TXT.bank2, W / 2, 345, 84, '#16161a', {w: 900}); UI.rr(W / 2 - 230, 405, 460, 56, 28, 'rgba(10,12,16,.85)'); UI.txt('−$30.00 · Murkwell Motors', W / 2, 443, 30, '#ffffff', {w: 700}); g.restore(); }
   g.save(); g.globalAlpha = .05; g.drawImage(GRAIN[Math.floor(t * 24) % GRAIN.length], 0, 0, W, H); g.restore();
-  if (t > K.black - 1.6 && t < K.end) { g.save(); g.globalAlpha = .75; g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `600 34px ${FONT}`; g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = 8; g.fillText('AI-assisted animation · AI voices', W / 2, 1640); g.restore(); }
+  if (t > K.black && t < K.end) { g.save(); g.globalAlpha = .75; g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `600 34px ${FONT}`; g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = 8; g.fillText('AI-assisted animation · AI voices', W / 2, 1640); g.restore(); }
   if (PLAN && PLAN.label) { g.save(); g.fillStyle = '#ff0'; g.font = `900 40px ${FONT}`; g.textAlign = 'left'; g.fillText(`${PLAN.label} t=${t.toFixed(2)} #${i} ${sh.scene}`, 30, 1900); g.restore(); }
   return out.toDataURL('image/jpeg', q);
 };

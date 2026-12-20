@@ -43,7 +43,7 @@ put(fx, S('monitor_beep'), K['mon'], -12, end=K['s3'] + .2, fo=.2)
 ambl('hospital_amb', K['s3'], K['ext'], 2)
 put(fx, S('monitor_beep'), K['s3'], -14, end=K['ext'], fo=.2)
 put(fx, S('paper_rustle'), K['photo'] - .1, -10, fo=.2)
-put(fx, S('car_door_drive'), K['getin'] + .25, -10, fo=.4)
+# v5: no drive-off in the street shot (static two-shot), so no car door / drive sfx
 put(music, S('bed_ordinary'), K['ext'], -12, off=8, end=K['s4'], fi=.3, fo=.4)
 # S4 he wakes: beep, quicken, the bill (silence), "Five cents?"
 ambl('hospital_amb', K['s4'], K['s7'], 0)
@@ -55,13 +55,13 @@ for i in range(4): put(fx, S('cash_ding'), K['prices'] + i * (K['news'] - K['pri
 put(fx, S('news_sting'), K['news'], -9, fo=.3)
 # S6 the balance: taps, refresh ding; TV / phone / TV
 put(fx, S('phone_taps'), K['s6'], -11, length=1.0, fo=.2); put(fx, S('cash_ding'), K['refresh'] + .5, -9)
-put(fx, S('news_sting'), K['tv1'], -15, length=.5, fo=.1); put(fx, S('news_sting'), K['tv2'], -15, length=.5, fo=.1)
+put(fx, S('news_sting'), K['tv1'], -15, length=.5, fo=.1)
 # S7 the dealership: keys, engines on the lot, the balance ding
 ambl('showroom_amb', K['s7'], K['lot'], -12); put(fx, S('keys_jingle'), K['three2'] - .35, -8)
 put(fx, S('engines_row'), K['lot'] - .05, -5, fo=.5); put(fx, S('cash_ding'), K['bal2'], -8)
 # S8 the post, the smile, the restaurant, the reveal, black
 put(fx, S('phone_taps'), K['ig'], -12, length=.8, fo=.2)
-ambl('restaurant_amb', K['rest'], K['black'], -10); put(fx, S('news_sting'), K['rest'] + .05, -13, fo=.3)
+ambl('restaurant_amb', K['rest'], K['black'], -10); put(fx, S('news_sting'), K['tvin'], -13, fo=.3)
 put(fx, S('hit_black'), K['black'] - .02, -3, fo=.4)
 fl = box(np.random.default_rng(5).standard_normal(N), 24).astype(np.float32); fl = fl / np.sqrt((fl ** 2).mean()) * db(-58); amb[:, 0] += fl; amb[:, 1] += np.roll(fl, 977)
 env = box(np.abs(voice).mean(1), int(.25 * SR)); env = np.clip(env / .02, 0, 1); duck = db(-9) * env + (1 - env)
