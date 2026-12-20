@@ -62,6 +62,14 @@ const QA = (() => {
       st.prev.set(id, {shot, x: ch.position.x, z: ch.position.z, yaw: ch.rotation.y, sh});
       // 6. furniture penetration: body box vs solids
       (o.solids || []).forEach(m => { if (!visibleDeep(m)) return; const F = m._obb || obbFrom([m], m); if (!m.userData.moves) m._obb = F; if (Math.max(...P[i].map(a => obbDepth(a, F))) > .03 && !(sit && m.userData.seat)) add('furniture_clip', t, shot, `${ch.name || i}×${m.name || 'solid'}`); });
+      // 6b. legs vs furniture, seated or not: shins and feet may never be inside any solid (a bed or sofa is no exception);
+      //     a seated body must rest ON its seat: thighs/hips more than 4 cm below the top of a seat solid they sit over = sunk into it
+      { const u = ch.userData, shin = [], thigh = []; (u.knees || []).forEach(j => j.traverse(o => { if (o.isMesh && o.visible) shin.push(o); })); (u.legs || []).forEach(l => l.children.forEach(c => { if (c.isMesh && c.visible) thigh.push(c); }));
+        const S = shin.length ? obbFrom(shin, ch) : null;
+        (o.solids || []).forEach(m => { if (!visibleDeep(m)) return; const F = m._obb || obbFrom([m], m); if (!m.userData.moves) m._obb = F;
+          if (S && obbDepth(S, F) > .03) add('furniture_clip', t, shot, `${ch.name || i} legs×${m.name || 'solid'}`);
+          if (sit && m.userData.seat) (u.legs || []).forEach(l => { const hp = l.getWorldPosition(new THREE.Vector3()), under = F.y1 - (hp.y - .13 * ch.scale.y);   /* hip joint over the cushion: the thigh underside there must rest on top */
+            if (obbContains({...F, y0: -1e9, y1: 1e9}, hp) && under > .04) add('seat_sink', t, shot, `${ch.name || i} into ${m.name || 'solid'} ${(under * 100).toFixed(0)}cm`); }); }); }
       // 7. camera inside a body
       if (boxes[i].clone().expandByScalar(.15).containsPoint(cam.position)) add('camera_in_body', t, shot, ch.name || i);
     });

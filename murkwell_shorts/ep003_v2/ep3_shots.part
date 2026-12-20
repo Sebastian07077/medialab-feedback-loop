@@ -76,7 +76,7 @@ function buildEp3() {
 }
 // ======================= BEDROOM: 4.49 - 14.5 =======================
 function e3Bedroom(c) {
-  const set = e3BuildBedroom(), sc = e3Scene('bed', set), Sd = set.userData.seats, sA = Sd.A, sB = Sd.B; sA.h = sB.h = .6; sc.poof = makePoofs(set, 3);
+  const set = e3BuildBedroom(), sc = e3Scene('bed', set), Sd = set.userData.seats, sA = Sd.A, sB = Sd.B; sc.poof = makePoofs(set, 3);
   const sfB = STAGE.seatFront(sB), DOORP = [3.55, 1.1], max = c.max, mom = c.mom, c0 = c.cl[0];
   const named = {max, mom, c0, cam: null};
   const maxP = STAGE.stand(sfB[0], sfB[1]);
@@ -109,13 +109,14 @@ function e3Bedroom(c) {
 function e3Living(c) {
   const set = buildFlat(), sc = e3Scene('liv', set); sc.set.userData.solids = STAGE.solids.filter(m => { let p = m; while (p.parent) p = p.parent; return p === set; }); sc.set.userData.bounds = APT.bounds; sc.navO = {bounds: APT.bounds, solids: sc.set.userData.solids, cacheKey: 'e3liv'};
   sc.poof = makePoofs(set, 8);
-  const seatA = APT.seatA, seatB = APT.seatB, sfA = STAGE.seatFront(seatA), sfB = STAGE.seatFront(seatB), max = c.max, C = c.cl;
+  const fwd = (q, d) => ({...q, x: q.x + Math.sin(q.yaw) * d, z: q.z + Math.cos(q.yaw) * d});   // sit nearer the cushion's front edge: calves clear of the sofa base
+  const seatA = fwd(APT.seatA, .26), seatB = fwd(APT.seatB, .26), sfA = STAGE.seatFront(seatA), sfB = STAGE.seatFront(seatB), max = c.max, C = c.cl;
   // TV facing the sofa
   const tv = new THREE.Group(); tv.position.set(-1.05, 0, -.45); tv.rotation.y = -E3PI / 2; set.add(tv); box(1.5, .45, .42, tex('wood', 0x4a3424), 0, .225, 0, tv); const tvM = std(0x0a0c12, {emissive: 0x6a9ad8, emissiveIntensity: .5, map: null});
   box(1.62, .95, .07, 0x111111, 0, 1.0, 0, tv); box(1.5, .84, .02, tvM, 0, 1.0, .04, tv).userData.noFx = true; sc.set.userData.solids.push(STAGE.solid(tv.children[0], {name: 'tv console'}));
   const H = [-2.2, 2.25], spots = [[.1, 2.4], [-.95, 2.95], [1.1, 3.0]];
   const named = {max}; C.forEach((k, i) => named['c' + i] = k);
-  const maxR = e3RouteArr(sc, H, sfB, 18.95, 1.4), maxKeys = [e3Hold(H, 0), e3Hold(H, maxR[0][0]), ...maxR];
+  const maxW = [sfB[0] + .35, sfB[1] + .7], maxR = e3RouteArr(sc, H, maxW, 18.4, 1.4), maxKeys = [e3Hold(H, 0), e3Hold(H, maxR[0][0]), ...maxR, [18.95, sfB[0], sfB[1]]];   // last steps run along the sofa, not into it
   e3Add(sc, max, e3A({path: STAGE.path(maxKeys, {acc: .28}), seed: 3, energy: .6, seat: seatB, sitK: t => sstep(19.45, 20.25, t), yaw0: 0,
     turns: [{t: 18.97, to: E3PI / 2, dur: .55}],
     look: [[0, null], [15.45, 'c1'], [16.1, null], [16.62, 'c2'], [17.25, null], [17.8, 'c3'], [18.2, null], [20.1, null, .1], [28.4, 'c3'], [29.55, 'c10'], [30.0, null], [30.6, [0, 2]], [31.5, [-2, 3]], [32.2, [1, -1]]],
@@ -167,7 +168,7 @@ function e3Living(c) {
 // c3 (the clone that "went to work") strolls in, drops into his chair and slacks; the manager walks over from his desk.
 function e3Office(c) {
   const set = e3BuildOffice(), sc = e3Scene('off', set), Sd = set.userData.seats; sc.poof = makePoofs(set, 3);
-  Object.values(Sd).forEach(q => { q.h = .6; });
+  // seat heights come from the set (chair top + rest), not a per-scene override
   const seat = Sd.d2, sf = STAGE.seatFront(seat), cl = c.cl[3], mgr = c.mgr, named = {cl, mgr, o1: c.cl[8], o2: c.cl[9]};
   const ENTER = [-5.6, 6.4], SIDE = [sf[0] - 1.25, sf[1]], clR = e3RouteArr(sc, ENTER, SIDE, 21.85, 1.45), clP = STAGE.path([e3Hold(ENTER, 0), e3Hold(ENTER, clR[0][0]), ...clR, [22.7, sf[0], sf[1]]], {acc: .28});
   const MG0 = [4.45, -3.75], MG1 = [1.45, -3.2];
@@ -183,7 +184,7 @@ function e3Office(c) {
     pose: (ch, t) => e3Akimbo(ch, 1 - sstep(22.0, 22.3, t))}, named), {floor: 0});
   // the two lies pop clones beside the desk; office workers and two more slacking clones fill the room
   e3Add(sc, c.cl[8], e3A({path: STAGE.stand(-1.45, -2.95), seed: 18, energy: .5, yaw0: E3PI * .1, look: [[0, 'mgr'], [28.05, 'o2']], emotion: 'sly', beats: [[27.3, 'shrug', .6]]}, named), {pop: K.ofc_pop});
-  e3Add(sc, c.cl[9], e3A({path: STAGE.stand(-.15, -3.75), seed: 19, energy: .5, yaw0: E3PI * .05, look: [[0, 'mgr']], emotion: 'grin'}, named), {pop: K.fin_pop});
+  e3Add(sc, c.cl[9], e3A({path: STAGE.stand(-.15, -3.95), seed: 19, energy: .5, yaw0: E3PI * .05, look: [[0, 'mgr']], emotion: 'grin'}, named), {pop: K.fin_pop});
   [['d6', c.ext[0]], ['d9', c.ext[1]], ['d3', c.ext[2]], ['d11', c.ext[3]]].forEach(([k, e], i) => { const q = Sd[k]; e3Add(sc, e, e3A({path: STAGE.stand(...STAGE.seatFront(q)), seat: q, sitK: () => 1, seed: 30 + i, energy: .4, yaw0: q.yaw, look: [[0, null, .2], [24.7 + i * .2, 'cl'], [25.6 + i * .3, null, .2], [26.8, 'o1'], [27.6, null, .2]],
     pose: (ch, t) => { if (t > 24.7 + i * .2 && t < 25.6 + i * .3) return; const f = e3Fwd(ch); [0, 1].forEach(sd => M2.reach(ch, sd, ch.position.clone().addScaledVector(f, .62).addScaledVector(e3Side(ch), sd ? -.16 : .16).add(V(0, 1.02 + .025 * Math.sin(t * 15 + sd * 2 + i), 0)), 1)); }}, named)); });
   [['d0', c.cl[11]], ['d8', c.cl[12]]].forEach(([k, e], i) => { const q = Sd[k]; e3Add(sc, e, e3A({path: STAGE.stand(...STAGE.seatFront(q)), seat: q, sitK: () => 1, seed: 40 + i, energy: .3, yaw0: q.yaw, look: [[0, null, i ? .5 : -.25]], emotion: 'tired', squint: i ? .5 : 0,
