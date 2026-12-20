@@ -76,7 +76,7 @@ const CINE = (() => {
       if (a > .45) { add('foreground_dominates', 'high', `${f.ch.name} covers ${(a * 100) | 0}% of the frame`); pen += 40 * (a - .3); } });
     if (o.target && o.target.isObject3D && !vis(o.target)) { add('action_not_visible', 'critical', `${o.target.name || 'story prop'} is hidden`); pen += 80; }
     if (o.target) { const tp = o.target.isVector3 ? o.target : (o.target.isBox3 ? o.target.clone() : new THREE.Box3().setFromObject(o.target)).getCenter(new THREE.Vector3()); const ts = scr(cam, tp); m.target = {x: +ts.x.toFixed(3), y: +ts.y.toFixed(3)};
-      if (ts.z > 1 || ts.x < .05 || ts.x > .95 || ts.y < .05 || ts.y > .95) { add('action_out_of_frame', 'critical', ''); pen += 60; } else if (blocked(cam.position, tp, o.target.isObject3D ? (o._occT || (o._occT = occluders(scene, [o.target], {c: tp, r: 30}))) : occ)) { add('action_occluded', 'critical', 'hidden behind a body or prop'); pen += 50; } }   // the subjects' own bodies can hide the action
+      if (ts.z > 1 || ts.x < .05 || ts.x > .95 || ts.y < .05 || ts.y > .95) { add('action_out_of_frame', 'critical', ''); pen += 60; } else if (blocked(cam.position, tp, o.target.isObject3D ? (o._occT || (o._occT = occluders(scene, [o.target], {c: tp, r: 30}))) : occ)) { add('action_occluded', 'critical', 'hidden behind a body or prop'); pen += 50; } else if (o.captions !== false && ts.y > SAFE.bottom + .02 && ts.y < .84) { add('action_in_caption_band', 'high', `story prop at ${(ts.y * 100) | 0}% height, under the captions`); pen += 15 + 40 * (ts.y - SAFE.bottom); } }   /* D052d: the key prop was under the captions at 5.6 s */   // the subjects' own bodies can hide the action
     return {pen, issues, m}; }
   // ---------- placement for one subject ----------
   function place(s, T, yaw, angle, fov, lead, dist) {
@@ -132,7 +132,7 @@ const CINE = (() => {
   // key for e3Shots at time t (poses the scene first)
   const intentOf = spec => ({targetFrom: spec.targetFrom, target: spec.target && spec.target.isObject3D ? (spec.target.name || (spec.target.name = 'prop_' + spec.target.id)) : undefined, type: spec.type || 'mcu', subj: (Array.isArray(spec.subj) ? spec.subj : [spec.subj]).filter(Boolean).map(c => c.name), insert: spec.type === 'insert' || spec.type === 'establish' || undefined, allowBack: spec.allowBack});
   // ---------- solve cache: solved cameras are stored by scene + time + spec signature (+ solver version) and reused on the next load ----------
-  const VER = 'cine-3';
+  const VER = 'cine-4';
   const norm = x => { if (x == null || typeof x === 'boolean' || typeof x === 'string') return x; if (typeof x === 'number') return +x.toFixed(4); if (typeof x === 'function') return undefined;
     if (x.isObject3D) return '@' + (x.name || 'unnamed'); if (x.isVector3) return x.toArray().map(q => +q.toFixed(3)); if (x.isBox3) return [x.min, x.max].map(q => q.toArray().map(w => +w.toFixed(3)));
     if (Array.isArray(x)) return x.map(norm); const o = {}; for (const k of Object.keys(x).sort()) { if (k[0] === '_' || k === 'prev') continue; const v = norm(x[k]); if (v !== undefined) o[k] = v; } return o; };

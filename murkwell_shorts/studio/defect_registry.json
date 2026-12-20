@@ -700,10 +700,10 @@
    "timestamp": "54-61 s",
    "evidence": "reviewer round 2 (C1)",
    "root_cause": "script choice",
-   "correction": "NOT changed: showing a weapon is a story/brand decision for Sebastian",
+   "correction": "Producer decision (Sebastian, 2026-12-20): keep implied; reviewers are told the ellipsis is intentional",
    "validation": "-",
    "regression_test": "-",
-   "status": "open",
+   "status": "accepted",
    "origin": "independent reviewer, round 2 (stills)"
   },
   {
@@ -745,10 +745,10 @@
    "timestamp": "58.0 s",
    "evidence": "reviewer round 3 (H1)",
    "root_cause": "one shot cannot hold both faces in a hug",
-   "correction": "needs a shot/reverse split of the line (4th attempt: over the limit)",
-   "validation": "-",
+   "correction": "Split into shot/reverse: Mom's face for 60% of the line, then Max's reaction (attempt 4, approved by Sebastian for 3 more)",
+   "validation": "camqa clean; by eye",
    "regression_test": "-",
-   "status": "open",
+   "status": "fixed",
    "origin": "independent reviewer, round 3 (stills)"
   },
   {
@@ -760,10 +760,10 @@
    "timestamp": "1.6, 37.8-51.6 s",
    "evidence": "reviewer round 3 (H3)",
    "root_cause": "emblem coplanar with the torso",
-   "correction": "not changed this pass (offset the emblem 2 mm)",
-   "validation": "-",
+   "correction": "collar box made 1.5 cm proud of the chest (it was coplanar: the moire was the collar, not the emblem)",
+   "validation": "by eye at 37.8",
    "regression_test": "-",
-   "status": "open",
+   "status": "fixed",
    "origin": "independent reviewer, round 3 (stills)"
   },
   {
@@ -774,11 +774,11 @@
    "episode": "Ep004 Evil Child",
    "timestamp": "26.8, 16.25, 17.8, 5.6 s",
    "evidence": "reviewer round 3 (H4, H5, H7, H8)",
-   "root_cause": "pose/edit choices",
-   "correction": "not changed this pass",
-   "validation": "-",
+   "root_cause": "pose/edit choices; validator had no prop-in-caption-band rule",
+   "correction": "arm raise .7->.42; Mom tilt/pitch softened; 0.2 s shot removed; new validator rule action_in_caption_band. Wallet shot: 3 attempts, reverted to v4 framing (exception)",
+   "validation": "by eye; camqa",
    "regression_test": "-",
-   "status": "open",
+   "status": "mitigated",
    "origin": "independent reviewer, round 3 (stills)"
   },
   {

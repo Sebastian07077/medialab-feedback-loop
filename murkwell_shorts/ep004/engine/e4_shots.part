@@ -40,7 +40,7 @@ function e4Throne(c) {
   e3Add(sc, max, e3A({path: maxP, seed: 3, energy: .3, yaw0: 0, seat: TH, sitK: t => 1 - sstep(K.rise, sitTo, t), floor: floorMax,
     look: [[0, [3, 30], -.08], [.5, [0, 30], -.16], [1.6, [0, 30], -.04], [K.notice - .1, 'mom'], [K.emb - .1, null, -.1]],
     talk: [[K.mom, K.mom_end]], gesture: false,
-    emotion: t => t < K.notice ? 'neutral' : t < K.knows ? 'sly' : t < K.breath ? 'surprised' : 'afraid',
+    emotion: t => t < K.notice ? 'neutral' : t < K.breath ? 'surprised' : 'afraid'   /* D055: "Mom?" read as a sneer (sly); now surprise */,
     beats: [[K.notice + .05, 'browUp', .7, 1.2], [K.knows + .05, 'browUp', 1, 1.0]], squint: .25,
     pose: (ch, t) => e4Hug(ch, mom, sstep(K.emb - .3, K.emb + .15, t) * (1 - sstep(K.knows + .1, K.knows + .4, t) * .6))}, named), {vis: [-1, K.crown + .04]});
   // Mom: appears in the open doors, walks the hall (editorial time: the cuts skip most of the 48 m), stops at the foot of the dais
@@ -111,13 +111,15 @@ function e4Throne(c) {
     [K.rise + .25, K.emb - .05, [[K.rise + .25, [5.5, 3.2, -6.5], [0, 2.2, -19.5], 38], [K.emb - .05, [4.6, 3.0, -9.5], [0, 2.1, -17.5], 36]], {stage: 'throne', shadowAt: V(0, 0, -18), shadowSize: 12}],
     // S9: the embrace: her face over his shoulder
     [K.emb - .05, K.fb, CINE.track(sc, K.emb - .05, K.fb, {type: 'ots', subj: [max, mom], alts: [{type: 'mcu', subj: mom}]}, {step: .4, dolly: .92}), {stage: 'end', shadowAt: V(0, 0, -17), shadowSize: 6, warm: .4}],
-    [K.fb_end, K.them_end + .1, CINE.track(sc, K.fb_end, K.them_end + .1, {type: 'ots', subj: [mom, max], alts: [{type: 'mcu', subj: max}]}, {step: .4, dolly: .9}), {stage: 'end', shadowAt: V(0, 0, -17), shadowSize: 6, warm: .4}],   /* D043: Max's reaction over Mom's shoulder on her second line (round-2 reviewer: lead's face never seen at the climax) */
+    // D050: Mom's second line is split into shot / reverse: her face for the first ~60% of the line, then Max's reaction over her shoulder
+    [K.fb_end, K.fb_end + (K.them_end - K.fb_end) * .6, CINE.track(sc, K.fb_end, K.fb_end + (K.them_end - K.fb_end) * .6, {type: 'ots', subj: [max, mom], alts: [{type: 'mcu', subj: mom}]}, {step: .4, dolly: .9}), {stage: 'end', shadowAt: V(0, 0, -17), shadowSize: 6, warm: .4}],
+    [K.fb_end + (K.them_end - K.fb_end) * .6, K.them_end + .1, CINE.track(sc, K.fb_end + (K.them_end - K.fb_end) * .6, K.them_end + .1, {type: 'ots', subj: [mom, max], alts: [{type: 'mcu', subj: max}]}, {step: .4, dolly: .92}), {stage: 'end', shadowAt: V(0, 0, -17), shadowSize: 6, warm: .4}],
     // his face: he understands
     [K.them_end + .1, K.crown, CINE.track(sc, K.them_end + .1, K.crown, {type: 'cu', subj: max, alts: [{type: 'ecu', subj: max}]}, {step: .4, dolly: .88}), {stage: 'end', shadowAt: V(0, 0, -17), shadowSize: 6}],
     // the crown hits the floor
     [K.crown, K.birth2, [CK(sc, K.crown + .35, {type: 'insert', target: crown, elev: .35}), CK(sc, K.birth2, {type: 'insert', target: crown, elev: .32, fov: 32})].map((k, i) => (k[0] = i ? K.birth2 : K.crown, k))   /* D036b: template insert on the crown itself; the literal camera framed a 2 cm-deep slab of gold */, {stage: 'end', qa: {insert: true}, shadowAt: V(.8, 0, -16.5), shadowSize: 5}],
     // the birth composition, again; then the long pullback to the empty throne
-    [K.pieta, K.end, (() => { const a = pmCam(.35), b = pmCam(.8); return [[K.pieta, a[0], a[1], 30], [K.L9 - .2, b[0], b[1], 29], [K.L10 - .3, [0, 7.5, 14], [0, 4.0, -20], 40], [K.end, [0, 7.8, 16], [0, 4.0, -20], 40]]; })(),
+    [K.pieta, K.end, (() => { const a = pmCam(.35), b = pmCam(.8); /* D054: crane-out ends closer and tilted down so the pair sits above the captions */ return [[K.pieta, a[0], a[1], 30], [K.L9 - .2, b[0], b[1], 29], [K.L10 - .3, [0, 6.2, 9], [0, 2.3, -20], 40], [K.end, [0, 6.5, 11], [0, 2.5, -20], 40]]; })(),
       {stage: 'end', shadowAt: V(0, 0, -18), shadowSize: 14, warm: t => .75 * (1 - sstep(K.L9, K.L10, t)) + .2}],
   ];
   E4.throneSc = sc;

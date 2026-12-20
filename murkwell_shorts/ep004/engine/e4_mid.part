@@ -87,10 +87,10 @@ function e4Mid(c) {
   // ======================= S2 PARADISE (town) =======================
   const pd = e3Scene('para', T), ex = c.ext;
   const A0 = [22, 8.6], A1 = [20.2, 8.6];
-  e3Add(pd, ex[0], e3A({path: STAGE.path([[-100, 18.6, 8.6], [K.s2 + .9, 18.6, 8.6], [K.s2 + 2.6, 21.2, 8.6], [K.s2 + 2.61, 21.2, 8.6]]), seed: 300, energy: .4, yaw0: E3PI / 2, turns: [{t: K.s2 + 2.7, to: -E3PI / 2, dur: .8}], look: [[0, null], [K.s2 + 2.75, 'ex1']], emotion: t => t < K.s2 + 3.0 ? 'neutral' : 'sly'}, {ex1: ex[1]}), {vis: [K.s2, K.s2 + 4.8]});
-  e3Add(pd, ex[1], e3A({path: STAGE.path([[-100, 17.2, 8.6], [K.s2 + 1.0, 17.2, 8.6], [K.s2 + 2.75, 19.9, 8.6], [K.s2 + 2.76, 19.9, 8.6]]), seed: 307, energy: .5, yaw0: E3PI / 2, look: [[0, 'ex0']], emotion: 'sly',
+  e3Add(pd, ex[0], e3A({path: STAGE.path([[-100, 18.6, 8.6], [K.s2 + .9, 18.6, 8.6], [K.s2 + 2.6, 21.2, 8.6], [K.s2 + 2.61, 21.2, 8.6]]), seed: 300, energy: .4, yaw0: E3PI / 2, turns: [{t: K.s2 + 2.7, to: -E3PI / 2, dur: .8}], look: [[0, null], [K.s2 + 2.75, 'ex1']], emotion: t => t < K.s2 + 3.0 ? 'neutral' : 'happy'}, {ex1: ex[1]}), {vis: [K.s2, K.s2 + 4.8]});
+  e3Add(pd, ex[1], e3A({path: STAGE.path([[-100, 17.2, 8.6], [K.s2 + 1.0, 17.2, 8.6], [K.s2 + 2.75, 19.9, 8.6], [K.s2 + 2.76, 19.9, 8.6]]), seed: 307, energy: .5, yaw0: E3PI / 2, look: [[0, 'ex0']], emotion: 'happy',   /* D052e: returns the wallet held up, smiling (was sly, wallet at hip under captions) */
     reach: {side: 0, at: t => { ex[0].updateMatrixWorld(true); return ex[0].userData.chest.getWorldPosition(new THREE.Vector3()).add(V(-.4, .5, 0)); }, w: t => bump(K.s2 + 2.4, K.s2 + 2.8, K.s2 + 3.6, K.s2 + 3.9, t)}}, {ex0: ex[0]}), {vis: [K.s2, K.s2 + 4.8]});
-  e3Add(pd, ex[2], e3A({path: STAGE.path([[-100, -28.2, -8.0], [K.s2 + 3.0, -28.2, -8.0], [K.s2 + 4.0, -27, -8.0], [K.s2 + 4.01, -27, -8.0]]), seed: 314, energy: .4, yaw0: E3PI / 2, turns: [{t: K.s2 + 4.0, to: E3PI, dur: .6}], emotion: 'sly',
+  e3Add(pd, ex[2], e3A({path: STAGE.path([[-100, -28.2, -8.0], [K.s2 + 3.0, -28.2, -8.0], [K.s2 + 4.0, -27, -8.0], [K.s2 + 4.01, -27, -8.0]]), seed: 314, energy: .4, yaw0: E3PI / 2, turns: [{t: K.s2 + 4.0, to: E3PI, dur: .6}], emotion: 'happy',
     reach: {side: 1, at: () => V(-25.8, 1.25, -8.8), w: t => bump(K.s2 + 4.2, K.s2 + 4.5, K.s2 + 4.9, K.s2 + 5.2, t)}}, {}), {vis: [K.s2, K.hosp]});
   // walkers on both sidewalks (the city is alive), birds-eye readable
   const walk = (C, z, dir, ph) => (put) => { for (let x = -70; x < 70; x += 3.2 + hsh(x * 3 + ph) * 2.4) { if (hsh(x + ph) < .3) continue; put(x, z + (hsh(x * 7 + ph) - .5) * 2.2, {vx: dir * (1.0 + hsh(x + 9) * .3), ts: -20, yaw: dir > 0 ? E3PI / 2 : -E3PI / 2}); } };
@@ -104,7 +104,7 @@ function e4Mid(c) {
   const s2 = K.s2, segA = s2 + 1.5, segB = s2 + 3.3, segC = s2 + 5.0;   // aerial, wallet, honour stall, park
   pd.shots = [
     [s2, segA, [[s2, [-10, 52, 34], [0, 2, -6], 46], [segA, [-4, 48, 33], [2, 2, -7], 46]], {stage: 'paradise', shadowAt: V(0, 0, 0), shadowSize: 60}],
-    [segA, segB, CINE.track(pd, segA, segB, {type: 'two', full: true, subj: [ex[1], ex[0]], target: props.wallet, targetFrom: K.s2 + 2.05, alts: [{type: 'full', subj: ex[1], target: props.wallet, targetFrom: K.s2 + 2.05}, {type: 'full', subj: ex[0], target: props.wallet, targetFrom: K.s2 + 2.05}]}, {step: .6}), {stage: 'paradise', shadowAt: V(19, 0, 8.6), shadowSize: 12}],
+    [segA, segB, CINE.track(pd, segA, segB, {type: 'two', full: true, subj: [ex[1], ex[0]], target: props.wallet, targetFrom: K.s2 + 2.05, captions: false, alts: [{type: 'full', subj: ex[1], target: props.wallet, targetFrom: K.s2 + 2.05}, {type: 'full', subj: ex[0], target: props.wallet, targetFrom: K.s2 + 2.05}]}, {step: .6}), {stage: 'paradise', shadowAt: V(19, 0, 8.6), shadowSize: 12}],
     [segB, Math.min(segC, K.L2_end - .9), [[segB, [-22.2, 3.0, -1.8], [-26.4, 1.3, -8.6], 46], [Math.min(segC, K.L2_end - .9), [-22.6, 2.9, -2.3], [-26.4, 1.3, -8.6], 44]], {stage: 'paradise', shadowAt: V(-26, 0, -8.5), shadowSize: 10}],
     [Math.min(segC, K.L2_end - .9), K.hosp, [[Math.min(segC, K.L2_end - .9), [-107, 2.4, 12], [-112, .7, 22], 46], [K.hosp, [-107.5, 2.3, 13], [-112, .7, 22], 44]], {stage: 'paradise', shadowAt: V(-110, 0, 20), shadowSize: 22}],
   ];
@@ -120,13 +120,13 @@ function e4Mid(c) {
     look: [[0, [VZ.x, VZ.z], -.3], [K.crash + .1, [VZ.x, VZ.z], -.5], [K.mom_what - .6, 'mom', .3], [K.didit - .1, 'boy'], [K.didit_end + .1, 'mom', .3], [K.realize, 'mom', .1]],
     talk: [[K.didit, K.didit_end]], gesture: false, emotion: t => t < K.crash ? 'happy' : t < K.didit ? 'afraid' : t < K.realize ? 'neutral' : 'sly',
     beats: [[K.crash + .05, 'browUp', 1, 1.0], [K.realize + .1, 'browUp', .6, 1.4]], react: [[K.crash + .02, 'startle', 1]],
-    pose: (ch, t) => { e3Point(ch, 1, bump(K.didit - .15, K.didit + .1, K.didit_end + .4, K.didit_end + .7, t), boy); const th = bump(K.crash - .55, K.crash - .4, K.crash - .3, K.crash - .1, t); if (th > 0) e3Raise(ch, 1, th); }}, {mom: mY, boy}));
+    pose: (ch, t) => { e3Point(ch, 0, bump(K.didit - .15, K.didit + .1, K.didit_end + .4, K.didit_end + .7, t), boy); const th = bump(K.crash - .55, K.crash - .4, K.crash - .3, K.crash - .1, t); if (th > 0) e3Raise(ch, 1, th); }}, {mom: mY, boy}));
   e3Add(fl, boy, e3A({path: STAGE.stand(...B5), seed: 211, energy: .6, yaw0: 2.2, look: [[0, 'max5'], [K.crash + .05, [VZ.x, VZ.z], -.4], [K.mom_what - .2, 'mom', .3], [K.didit + .2, 'max5'], [K.didit_end + .5, 'mom', .3]],
     emotion: t => t < K.didit ? 'neutral' : 'surprised', beats: [[K.didit_end + .1, 'shake', .7], [K.didit_end + .7, 'browUp', .8, 1.0]], react: [[K.crash + .03, 'startle', .8]]}, {max5: m5, mom: mY}));
   const momR = e3RouteArr(fl, MOMIN, MOMAT, K.mom_what - .1, 1.15);
   e3Add(fl, mY, e3A({path: STAGE.path([e3Hold(MOMIN, -100), e3Hold(MOMIN, momR[0][0]), ...momR, [K.realize + .3, ...MOMAT], [K.realize + 1.3, -1.5, 1.1], [K.realize + 1.31, -1.5, 1.1]], {acc: .3}), seed: 61, energy: .4, yaw0: -E3PI / 2,
-    look: [[0, 'max5'], [K.mom_what - .2, 'max5', .5], [K.didit + .2, 'boy', .5], [K.didit_end + .6, 'boy', .5], [K.realize + .3, [VZ.x, VZ.z], .7]],   // down at the broken vase (+ is down)
-    talk: [[K.mom_what, K.mom_what_end]], gesture: false, emotion: t => t < K.didit_end ? 'neutral' : 'worried', beats: [[K.mom_what + .1, 'tilt', .8, 1.0], [K.didit_end + .2, 'tilt', .6, 1.2]],
+    look: [[0, 'max5'], [K.mom_what - .2, 'max5', .35], [K.didit + .2, 'boy', .5], [K.didit_end + .6, 'boy', .5], [K.realize + .3, [VZ.x, VZ.z], .7]],   // down at the broken vase (+ is down)
+    talk: [[K.mom_what, K.mom_what_end]], gesture: false, emotion: t => t < K.didit_end ? 'neutral' : 'worried', beats: [[K.mom_what + .1, 'tilt', .35, 1.0], [K.didit_end + .2, 'tilt', .6, 1.2]],
     posture: t => ({hurt: .25 * sstep(K.realize + .9, K.realize + 1.3, t)})}, {max5: m5, boy}), {vis: [K.crash + .1, K.s4]});
   fl.post = t => { e4Kid(m5); e4Kid(boy); if (E4.tv) { E4.tv.visible = false; E4.side.visible = false; } props.photo.visible = false;
     // ball tossed into the air by Max, drops onto the vase's corner of the table
@@ -141,8 +141,8 @@ function e4Mid(c) {
     [K.crash - .05, K.crash + .9, [CK(fl, K.crash - .05, {type: 'insert', target: vaseBox(), elev: .25, bearing: 3.3}), CK(fl, K.crash + .9, {type: 'insert', target: vaseBox(), elev: .3, bearing: 3.3, fov: 36})], {stage: 'child', qa: {insert: true}}],
     [K.crash + .9, K.L3a_end, CINE.track(fl, K.crash + .9, K.L3a_end, {type: 'two', subj: [m5, boy], alts: [{type: 'ms', subj: m5}, {type: 'mcu', subj: m5}]}, {step: .8, dolly: .9}), {stage: 'child'}],
     [K.L3a_end, K.mom_what_end + .05, CINE.track(fl, K.L3a_end, K.mom_what_end + .05, {type: 'mcu', subj: mY, alts: [{type: 'ots', subj: [m5, mY]}, {type: 'two', subj: [mY, m5]}]}, {step: .35})   /* she speaks: her face, not her shoulder (reviewer round 1) */, {stage: 'child'}],
-    [K.mom_what_end + .05, K.didit_end + .25, CINE.track(fl, K.mom_what_end + .05, K.didit_end + .25, {type: 'mcu', subj: m5, alts: [{type: 'two', subj: [m5, boy]}, {type: 'ms', subj: m5, side: -.9}]}, {step: .25, dolly: .75}), {stage: 'child', fill: 8}],
-    [K.didit_end + .25, K.realize, [CK(fl, K.didit_end + .25, {type: 'cu', subj: boy}), CK(fl, K.realize, {type: 'cu', subj: boy})], {stage: 'child'}],
+    [K.mom_what_end + .05, K.realize, CINE.track(fl, K.mom_what_end + .05, K.realize, {type: 'mcu', subj: m5, alts: [{type: 'two', subj: [m5, boy]}, {type: 'ms', subj: m5, side: -.9}]}, {step: .25, dolly: .75}), {stage: 'child', fill: 8}],
+    /* D052c: 0.2 s boy close-up removed (6 frames, unreadable); Max's shot now holds to the realization */
     [K.realize, K.s4, CINE.track(fl, K.realize, K.s4, {type: 'mcu', subj: m5}, {dolly: .72, step: .6}), {stage: 'child', fill: 8, vig: .6}],
   ];
   // ======================= S4 AGE TEN: the market, the toy, the bedroom, the hug =======================
@@ -184,7 +184,7 @@ function e4Mid(c) {
   // ======================= S5 EIGHTEEN: the stage, the tower, the broken promise, his mother's TV =======================
   const st = e3Scene('rise18', T), m18 = c.max18;
   e3Add(st, m18, e3A({path: STAGE.stand(0, -159.6), floor: 1.6, seed: 3, energy: .7, yaw0: 0, look: [[0, [-6, -140], .05], [K.s5 + .7, [6, -140], .05]], talk: [[K.s5 + .1, K.s5 + 1.5]], gesture: true, emotion: 'sly',
-    pose: (ch, t) => { const k = bump(K.s5 + .3, K.s5 + .6, K.s5 + 1.3, K.s5 + 1.5, t); if (k > 0) { e3Raise(ch, 0, k * .7); e3Raise(ch, 1, k * .7); } }}, {}), {floor: 1.6});
+    pose: (ch, t) => { const k = bump(K.s5 + .3, K.s5 + .6, K.s5 + 1.3, K.s5 + 1.5, t); if (k > 0) { e3Raise(ch, 0, k * .42); e3Raise(ch, 1, k * .42);   /* D052a: arms raised .7 put both fists over his face; shoulder height reads as a pitch */ } }}, {}), {floor: 1.6});
   const PCs = e4CrowdMix(T, 700, [461, 462, 463, 464, 465, 466, 467], put => e3Spots(-22, 22, -155, -128, 1.3, null, 61, 700).forEach(([x, z], i) => put(x, z, {y: .26, yaw: Math.atan2(-x, -161 - z), lag: hsh(i) * .2})), {name: 'pc18'});
   PCs.forEach((C, j) => { C.drive = t => C.update(t, {raise: .55 + .45 * Math.abs(Math.sin(t * (8 + j * .7) + j)), lookAt: V(0, 0, -161), lookK: .7}); st.crowds.push(C); });
   st.post = t => { e4TownLook(T, false); E4.town.maxStage.visible = true; };
@@ -241,7 +241,7 @@ function e4Mid(c) {
     pose: (ch, t) => { const k = sstep(K.L6b + .1 + i * .07, K.L6b + .4 + i * .07, t); if (k > 0) e3Raise(ch, i % 2, k); }}, {})); });
   const hq = E4S.chairs[8], HSe = {x: hq.x, z: hq.z, yaw: 0, h: .72};
   e3Add(cc, m30c, e3A({path: STAGE.stand(...STAGE.seatFront(HSe)), seat: HSe, sitK: () => 1, seed: 3, energy: .2, yaw0: 0, look: [[0, [0, 20], -.05]], emotion: 'neutral'}, {}));
-  cc.post = t => { E4S.chamber.visible = true; E4S.lamps.forEach(l => l.intensity = 14); E4S.red.forEach(l => l.intensity = 0); E4S.tableL.intensity = 60; m30c.userData.crown.visible = false; };
+  cc.post = t => { E4S.chamber.visible = true; E4S.lamps.forEach(l => l.intensity = 14); E4S.red.forEach(l => l.intensity = 0); E4S.tableL.intensity = 60; m30c.userData.crown.visible = false; c.crownF.visible = false; };   /* D053: the fallen-crown prop leaked into the chamber (shared throne set) */
   // frame the head chair exactly as the throne CU is framed (offset from each seat), so the cut is a match
   const thr = Sd => [V(0, 2.75 - 1.8, 4.8), V(0, 4.75 - 1.8, -.2)];
   cc.shots = [[K.chamber, K.match, (() => { const a = CK(cc, K.match - .6, E4matchSpec(m30c)), b = CK(cc, K.match, E4matchSpec(m30c)); const ks = [[K.chamber, [0, 9.5, 12.5], [0, 1.0, -6.5], 48], a, b]; ks.intent = a.intent; return ks; })(), {stage: 'power', qa: {type: 'mcu', subj: [m30c.name], from: K.match - .6}}]];

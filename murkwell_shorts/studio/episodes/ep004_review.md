@@ -107,3 +107,28 @@ The full list is in `defect_registry.json` (60 rows).
   - `defect_registry.json` and `DEFECTS.md`
   - `tools/`
   - `reference_frames/`
+
+## Rounds 4-5 (Sebastian approved 3 more attempts; 2 used), 2026-12-20
+
+| Round | Build | Score | Critical |
+|---|---|---|---|
+| 4 | v5 | 6.8 | 0 |
+| 5 | v7 | 6.6 | 0 |
+
+- **Fixes in this pass:**
+  - collar z-fight (moiré), age-18 fists, Mom's head angle;
+  - the 0.2 s flash shot removed;
+  - new validator rule: a story prop under the captions is flagged;
+  - Mom's second line split into shot and reverse shot, eyelids flush to the face;
+  - stray fallen crown removed from the coronation;
+  - pietà crane-out tilted down;
+  - Max points on "He did it";
+  - "Mom?" now reads as surprise.
+- **Reviewer variance:** fresh reviewers score the same kind of cut 0.2 to 0.4 apart, and each one flags a different subset. Round 3 asked for Max's face on Mom's line; rounds 4 and 5 asked for Mom's face. The 8.0 bar sits well above the current plateau of 6.2 to 6.8.
+- **What is left:** mostly engine-limit items:
+  - head contact in the hug;
+  - a distant pietà;
+  - dark hall approach shots;
+  - extras' default scowls;
+  - costume and crown continuity between sets.
+- **Files:** `evil_child/v7/` is the best cut so far.

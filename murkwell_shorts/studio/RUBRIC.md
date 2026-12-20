@@ -31,3 +31,10 @@ A critical defect overrides the score: an episode with an open critical is "not 
 
 ## Calibration
 Record the review score next to the measured performance (views, retention, shares) for each published video in the episode review. If high-scoring videos underperform, the rubric is wrong somewhere: adjust weights from evidence, not taste.
+
+## Calibration log (rubric score vs. live performance)
+| Episode | Cut | Independent score | Live result | Notes |
+|---|---|---|---|---|
+| Ep003 Clone Lies | v2 (65.6 s, assumed the posted cut) | 6.6 (2026-12-20, stills only) | 1,092 IG views about 1 h after posting (reported by the analytics thread, Dec 20 about 02:07 UTC) | Main misses: speaker's back to camera on key lines (0-1.6 s, 47.5 s, 61.8 s); tiny "+1" spawn cue; 19.8 s faceless ECU |
+| Ep004 Evil Child | v4 | 6.2 | not posted | Climax act not shown (story decision pending) |
+Fill in 24 h / 7 d views as the analytics loop records them. Re-weight the rubric only after 8 or more episodes; one point is not evidence.

@@ -2,7 +2,7 @@
 // Faces are our weakest area, so emotion is carried by staging; the face kit adds only what the story needs:
 // eyelids that close (birth: open, ending: close), tears, and a downcast brow.
 // own slot (u.e4lids): sharing u.lids with the M2 face kit let M2 tilt and rescale these closing lids every frame (see-through cards sticking out of the face, defect D033)
-function e4Lids(ch, skin) { const u = ch.userData; u.e4lids = [-.15, .15].map(x => { const p = new THREE.Group(); p.position.set(x, .49, .352); u.head.add(p); const l = box(.19, .19, .02, std(skin, {map: null, roughness: .6}), 0, -.095, 0, p); p.scale.y = .001; p.visible = false; return p; }); }
+function e4Lids(ch, skin) { const u = ch.userData; u.e4lids = [-.15, .15].map(x => { const p = new THREE.Group(); p.position.set(x, .49, .341); u.head.add(p); const l = box(.19, .19, .02, std(skin, {map: null, roughness: .6}), 0, -.095, 0, p); p.scale.y = .001; p.visible = false; return p; }); }
 function e4SetLids(ch, k) { const u = ch.userData; if (!u.e4lids) return; u.e4lids.forEach(p => { p.visible = k > .02; p.scale.y = Math.max(.001, k); }); if (k > .5) u.eyes.forEach(e => e.visible = false); else u.eyes.forEach(e => e.visible = true); }
 function e4Tears(ch) { const u = ch.userData, m = std(0xbfe6ff, {map: null, emissive: 0x9ad0ff, emissiveIntensity: .5, roughness: .1, transparent: true, opacity: .9}); u.tears = [-.17, .17].map(x => { const t = box(.045, .2, .015, m, x, .22, .334, u.head); t.visible = false; return t; }); }
 function e4SetTears(ch, k) { const u = ch.userData; if (!u.tears) return; u.tears.forEach((t, i) => { t.visible = k > .02; t.scale.y = Math.max(.01, k); t.position.y = .32 - .1 * k - i * .01; }); }
@@ -27,7 +27,7 @@ function e4MakeMax18() { const ch = makeChar({skin: MAX_SKIN, hair: MAX_HAIR, co
   box(.16, .5, .02, 0xd8463a, 0, .12, .236, ch.userData.chest); e4Lids(ch, MAX_SKIN); ch.name = 'Max18'; return ch; }
 // Max the ruler: charcoal, high red collar, red trim, gold crown
 function e4MakeRuler(crown = true) { const ch = makeChar({skin: MAX_SKIN, hair: MAX_HAIR, cowlick: true, fringe: true, seed: 3, shirt: 0x1b1c22, sleeve: 0x1b1c22, pants: 0x15161a, trim: 0x9a1018, belt: 0x9a1018}); addBrows(ch, .06); const u = ch.userData;
-  box(.6, .18, .5, 0x9a1018, 0, .42, -.02, u.chest); box(.86, .42, .1, 0x22232a, 0, .26, -.26, u.chest);   // high collar, shoulder mantle
+  box(.6, .18, .53, 0x9a1018, 0, .42, -.02, u.chest);   /* D051: collar front was coplanar with the chest front (z-fight moire); now 1.5 cm proud */ box(.86, .42, .1, 0x22232a, 0, .26, -.26, u.chest);   // high collar, shoulder mantle
   [-1, 1].forEach(sd => box(.26, .14, .32, 0x9a1018, sd * .5, 1.58, 0, u.hips));
   if (crown) { const c = e4Crown(); c.scale.setScalar(.95); c.position.set(0, .86, 0); u.head.add(c); u.crown = c; }
   e4Lids(ch, MAX_SKIN); ch.name = 'Ruler'; return ch; }
