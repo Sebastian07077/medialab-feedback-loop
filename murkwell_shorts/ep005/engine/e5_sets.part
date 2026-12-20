@@ -40,6 +40,9 @@ function e5BuildDealer() {
   for (let x = -8; x <= 8; x += 2.7) W(.08, 4.4, .12, dark, x, 2.2, 6.05); W(16.4, .14, .14, dark, 0, 4.35, 6.05); W(16.4, .1, .14, dark, 0, .05, 6.05);
   // display cars on turntable plinths (the hero car stands centre-back, angled to the camera)
   E5S.plinths = []; [[-4.6, -2.6, .6, 4], [0, -3.0, -.35, 1], [4.6, -2.6, -.7, 0]].forEach(([x, z, ry, ci]) => { const pl = cyl(2.6, 2.6, .12, std(0x2a2c32, {map: null, roughness: .2, metalness: .4}), x, .06, z, s, 40); STAGE.solid(pl, {name: 'plinth'}); const c = e5Supercar(s, x, z, E5S.CARC[ci], ry); c.position.y = .12; E5S.plinths.push(c); });
+  // the price placard by the hero car (after the reset: the whole car costs three dollars)
+  { const pg = new THREE.Group(); pg.position.set(-1.7, 0, -.9); pg.rotation.y = .35; s.add(pg); cyl(.03, .03, 1.1, 0x9aa0aa, 0, .55, 0, pg, 8); cyl(.25, .25, .04, 0x2a2c32, 0, .02, 0, pg, 16);
+    sign(pg, 'SUPERCAR\n$3.00', .9, .6, '#ffffff', '#c4161c', 0, 1.35, 0, {}); }
   // sales desk with a monitor and a key tray
   const dk = new THREE.Group(); dk.position.set(5.6, 0, 2.6); dk.rotation.y = -.5; s.add(dk); STAGE.solid(box(2.2, .9, .8, std(0xf2f2f2, {map: null, roughness: .3}), 0, .45, 0, dk), {name: 'desk'}); box(2.3, .06, .9, dark, 0, .93, 0, dk);
   box(.7, .45, .04, 0x111111, .4, 1.25, -.2, dk); box(.08, .2, .08, 0x222222, .4, 1.02, -.2, dk); [-1.2, 1.2].forEach(xx => { const ch = new THREE.Group(); ch.position.set(xx * .4, 0, .85); dk.add(ch); box(.5, .45, .5, 0x1e2026, 0, .45, 0, ch); box(.5, .55, .08, 0x1e2026, 0, .85, -.22, ch); });

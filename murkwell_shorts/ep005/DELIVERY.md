@@ -1,6 +1,13 @@
 # What If #5: "What if you woke up from a coma as the richest man alive?" (Part 1)
 
-Status: **v3 ready for Sebastian to watch. Not posted.**
+Status: **v4 ready for Sebastian to watch. Not posted.**
+
+## v4 (current)
+- **v4/ep005_v4_final.mp4** (captions burned in) and **v4/ep005_v4_clean.mp4**: 67.98 s, 1080x1920, 30 fps. **v4/check_sheet.jpg** is my frame check.
+- Fixes for the six v3 highs: the hook is now over Max's shoulder and shows the salesman's face, the car and the $3.00 placard; the photo is held lower so it no longer clips Jess's face, and the close-up insert runs about 0.8 s instead of 0.3 s; Max celebrates on the lot with a both-arms-up pose, and the cars are spaced out; the final smile is bigger; the ex tilts her head up at the TV; the blanket height is fixed.
+- The salesman's "Thirty dollars." now uses the steadier retake (sales_thirty_flat_3).
+- QC on v4: I checked extracted frames only (about 30 stills). I did not watch it in motion or listen to it end to end. Open item: on the lot, Max's hands are still close to his face, though it reads as a cheer.
+
 
 ## Files
 - **v3/ep005_v3_final.mp4**: 67.5 s, 1080x1920, 30 fps, captions burned in.

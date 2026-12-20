@@ -46,23 +46,23 @@ function e5Dealer(c) {
     emotion: t => t < K.s2 ? (t > K.stare ? 'surprised' : 'neutral') : t < K.take ? 'sly' : 'neutral', beats: [[K.stare + .05, 'browUp', .8, 1.4], [K.all - .2, 'tilt', .4, .9]]}, named), {vis: [[0, K.s2], [K.s7, K.lot]]});
   sc.post = t => { e5Phones(); E5S.lot.visible = false; const k = offer(t); if (k > .3) e3Hold1(keyP, sl, 1, true, {fw: .02, dy: -.02}); else keyP.visible = false; };
   sc.shots = [
-    [0, K.three1_end + .15, [[0, [.4, 2.3, 7.8], [.2, 1.75, 1.8], 54], [K.three1_end + .15, [.35, 2.25, 7.4], [.2, 1.8, 1.8], 51]], {stage: 'dealer', qa: {subj: ['Salesman', 'Max']}}],
+    [0, K.three1_end + .15, [[0, [3.3, 2.6, 6.4], [-.7, 1.55, -.2], 46], [K.three1_end + .15, [3.0, 2.5, 5.9], [-.7, 1.65, .2], 42]], {stage: 'dealer', qa: {subj: ['Salesman', 'Max']}}],
     [K.three1_end + .15, K.earlier, CINE.track(sc, K.three1_end + .15, K.earlier, {type: 'mcu', subj: max, alts: [{type: 'ots', subj: [sl, max]}]}, {step: .8, dolly: .82}), {stage: 'dealer', fill: 6}],
     e5UIshot(sc, K.earlier, K.s2, 'earlier', [[K.earlier, [0, 3, 9], [0, 2, 0], 40], [K.s2, [0, 3, 9], [0, 2, 0], 40]]),
-    [K.s7, K.three2_end + .15, [[K.s7, [.4, 2.3, 7.8], [.2, 1.75, 1.8], 54], [K.three2_end + .15, [.35, 2.25, 7.4], [.2, 1.8, 1.8], 51]], {stage: 'rich', qa: {subj: ['Salesman', 'Max']}}],
+    [K.s7, K.three2_end + .15, [[K.s7, [3.3, 2.6, 6.4], [-.7, 1.55, -.2], 46], [K.three2_end + .15, [3.0, 2.5, 5.9], [-.7, 1.65, .2], 42]], {stage: 'rich', qa: {subj: ['Salesman', 'Max']}}],
     [K.three2_end + .15, K.all_end + .12, CINE.track(sc, K.three2_end + .15, K.all_end + .12, {type: 'mcu', subj: max, alts: [{type: 'ots', subj: [sl, max]}]}, {step: .6, dolly: .9}), {stage: 'rich', fill: 6}],
     [K.all_end + .12, K.thirty_end + .12, CINE.track(sc, K.all_end + .12, K.thirty_end + .12, {type: 'mcu', subj: sl, alts: [{type: 'ots', subj: [max, sl]}]}, {step: .6, dolly: .9}), {stage: 'rich', fill: 6}],
     [K.thirty_end + .12, K.lot, CINE.track(sc, K.thirty_end + .12, K.lot, {type: 'cu', subj: max, alts: [{type: 'mcu', subj: max}]}, {step: .5, dolly: .85}), {stage: 'rich', fill: 6}],
   ];
   // the lot: ten cars in a row, Max in front of them laughing; his balance comes up
   const lt = e3Scene('lot', set); e3Add(lt, max, e3A({path: STAGE.stand(0, 18.2), seed: 3, energy: .6, yaw0: 0, look: [[0, [0, 30], -.05], [K.laugh, [0, 30], -.25]], talk: [[K.laugh, K.laugh + .9]], gesture: false, emotion: 'sly',
-    beats: [[K.laugh, 'shake', .6, .9], [K.lot + .2, 'browUp', .8, 1.0]], pose: (ch, t) => { const k = sstep(K.lot + .6, K.lot + 1.0, t); if (k > 0) { e3Raise(ch, 0, k * .9); e3Raise(ch, 1, k * .9); } }}, {}));
+    beats: [[K.laugh, 'shake', .6, .9], [K.lot + .2, 'browUp', .8, 1.0]], pose: (ch, t) => { const k = sstep(K.lot + .6, K.lot + 1.0, t); if (k > 0) e3King(ch, k * .85); }}, {}));
   lt.post = t => { e5Phones(); E5S.lot.visible = true; keyP.visible = false; };
   lt.shots = [[K.lot, K.s8, [[K.lot, [8, 4.2, 23.5], [-2, 1.3, 15], 50], [K.s8, [7, 3.9, 22.5], [-2, 1.4, 15.2], 48]], {stage: 'rich', qa: {subj: ['Max']}}]];
   // S8: on the lot afterwards, the ex's post on his phone, then the smile
   const sm = e3Scene('smile', set); const ph = e5Phone(max);
   e3Add(sm, max, e3A({path: STAGE.stand(1.2, 17.2), seed: 3, energy: .3, yaw0: .35, look: [[0, null, .35], [K.smile + .55, [4, 30], -.05]], gesture: false,
-    emotion: 'neutral', beats: [[K.smile + .5, 'browUp', .8, 1.0]], pose: (ch, t) => { const k = 1 - sstep(K.smile + .3, K.smile + .6, t) * .6; holdPhone(ch, k); const g2 = sstep(K.smile + .35, K.smile + .6, t); if (g2 > 0) { const u = ch.userData; u.mouth.scale.x = lerp(u.mouth.scale.x, 1.9, g2); u.mouth.scale.y = lerp(u.mouth.scale.y, 1.1, g2); } }}, {}));
+    emotion: 'neutral', beats: [[K.smile + .5, 'browUp', .8, 1.0]], pose: (ch, t) => { const k = 1 - sstep(K.smile + .3, K.smile + .6, t) * .6; holdPhone(ch, k); const g2 = sstep(K.smile + .35, K.smile + .6, t); if (g2 > 0) { const u = ch.userData; u.mouth.scale.x = lerp(u.mouth.scale.x, 2.3, g2); u.mouth.scale.y = lerp(u.mouth.scale.y, 1.7, g2); } }}, {}));
   sm.post = t => { e5Phones(); E5S.lot.visible = true; ph.visible = t < K.rest; };
   sm.shots = [e5UIshot(sm, K.ig, K.smile, 'ig', [CK(sm, K.ig, {type: 'mcu', subj: max}), CK(sm, K.smile, {type: 'mcu', subj: max})], {stage: 'rich'}), [K.smile, K.rest, CINE.track(sm, K.smile, K.rest, {type: 'mcu', subj: max}, {step: .6, dolly: .85}), {stage: 'rich', fill: 5}]];
   E5.dealer = sc;
@@ -119,7 +119,7 @@ function e5Hospital(c) {
     seat: SEAT, sitK: t => 1 - sstep(K.photo + .75, K.photo + .95, t), look: [[0, 'mg', .2], [K.photo - .2, [1.9, -1.17], .45], [K.photo + .45, null, .35], [K.photo + 1.0, 'mg', .12], [K.walk + .1, [4, 2.5], 0]],
     talk: [[K.gf_leave, K.gf_leave_end]], gesture: false, emotion: t => t < K.photo ? 'worried' : 'neutral', beats: [[K.gf_leave_end, 'sigh', .6, 1.0]],
     turns: [{t: K.walk, to: [4, 2.5], dur: .5}],
-    pose: (ch, t) => { const k = bump(K.photo - .3, K.photo, K.photo + .3, K.photo + .5, t); if (k > 0) M2.reach(ch, 1, V(1.9, 1.05, -1.17), k); const h = sstep(K.photo + .3, K.photo + .6, t) * (1 - sstep(K.gf_leave_end + .1, K.gf_leave_end + .4, t)); if (h > 0 && k < .5) { ch.updateMatrixWorld(true); M2.reach(ch, 1, ch.userData.chest.getWorldPosition(new THREE.Vector3()).addScaledVector(e3Fwd(ch), .45).add(V(0, .05, 0)), h); } }}, {mg}), {vis: [-1, K.ext]});
+    pose: (ch, t) => { const k = bump(K.photo - .3, K.photo, K.photo + .3, K.photo + .5, t); if (k > 0) M2.reach(ch, 1, V(1.9, 1.05, -1.17), k); const h = sstep(K.photo + .3, K.photo + .6, t) * (1 - sstep(K.gf_leave_end + .1, K.gf_leave_end + .4, t)); if (h > 0 && k < .5) { ch.updateMatrixWorld(true); M2.reach(ch, 1, ch.userData.chest.getWorldPosition(new THREE.Vector3()).addScaledVector(e3Fwd(ch), .5).add(V(0, -.55, 0)), h); } }}, {mg}), {vis: [-1, K.ext]});
   e3Add(hp, nurse, e3A({path: STAGE.stand(-1.6, .3), seed: 61, energy: .4, yaw0: E3PI / 2, look: [[0, [BED.x, -2.4], .3], [K.eyes + .15, 'mg', .25], [K.nurse + .1, [4, 2.5], 0]], gesture: false,
     emotion: t => t < K.eyes + .1 ? 'neutral' : 'surprised', react: [[K.eyes + .1, 'startle', .8]], turns: [{t: K.nurse, to: [4, 2.5], dur: .4}],
     pose: (ch, t) => { const k = bump(K.nurse + .1, K.nurse + .3, K.doc - .1, K.doc + .1, t); if (k > 0) { ch.updateMatrixWorld(true); M2.reach(ch, 1, ch.userData.head.getWorldPosition(new THREE.Vector3()).addScaledVector(e3Fwd(ch), .3).add(V(0, -.25, 0)), k); } }}, {mg}), {vis: [K.s4, K.doc + .4]});
@@ -130,8 +130,8 @@ function e5Hospital(c) {
     const wilt = t >= K.photo + .5; flowers.forEach(f => { f.rotation.x = wilt ? .9 : 0; f.material.color.setHex(wilt ? 0x8a7a5a : f.userData.c0 ?? (f.userData.c0 = f.material.color.getHex())); });
     // the photo: on the table, picked up at K.photo, into her hand, then gone with her
     if (t < K.photo) { photo.visible = true; photo.position.set(1.62 * S, .87 * S, -.95 * S); photo.rotation.set(-.12, -.5, 0); }
-    else if (t < K.ext) e3Hold1(photo, gf, 1, true, {fw: .05, rx: -.3}); else photo.visible = false;
-    mph.visible = mg.visible && !lying(t) && t >= K.s5 - .3; blanket.visible = true; blanket.position.y = lying(t) ? .82 * S : .66 * S; blanketHump.visible = lying(t);
+    else if (t < K.ext) e3Hold1(photo, gf, 1, true, {fw: .12, rx: -.3, dy: -.05}); else photo.visible = false;
+    mph.visible = mg.visible && !lying(t) && t >= K.s5 - .3; blanket.visible = true; blanket.position.y = lying(t) ? .82 * S : .72 * S; blanketHump.visible = lying(t);
     if (mg.userData.e4lids) e4SetLids(mg, t < K.eyes ? 1 : t < K.eyes + .25 ? 1 - (t - K.eyes) / .25 : 0);
   };
   // the time-lapse: one locked frame (bed, chair, calendar, window), three moments; she leaves in the same frame
@@ -141,8 +141,8 @@ function e5Hospital(c) {
   const mt = maxTop(K.s4), mt2 = maxTop(K.eyes + .5, 1.3);
   hp.shots = [
     ...K.lapse.map((a, i) => [a, i < 2 ? K.lapse[i + 1] : K.photo - .3, [[a, ...LOCK], [i < 2 ? K.lapse[i + 1] : K.photo - .3, ...LOCK]], {stage: ['hospN', 'hospD', 'hospN'][i] || 'hosp', flash: i > 0, qa: {subj: ['MaxGown']}}]),
-    [K.photo - .3, K.photo + .6, [[K.photo - .3, [.4, 2.45, -2.3], [1.75, 1.35, -.5], 50], [K.photo + .6, [.4, 2.45, -2.25], [1.75, 1.35, -.4], 48]], {stage: 'hosp', qa: {subj: ['Jess'], allowBack: true}}],
-    e5UIshot(hp, K.photo + .6, K.gf_leave - .1, 'photo', [[K.photo + .6, [.4, 2.45, -2.25], [1.75, 1.35, -.4], 48], [K.gf_leave - .1, [.4, 2.45, -2.25], [1.75, 1.35, -.4], 48]], {stage: 'hosp'}),
+    [K.photo - .3, K.photo + .35, [[K.photo - .3, [.4, 2.45, -2.3], [1.75, 1.35, -.5], 50], [K.photo + .35, [.4, 2.45, -2.25], [1.75, 1.35, -.4], 48]], {stage: 'hosp', qa: {subj: ['Jess'], allowBack: true}}],
+    e5UIshot(hp, K.photo + .35, K.gf_leave - .1, 'photo', [[K.photo + .35, [.4, 2.45, -2.25], [1.75, 1.35, -.4], 48], [K.gf_leave - .1, [.4, 2.45, -2.25], [1.75, 1.35, -.4], 48]], {stage: 'hosp'}),
     [K.gf_leave - .1, K.gf_leave_end + .15, [[K.gf_leave - .1, [.4, 2.45, -2.2], [1.4, 1.6, .3], 50], [K.gf_leave_end + .15, [.45, 2.45, -1.9], [1.4, 1.65, .3], 45]], {stage: 'hosp', fill: 6}],
     [K.gf_leave_end + .15, K.ext, [[K.gf_leave_end + .15, [-2.6, 2.7, 5.0], [2.0, 1.5, 1.0], 46], [K.ext, [-2.5, 2.7, 4.8], [3.4, 1.5, 2.0], 46]], {stage: 'hosp', qa: {subj: ['Jess'], allowBack: true}}],
     // S4: back on Max (alone, flowers wilted); the beep; his eyes
@@ -183,7 +183,7 @@ function e5Street(c) {
 function e5Restaurant(c) {
   const R = SETS.restaurant, Sd = R.userData.seats, rs = e3Scene('rest', R), ex = c.gf, bf = c.bf, named = {ex, bf};
   e3Add(rs, ex, e3A({path: STAGE.stand(...STAGE.seatFront(Sd.ex)), seat: Sd.ex, sitK: () => 1, seed: 92, energy: .3, yaw0: 0, look: [[0, 'bf', .1]], emotion: t => t < K.turn ? 'sly' : 'surprised', gesture: false,
-    beats: [[K.turn + .3, 'browUp', 1, 1.2]], pose: (ch, t) => { const k = sstep(K.turn, K.turn + .45, t); if (k > 0) { const u = ch.userData; u.head.rotation.y -= .35 * k; u.head.rotation.x -= .4 * k; } }}, named));
+    beats: [[K.turn + .3, 'browUp', 1, 1.2]], pose: (ch, t) => { const k = sstep(K.turn, K.turn + .45, t); if (k > 0) { const u = ch.userData; u.head.rotation.y -= .25 * k; u.head.rotation.x += .45 * k; } }}, named));
   e3Add(rs, bf, e3A({path: STAGE.stand(...STAGE.seatFront(Sd.bf)), seat: Sd.bf, sitK: () => 1, seed: 81, energy: .3, yaw0: E3PI, look: [[0, 'ex', .1]], emotion: 'sly', gesture: false, talk: []}, named));
   [[2.6, -1.8, 0], [-3.4, .2, 1], [2.4, 1.4, 2]].forEach(([x, z, i]) => { const S = 1.3; [[0, -.65, 0], [0, .65, E3PI]].forEach(([dx, dz, yaw], j) => { const seat = {x: x * S, z: (z + dz) * S, yaw, h: .48 * S}; const p = c.ext[i * 2 + j]; if (!p) return; e3Add(rs, p, e3A({path: STAGE.stand(...STAGE.seatFront(seat)), seat, sitK: () => 1, seed: 600 + i * 2 + j, energy: .3, yaw0: yaw, look: [[0, null, .2]], emotion: 'neutral', talk: [[0 + j * .7 + i, 99]]}, {})); }); });
   rs.post = t => { e5Phones(); E5S.tvScr.userData.set(1); };
