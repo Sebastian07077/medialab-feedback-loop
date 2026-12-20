@@ -83,11 +83,10 @@ function e4Throne(c) {
   }
   E4.maxL = maxL;
   // ---------------- shots ----------------
-  const pmCam = (k) => { e4PietaPose(K.pieta + 1); return E4.matchCam(mom, k); };
+  const pmCam = (k) => { e4PietaPose(K.pieta + 1); const [p, l] = E4.matchCam(mom, k); p[0] += .35; l[0] += .3; l[1] -= .12; return [p, l]; };
   sc.shots = [
     // S1: low-angle CU (he turns to the lens), cut ~1.2 s, then the long pullback
-    [0, 1.25, [[0, [1.1, 2.75, -18.6], [0, 4.85, -24.0], 46], [1.25, [1.0, 2.7, -18.9], [0, 4.9, -24.0], 44]], {stage: 'throne', shadowAt: V(0, 2, -23), shadowSize: 8}],
-    [1.25, K.s2, [[1.25, [0, 3.3, -15.5], [0, 5.2, -24], 44], [K.s2 - .4, [0, 4.2, 22], [0, 8.5, -30], 52], [K.s2, [0, 4.25, 23], [0, 8.6, -30], 52]], {stage: 'throne', shadowAt: V(0, 2, -15), shadowSize: 30}],
+    [0, K.s2, [[0, [.35, 3.7, -21.4], [0, 4.0, -24.1], 40], [.9, [.3, 3.72, -21.65], [0, 4.02, -24.1], 38], [K.s2 - .4, [0, 4.2, 22], [0, 8.5, -30], 52], [K.s2, [0, 4.25, 23], [0, 8.6, -30], 52]], {stage: 'throne', shadowAt: V(0, 2, -21), shadowSize: 22, expo: t => 1.75 - .3 * sstep(.9, K.s2, t)}],
     // S6 end: the match cut from the council chair to the throne
     [K.match, K.s7, [[K.match, [.8, 3.6, -20.8], [0, 4.9, -24.2], 40], [K.s7, [.75, 3.55, -21.0], [0, 4.9, -24.2], 38]], {stage: 'throne', shadowAt: V(0, 2, -23), shadowSize: 8}],
     // S8: the doors open (seen past the throne), she walks the hall, he hears her, rises, comes down
@@ -99,11 +98,11 @@ function e4Throne(c) {
     [K.emb - .05, K.fb, [[K.emb - .05, [1.6, 2.45, -19.0], [.3, 2.05, -16.9], 40], [K.fb, [1.55, 2.43, -18.85], [.3, 2.05, -16.9], 37]], {stage: 'end', shadowAt: V(0, 0, -17), shadowSize: 6, warm: .4}],
     [K.fb_end, K.them_end + .1, [[K.fb_end, [1.55, 2.43, -18.85], [.3, 2.05, -16.9], 37], [K.them_end + .1, [1.5, 2.42, -18.7], [.3, 2.05, -16.9], 34]], {stage: 'end', shadowAt: V(0, 0, -17), shadowSize: 6, warm: .4}],
     // his face: he understands
-    [K.them_end + .1, K.crown, [[K.them_end + .1, [-1.0, 2.85, -13.9], [0, 2.45, -17.6], 28], [K.crown, [-.95, 2.8, -14.2], [0, 2.45, -17.6], 25]], {stage: 'end', shadowAt: V(0, 0, -17), shadowSize: 6}],
+    [K.them_end + .1, K.crown, [[K.them_end + .1, [-1.1, 2.15, -14.3], [0, 2.0, -17.6], 30], [K.crown, [-.95, 2.12, -14.8], [0, 2.0, -17.6], 27]], {stage: 'end', shadowAt: V(0, 0, -17), shadowSize: 6}],
     // the crown hits the floor
-    [K.crown, K.pieta, [[K.crown, [3.5, .65, -14.9], [1.5, .25, -16.9], 34], [K.pieta, [3.4, .62, -15.0], [1.5, .2, -16.9], 32]], {stage: 'end', shadowAt: V(.8, 0, -16.5), shadowSize: 5}],
+    [K.crown, K.birth2, [[K.crown, [3.5, .65, -14.9], [1.5, .25, -16.9], 34], [K.birth2, [3.42, .63, -15.0], [1.5, .2, -16.9], 32]], {stage: 'end', shadowAt: V(.8, 0, -16.5), shadowSize: 5}],
     // the birth composition, again; then the long pullback to the empty throne
-    [K.pieta, K.end, (() => { const a = pmCam(0), b = pmCam(.6); return [[K.pieta, a[0], a[1], 30], [K.L9 - .2, b[0], b[1], 29], [K.L10 - .3, [0, 7.5, 14], [0, 4.0, -20], 40], [K.end, [0, 7.8, 16], [0, 4.0, -20], 40]]; })(),
+    [K.pieta, K.end, (() => { const a = pmCam(.35), b = pmCam(.8); return [[K.pieta, a[0], a[1], 30], [K.L9 - .2, b[0], b[1], 29], [K.L10 - .3, [0, 7.5, 14], [0, 4.0, -20], 40], [K.end, [0, 7.8, 16], [0, 4.0, -20], 40]]; })(),
       {stage: 'end', shadowAt: V(0, 0, -18), shadowSize: 14, warm: t => .75 * (1 - sstep(K.L9, K.L10, t)) + .2}],
   ];
   E4.throneSc = sc;
@@ -125,5 +124,7 @@ function e4Hospital(c) {
     [K.mom_always - .05, K.s3, (() => { const a = mc(K.mom_always), b = mc(K.s3); return [[K.mom_always - .05, a[0], a[1], 30], [K.s3, b[0].map((v, i) => i === 1 ? v - .05 : v), b[1], 26]]; })(), {stage: 'hosp'}],
     // the flashback inside the final embrace: the same frame, a moment after his eyes opened
     [K.fb, K.fb_end, (() => { const a = mc(K.eyes + .6); return [[K.fb, a[0], a[1], 28], [K.fb_end, a[0], a[1], 27]]; })(), {stage: 'flash', map: t => K.eyes + .6 + (t - K.fb) * .5, flash: true}],
+    // after the crown: the birth frame one last time (eyes open), then the same frame in the throne room (eyes closing)
+    [K.birth2, K.pieta, (() => { const a = mc(K.eyes + .8); return [[K.birth2, a[0], a[1], 30], [K.pieta, a[0], a[1], 30]]; })(), {stage: 'hosp', map: t => K.eyes + .8 + (t - K.birth2) * .3}],
   ];
 }

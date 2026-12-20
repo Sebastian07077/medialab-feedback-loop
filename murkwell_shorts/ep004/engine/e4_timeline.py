@@ -127,12 +127,12 @@ e, w7 = put_n(7, K['s7'] + .25, 'L7'); K['lock'] = round(K['s7'] + 2.0, 3); K['p
 # S8 the one person: doors, footsteps, "Mom?", the embrace
 K['doors'] = round(K['s8'] + .05, 3); e, w8 = put_n(8, K['s8'] + .6, 'L8'); K['walk0'] = round(K['s8'] + .5, 3)
 K['notice'] = round(e + .1, 3); e = put_d('max_mom', K['notice'] + .35, 'mom'); K['rise'] = round(e + .05, 3)
-K['emb'] = round(K['rise'] + 1.4, 3); K['s9'] = K['emb']
+K['emb'] = round(K['rise'] + 2.0, 3); K['s9'] = K['emb']
 # S9 the final act of love
 e = put_d('mom_promised', K['emb'] + .6, 'prom'); K['fb'] = round(e + .1, 3); K['fb_end'] = round(K['fb'] + .8, 3)
-e = put_d('mom_them', K['fb_end'] + .15, 'them'); K['knows'] = round(e + .15, 3); K['breath'] = round(e + .45, 3); K['crown'] = round(e + .7, 3); K['crownHit'] = round(K['crown'] + .42, 3)
-K['pieta'] = round(K['crownHit'] + .75, 3)
-e, w9 = put_n(9, K['pieta'] + .6, 'L9'); e, w10 = put_n(10, e + .95, 'L10'); K['end'] = round(e + .8, 3)
+e = put_d('mom_them', K['fb_end'] + .15, 'them'); K['knows'] = round(e + .2, 3); K['breath'] = round(e + 1.0, 3); K['crown'] = round(e + 1.35, 3); K['crownHit'] = round(K['crown'] + .42, 3)
+K['birth2'] = round(K['crownHit'] + .6, 3); K['pieta'] = round(K['birth2'] + .95, 3)
+e, w9 = put_n(9, K['pieta'] + 1.5, 'L9'); e, w10 = put_n(10, e + 1.3, 'L10'); K['end'] = round(e + .9, 3)
 words.sort(key=lambda x: x[1])
 json.dump({'K': K, 'MEV': [], 'RAMP': [], 'duration': K['end'], 'words': words, 'clips': clips}, open(OUT, 'w'), indent=1)
 print('duration', K['end']); print({k: v for k, v in K.items() if k.startswith('s') and len(k) <= 3})

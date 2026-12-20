@@ -38,14 +38,14 @@ for c in tl['clips']:
     put(voice, x, c['at'] + w[0], g, off=w[0], length=w[1] - w[0], fi=.01, fo=.04)
 # ---- the mother's motif: A4 C5 E5 D5 C5 B4 (ends unresolved), felt piano
 MOTIF = [69, 72, 76, 74, 72, 71]
-def note(m, t, g=0, ring=3.0, rate=None):
+def note(m, t, g=0, ring=3.0, rate=None, end=None):
     if m < 57: x = L(NB + f'grand_{m}.wav', rate)
     else: x = L(NB + f'felt_{m}.wav', rate)
-    put(music, x, t, g, length=ring, fo=min(1.2, ring * .5))
+    put(music, x, t, g, length=ring, fo=min(1.2, ring * .5) if end is None or t + ring < end else .25, end=end)
 def motif(t0, step, g=0, n=6, ring=2.6, end=None, rate=None):
     for i, m in enumerate(MOTIF[:n]):
         t = t0 + i * step
-        if end is None or t < end - .1: note(m, t, g - (1.5 if i % 2 else 0), ring if i < n - 1 else ring * 1.6, rate)
+        if end is None or t < end - .1: note(m, t, g - (1.5 if i % 2 else 0), ring if i < n - 1 else ring * 1.6, rate, end)
 def low(t, g=0, ring=3.5):   # Max's colour: a low A with its fifth, grand piano
     note(33, t, g, ring); note(40, t + .02, g - 4, ring)
 # ---- S1 throne
@@ -90,8 +90,9 @@ motif(K['emb'] + .1, .62, -6, end=K['breath'] - .2, ring=2.6)
 put(fx, S('breath_gasp'), K['breath'] - .05, -6, fo=.2)
 put(fx, S('crown_drop'), K['crownHit'] - .04, -1, fo=.4)
 # silence after the crown; then the motif, slowed (half tempo, a little lower), unresolved on B under "Or were there?"
-motif(K['pieta'] + .2, 1.15, -4, ring=3.2, end=K['end'], rate=.94)
-put(amb, loop(S('hall_wind'), K['end'] - K['pieta']), K['pieta'], -20, fi=.6, fo=.05)
+note(69, K['birth2'] + .05, -5, 2.0); note(72, K['birth2'] + .55, -6, 1.6)   # the birth frame: the motif's first notes, as at the hospital
+motif(K['pieta'] + .25, .8, -4, ring=3.0, end=K['L10'] - .55, rate=.94)   # slowed; stops so "Or were there?" lands in silence
+put(amb, loop(S('hall_wind'), K['L10'] - .3 - K['pieta']), K['pieta'], -20, fi=.6, fo=.6)
 APT = L('/mnt/project-files/video-pipeline/assets/audiolab_bank/amb/apartment.wav')
 for a, b in [('s3', 's4'), ('bed', 'boyHome'), ('momtv', 's6'), ('photo', 's8')]: put(amb, loop(APT, K[b] - K[a]), K[a], -16, fi=.05, fo=.05)
 # ---- hard cut to black: everything stops at K.end; a faint floor so it isn't digital silence before that

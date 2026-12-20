@@ -1,7 +1,7 @@
 // ---------- Episode 004 overlays, grade and render loop ----------
 // stage = grade preset per shot. The world loses its warmth as Max gains power; the final embrace gets a little back.
 const GRADE = {
-  throne: 'saturate(0.72) contrast(1.16) brightness(0.92)',
+  throne: 'saturate(0.78) contrast(1.14) brightness(1.0)',
   paradise: 'saturate(1.18) contrast(1.04) brightness(1.06)',
   hosp: 'saturate(1.1) contrast(1.03) sepia(0.12) brightness(1.06)',
   child: 'saturate(1.08) contrast(1.05) brightness(1.03)',
