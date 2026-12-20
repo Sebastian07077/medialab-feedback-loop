@@ -129,3 +129,7 @@ No new renders since 10:42 AM. No blockers, no engine work.
 ## 4:42 PM Dec 19 — craft review run (engine frozen)
 A. Review: murkwell-shorts/clone_lies/renders/final.mp4: overall 100 (audio 95, low flag: 21% of motion events with a sound). 28 cuts, longest 5.6 s, -14.9 LUFS. animation_overhaul tech demos and before/after are internal comparisons; not scored.
 B. Blockers: none. C. No engine work.
+
+## 7:42 PM Dec 19 — craft review run (engine frozen)
+A. Review: murkwell-shorts/clone_lies/v2/ep003_v2_final.mp4: overall 98. Medium: one 11.7 s shot (break it unless the hold is the joke). Low: motion peaks p90 40, 15% of motion events with a sound. 12 cuts (1.8/10 s, down from 4.3 in v1), -14.7 LUFS.
+B. Blockers: none. C. No engine work.
