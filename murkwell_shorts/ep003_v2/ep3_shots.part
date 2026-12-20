@@ -380,7 +380,7 @@ function e3Town(c) {
 function e3Frame(sc, k, map, lock = {}) { const o = k.fr, t = map ? map(k.t) : k.t; e3Pose(sc, t); sc.set.updateMatrixWorld(true);
   const items = o.subj.map(ch => { const e = sc.cast.find(q => q.ch === ch), h = M2.standH(ch);
     if (ch.visible) { ch.updateMatrixWorld(true); const top = new THREE.Box3().setFromObject(ch.userData.head).max.y, p = ch.getWorldPosition(new THREE.Vector3()); p.y = top - h; return {pos: p, h}; }
-    const q = e.A.path.at(t); return {pos: V(q.x, e.A.floor || 0, q.z), h}; });
+    const q = e.A.path.at(t); return {pos: V(q.x, (typeof e.A.floor === 'function' ? e.A.floor(t) : e.A.floor) || 0, q.z), h}; });
   let yaw = o.yaw; if (yaw == null) { const a = items[0].pos, b = items[items.length - 1].pos; let lx = b.x - a.x, lz = b.z - a.z; if (Math.hypot(lx, lz) < .1) { lx = 1; lz = 0; } let nx = -lz, nz = lx;
     const cx = items.reduce((s2, i) => s2 + i.pos.x, 0) / items.length, cz = items.reduce((s2, i) => s2 + i.pos.z, 0) / items.length, sp = o.side || [0, 50]; if ((sp[0] - cx) * nx + (sp[1] - cz) * nz < 0) { nx = -nx; nz = -nz; } yaw = Math.atan2(-nx, -nz) + (o.rot || 0); }
   let fov = o.fov || 40, r, pitch = o.pitch ?? -.06; const B = sc.set.userData.bounds, indoor = sc.set !== SETS.town2;

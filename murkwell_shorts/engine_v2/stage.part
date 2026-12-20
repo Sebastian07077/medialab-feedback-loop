@@ -79,7 +79,7 @@ const STAGE = (() => {
   //     emotion: str | (t)=>str, posture: {...} | (t)=>{...}, energy, seed, floor, seat:{...}, sitK:(t)=>0..1,
   //     reach:{side, at:(t)=>Vector3|null, w:(t)=>0..1}, react:[[t, kind, amt]], gesture:true}
   function act(ch, t, A) {
-    const u = ch.userData, P = A.path || (A._stand || (A._stand = stand(ch.position.x, ch.position.z))), floor = A.floor ?? 0; u._at = tt => P.at(tt);
+    const u = ch.userData, P = A.path || (A._stand || (A._stand = stand(ch.position.x, ch.position.z))), floor = typeof A.floor === 'function' ? A.floor(t) : (A.floor ?? 0); u._at = tt => P.at(tt);
     M2.begin(ch); ch.visible = true; ch.scale.setScalar(1);
     const pos = P.at(t); ch.position.set(pos.x, floor, pos.z);
     // body yaw: path heading while walking, turns during holds

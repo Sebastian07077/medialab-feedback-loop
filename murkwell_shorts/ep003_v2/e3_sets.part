@@ -272,7 +272,7 @@ function e3RigCrowd(parent, N, makeFn, o = {}) {
         else if (b === 6 || b === 7) { const ls = b === 6 ? sw : -sw; rx = walk ? Math.max(0, .9 * Math.sin(cyc + (b === 6 ? 0 : Math.PI) + 1.2)) : 0; }
         else if (b === 8 || b === 9) { rx = walk ? (b === 8 ? -1 : 1) * .45 * sw : .04 * idle; rzz = (b === 8 ? -1 : 1) * .06; if (rz > 0 && (b === 9 || d.both)) { rx = lerp(rx, -3.0, rz); rzz = lerp(rzz, b === 9 ? .42 : -.42, rz); py += .2 * rz; } }
         else { rx = walk ? -.35 : -.12; if ((b === 11 || d.both) && rz > 0) rx = lerp(rx, -.1, rz); }
-        e.set(rx, ry, rzz); q.setFromEuler(e).premultiply(restQ[b]); loc.compose(pv.set(px, py, pz), q, b === 0 ? one.set(s, s, s) : one.set(1, 1, 1));
+        e.set(rx, ry, rzz); q.setFromEuler(e).premultiply(restQ[b]); loc.compose(pv.set(px, py, pz), q, b === 0 ? one.set(s * (d.sc || 1), s * (d.sc || 1), s * (d.sc || 1)) : one.set(1, 1, 1));
         if (par[b] < 0) BW[b].copy(loc); else BW[b].multiplyMatrices(BW[par[b]], loc); }
       for (const p of parts) { M.multiplyMatrices(BW[p.bi], p.L); p.im.setMatrixAt(i, M); } }
     parts.forEach(p => { p.im.count = n; p.im.instanceMatrix.needsUpdate = true; }); };

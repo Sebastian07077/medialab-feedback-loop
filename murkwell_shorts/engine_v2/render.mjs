@@ -17,6 +17,7 @@ p.on('pageerror', e => console.error('pageerror:', e.message));
 await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction('window.ready === true', null, {timeout: 60000});
 const tl = JSON.parse(fs.readFileSync(path.join(work, 'timeline.json')));
 await p.evaluate(pl => window.setPlan(pl), { story: JSON.parse(fs.readFileSync(storyP)), timeline: tl, hud: JSON.parse(fs.readFileSync(hudP)), label: arg('--label') });
+if (arg('--pre')) await p.evaluate(c => eval(c), arg('--pre'));
 const toBuf = d => Buffer.from(d.split(',')[1], 'base64');
 if (arg('--stills')) {
   for (const t of arg('--stills').split(',').map(Number)) { const t0 = Date.now(); fs.writeFileSync(path.join(work, `still_${t.toFixed(2)}.jpg`), toBuf(await p.evaluate(t => window.renderAt(t, .85), t))); console.log('still', t, Date.now() - t0, 'ms'); }

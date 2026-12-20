@@ -1,0 +1,128 @@
+// ===================== Episode 004 sets: the throne room (and its council-chamber dressing), the hospital room =====================
+// Same conventions as e3_sets: furniture a body can hit is a STAGE.solid; each set keeps its own solids, bounds and seats.
+const E4S = {};
+// painted city seen through the throne room's openings: cold, controlled, red banners, a square packed with citizens
+function e4CityPaint(seed, o = {}) { return canvasTex(2048, 1024, (g, w, h) => { const r = rnd(seed);
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, o.top || '#5a6878'); gr.addColorStop(.55, o.hor || '#a8b4c0'); gr.addColorStop(1, o.low || '#6a7480'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  // far skyline (hazy), mid blocks, near government towers
+  const layer = (n, y0, hmin, hmax, col, win, ban) => { for (let i = 0; i < n; i++) { const bw = 30 + r() * 90, bh = hmin + r() * (hmax - hmin), x = r() * w; g.fillStyle = col; g.fillRect(x, y0 - bh, bw, bh + h);
+      if (win) { g.fillStyle = win; for (let yy = y0 - bh + 8; yy < y0 - 6; yy += 14) for (let xx = x + 5; xx < x + bw - 6; xx += 11) if (r() > .6) g.fillRect(xx, yy, 5, 7); }
+      if (ban && r() < ban && bw > 50) { g.fillStyle = '#8a1218'; const bx = x + bw * .3, by = y0 - bh + 14; g.fillRect(bx, by, bw * .4, Math.min(bh * .6, 140)); g.fillStyle = '#1a1a1e'; g.beginPath(); g.arc(bx + bw * .2, by + 34, bw * .09, 0, 7); g.fill(); } } };
+  layer(70, h * .62, 60, 260, 'rgba(120,132,148,.9)', 'rgba(200,210,220,.25)', 0);
+  layer(46, h * .70, 80, 300, 'rgba(84,94,110,.95)', 'rgba(210,190,150,.3)', .35);
+  // the square: a pale plaza with a dense grid of tiny citizens, all facing the palace
+  const py = h * .74; g.fillStyle = '#9aa2aa'; g.beginPath(); g.moveTo(w * .2, h); g.lineTo(w * .36, py); g.lineTo(w * .64, py); g.lineTo(w * .8, h); g.fill();
+  for (let yy = py + 6; yy < h; yy += 5 + (yy - py) * .03) { const k = (yy - py) / (h - py), x0 = lerp(w * .36, w * .2, k) + 10, x1 = lerp(w * .64, w * .8, k) - 10, step = 3 + k * 6;
+    for (let xx = x0; xx < x1; xx += step) { g.fillStyle = r() < .5 ? '#2a2a30' : '#3a3a44'; g.fillRect(xx, yy, 1.5 + k * 3, 2 + k * 4); } }
+  layer(14, h * .80, 220, 520, 'rgba(52,58,70,1)', 'rgba(230,200,150,.25)', .8);
+  // low haze over the city
+  const hz = g.createLinearGradient(0, h * .4, 0, h); hz.addColorStop(0, 'rgba(170,182,196,0)'); hz.addColorStop(1, 'rgba(150,160,175,.35)'); g.fillStyle = hz; g.fillRect(0, 0, w, h); }); }
+function e4Banner(parent, x, y, z, w, hgt, ry = 0, word) { const t = canvasTex(256, Math.round(256 * hgt / w), (g, W2, H2) => { g.fillStyle = '#7a0f16'; g.fillRect(0, 0, W2, H2); g.fillStyle = 'rgba(0,0,0,.25)'; for (let i = 0; i < W2; i += 9) g.fillRect(i, 0, 2, H2);
+    g.strokeStyle = '#c8a050'; g.lineWidth = 6; g.strokeRect(14, 14, W2 - 28, H2 - 28); g.fillStyle = '#16161a'; g.beginPath(); g.arc(W2 / 2, H2 * .28, W2 * .2, 0, 7); g.fill(); g.fillStyle = '#c8a050'; g.fillRect(W2 / 2 - 8, H2 * .28 - W2 * .14, 16, W2 * .28); g.fillRect(W2 / 2 - W2 * .14, H2 * .28 - 8, W2 * .28, 16);
+    if (word) { g.fillStyle = '#e8dcc0'; g.font = `900 ${W2 * .16}px ${FONT}`; g.textAlign = 'center'; g.fillText(word, W2 / 2, H2 * .62); } });
+  const b = new THREE.Mesh(new THREE.PlaneGeometry(w, hgt, 1, 6), std(0xffffff, {map: t, roughness: .9, side: THREE.DoubleSide})); b.position.set(x, y, z); b.rotation.y = ry; b.castShadow = true; b.receiveShadow = true; parent.add(b); return b; }
+function e4Crown() { const g = new THREE.Group(), gold = std(0xd8a838, {map: null, metalness: .85, roughness: .28}), red = std(0x9a1018, {map: null, roughness: .3, metalness: .2});
+  box(.78, .16, .78, gold, 0, 0, 0, g); [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]].forEach(([a, b]) => box(.1, .22, .1, gold, a * .34, .17, b * .34, g));
+  box(.12, .1, .02, red, 0, .01, .4, g); box(.1, .08, .02, red, .4, .01, 0, g).rotation.y = Math.PI / 2; box(.1, .08, .02, red, -.4, .01, 0, g).rotation.y = Math.PI / 2; g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g; }
+// ============================== THE THRONE ROOM ==============================
+// World units (no room scale). Hall x -15..15, z -30..32. Dais + throne at the back (z -22), three giant openings behind it
+// onto the city, columns and banners down both sides, red runner to the great doors at z = +32.
+function e4BuildThrone() {
+  const s = sceneBase(0x7a8696, 'interior', {sunI: .6, amb: .5, preset: {exposure: 1.3, hemi: .28, envK: .35, key: [0xbfd0ea, 2.2, [.15, .55, -.8]], rim: .7, rimColor: 0x9ab4e0, fog: [0x56627a, .012]}}), k0 = STAGE.solids.length;
+  s.traverse(o => { if (o.isMesh && o.geometry && o.geometry.type === 'SphereGeometry') o.visible = false; });
+  const W = (w, h, d, m, x, y, z, p = s) => box(w, h, d, m, x, y, z, p);
+  const stoneT = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); const r = rnd(9); for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { const v = 215 + r() * 40; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x * 128 + (y % 2) * 64 + 2, y * 64 + 2, 124, 60); } noise(g, w, h, 6000, .08, 5, 2); }, [4, 4]);
+  const stone = std(0x8a929e, {map: stoneT, roughness: .8}), stoneD = std(0x5a626e, {map: stoneT, roughness: .85}), trimM = std(0x3a404a, {map: TX.grain, roughness: .6});
+  const floorT = canvasTex(512, 512, (g, w, h) => { const r = rnd(4); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const v = 70 + r() * 18; g.fillStyle = `rgb(${v},${v + 4},${v + 10})`; g.fillRect(i * 128, j * 128, 128, 128); } g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 3; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * 128, 0); g.lineTo(i * 128, h); g.moveTo(0, i * 128); g.lineTo(w, i * 128); g.stroke(); } }, [8, 16]);
+  W(30, .2, 64, std(0xffffff, {map: floorT, roughness: .25, metalness: .1}), 0, -.1, 1);
+  // runner from the doors to the dais
+  W(3.2, .03, 46, std(0x7a1218, {map: TX.cloth, roughness: .9}), 0, .015, 6); W(3.5, .02, 46, std(0xb08a3a, {map: null, metalness: .6, roughness: .4}), 0, .008, 6);
+  // side walls, ceiling, front wall with the great doors
+  W(.8, 30, 64, stone, -15.4, 15, 1); W(.8, 30, 64, stone, 15.4, 15, 1); W(32, .8, 64, stoneD, 0, 30.4, 1);
+  W(11, 30, .8, stone, -10, 15, 32.4); W(11, 30, .8, stone, 10, 15, 32.4); W(9, 14, .8, stone, 0, 23, 32.4);
+  // great doors: two leaves hinged at x = +-4.5 (open toward the hall)
+  const doorM = std(0x3a2418, {map: TX.wood, roughness: .7}), doorT = std(0x9a7a3a, {map: null, metalness: .7, roughness: .35});
+  E4S.doors = [-1, 1].map(sd => { const pv = new THREE.Group(); pv.position.set(sd * 4.5, 0, 32); s.add(pv); const leaf = W(4.5, 16, .5, doorM, -sd * 2.25, 8, 0, pv); [3, 8, 13].forEach(y => W(4.3, .25, .1, doorT, -sd * 2.25, y, -.3, pv)); W(.3, .9, .3, doorT, -sd * 4.1, 7.5, -.4, pv); return pv; });
+  // corridor beyond the doors (lit warmer, so the opening reads)
+  W(9, .2, 10, std(0x4a4e58, {map: floorT}), 0, -.1, 37.5); W(9, 16, .5, stone, 0, 8, 42.5); W(.5, 16, 10, stone, -4.6, 8, 37.5); W(.5, 16, 10, stone, 4.6, 8, 37.5); W(9, .5, 10, stoneD, 0, 16.2, 37.5);
+  const corL = new THREE.PointLight(0xffd8a8, 60, 18, 1.8); corL.position.set(0, 10, 37); s.add(corL);
+  // back wall with three tall openings onto the city
+  const BZ = -30; const opens = [[-9.5, 5, 21], [0, 8, 25], [9.5, 5, 21]];   // [cx, width, height]
+  W(32, 30, .8, stone, 0, 15, BZ - .4).visible = false;   // (replaced by pieces below; kept for bounds reference)
+  const segs = [[-15, -12], [-7, -4], [4, 7], [12, 15]]; segs.forEach(([a, b]) => W(b - a, 30, 1.2, stone, (a + b) / 2, 15, BZ));
+  opens.forEach(([cx, w, hh]) => { W(w, 30 - hh, 1.2, stone, cx, hh + (30 - hh) / 2, BZ); W(w + .6, .6, 1.6, trimM, cx, hh + .3, BZ + .2); W(.4, hh, 1.4, trimM, cx - w / 2 - .1, hh / 2, BZ + .2); W(.4, hh, 1.4, trimM, cx + w / 2 + .1, hh / 2, BZ + .2);
+    W(w, .5, 2.2, trimM, cx, .25, BZ + .3); });
+  // the view: a huge painted panorama far behind the openings, emissive so it reads as daylight
+  const view = e4CityPaint(31); E4S.view = view;
+  const vm = std(0xffffff, {map: view, emissive: 0xffffff, emissiveMap: view, emissiveIntensity: .85, roughness: 1}); E4S.viewM = vm;
+  const vp = new THREE.Mesh(new THREE.PlaneGeometry(150, 75), vm); vp.position.set(0, 16, -80); vp.userData.noFx = true; s.add(vp);
+  // balcony ledge outside the openings
+  W(36, .6, 8, stoneD, 0, -.3, -35);
+  // columns down both sides + banners between them
+  for (let z = -20; z <= 26; z += 7.6) [-1, 1].forEach(sd => { const c = cyl(1.0, 1.15, 28, stone, sd * 11.5, 14, z, s, 16); STAGE.solid(c, {name: 'column'}); W(2.6, .8, 2.6, trimM, sd * 11.5, .4, z); W(2.6, .8, 2.6, trimM, sd * 11.5, 27.6, z);
+    if (z < 25) E4S.banners = (E4S.banners || []).concat([e4Banner(s, sd * 14.9, 17, z + 3.8, 3.4, 13, -sd * Math.PI / 2)]); });
+  // dais (3 steps) and the throne
+  const DZ = -23, daisM = std(0x4a505c, {map: stoneT, roughness: .5});
+  [[14, 9, .6], [11, 7.5, 1.2], [8, 6, 1.8]].forEach(([w, d, y]) => STAGE.solid(W(w, .6, d, daisM, 0, y - .3, DZ + (9 - d) / 2 - 1.2), {name: 'dais'}));
+  const th = new THREE.Group(); th.position.set(0, 1.8, DZ - 1.5); s.add(th); E4S.throne = th;
+  const thM = std(0x1e2128, {map: TX.grain, roughness: .35, metalness: .3}), gold = std(0xc89a38, {map: null, metalness: .85, roughness: .3}), cush = std(0x8a1218, {map: TX.cloth, roughness: .8});
+  const seatB = W(2.6, .62, 2.0, thM, 0, .31, .2, th); W(2.3, .14, 1.8, cush, 0, .69, .3, th); W(3.0, 9.0, .6, thM, 0, 4.5, -.85, th); W(2.2, 6.2, .1, cush, 0, 4.0, -.5, th);
+  W(3.3, .5, .9, gold, 0, 9.1, -.85, th); [-1.2, 0, 1.2].forEach(x => W(.35, 1.2, .35, gold, x, 9.8 + (x ? 0 : .5), -.85, th));
+  [-1, 1].forEach(sd => { W(.45, 1.35, 2.0, thM, sd * 1.5, .68, .2, th); W(.5, .14, 2.1, gold, sd * 1.5, 1.4, .25, th); });
+  STAGE.solid(seatB, {name: 'throne', seat: true});
+  // cold key from the openings, red accents near the throne, faint warm lamps at the sides
+  [-1, 1].forEach(sd => { const rl = new THREE.PointLight(0xff3a3a, 18, 14, 2); rl.position.set(sd * 6, 5, DZ - 2); s.add(rl); (E4S.red = E4S.red || []).push(rl); });
+  const fill = new THREE.PointLight(0x9ab4e0, 26, 16, 1.6); fill.position.set(1.5, 6.5, -15.5); s.add(fill); E4S.fill = fill; const tL = new THREE.PointLight(0xffc890, 0, 20, 1.4); tL.position.set(0, 6.5, -3); s.add(tL); E4S.tableL = tL;
+  const back = new THREE.PointLight(0xc8d8f0, 90, 40, 1.6); back.position.set(0, 14, -26); s.add(back); E4S.back = back;
+  [-1, 1].forEach(sd => { for (let z = -14; z <= 24; z += 15.2) { const br = new THREE.Group(); br.position.set(sd * 14.8, 9, z); s.add(br); W(.4, .8, .4, gold, 0, 0, 0, br); const fl = W(.3, .5, .3, std(0xffc878, {emissive: 0xffa848, emissiveIntensity: 2, map: null}), 0, .65, 0, br); fl.castShadow = false;
+    const pl = new THREE.PointLight(0xffb070, 6, 12, 2); pl.position.set(sd * 14, 9.8, z); s.add(pl); (E4S.lamps = E4S.lamps || []).push(pl); } });
+  // ---- council-chamber dressing (age 30 scene): a long table, chairs, councillors' papers; hidden otherwise ----
+  const ch = new THREE.Group(); s.add(ch); ch.visible = false; E4S.chamber = ch;
+  const tblM = std(0x5a3a24, {map: TX.wood, roughness: .45}); const tbl = box(4.2, .2, 16, tblM, 0, 1.45, -1, ch); [[-1.8, -8.5], [1.8, -8.5], [-1.8, 6.5], [1.8, 6.5]].forEach(([x, z]) => box(.3, 1.4, .3, tblM, x, .7, z, ch));
+  STAGE.solid(tbl, {name: 'council table'});
+  E4S.chairs = []; const chairM = std(0x2a2026, {map: TX.grain, roughness: .5}), chairC = std(0x6a2a2a, {map: TX.cloth});
+  const chair = (x, z, yaw, big) => { const cg = new THREE.Group(); cg.position.set(x, 0, z); cg.rotation.y = yaw; ch.add(cg); const sb = box(big ? 1.3 : 1.0, .7, 1.0, chairM, 0, .35, 0, cg); box(big ? 1.2 : .9, .1, .9, chairC, 0, .75, .02, cg); box(big ? 1.3 : 1.0, big ? 3.6 : 2.0, .2, chairM, 0, big ? 1.8 : 1.0, -.45, cg); STAGE.solid(sb, {name: 'chair', seat: true}); E4S.chairs.push({g: cg, x, z, yaw}); };
+  for (let k = 0; k < 4; k++) [-1, 1].forEach(sd => chair(sd * 3.0, -6.2 + k * 3.4, sd < 0 ? Math.PI / 2 : -Math.PI / 2));
+  chair(0, -10.2, 0, true);   // the head of the table: Max's seat, framed exactly like the throne
+  for (let k = 0; k < 8; k++) box(.6, .02, .8, 0xf2efe6, (k % 2 ? 1 : -1) * 1.3, 1.56, -6.2 + Math.floor(k / 2) * 3.4, ch);
+  s.userData.solids = STAGE.solids.slice(k0); s.userData.bounds = [-14.4, 14.4, -27, 31.5]; s.userData.S = 1;
+  s.userData.seats = {throne: {x: 0, z: DZ - 1.0, yaw: 0, h: .78, floor: 1.8}, head: {x: 0, z: -10.0, yaw: 0, h: .68, floor: 0}};
+  s.userData.exposure = 1.3; SETS.throne = s; return s;
+}
+// ============================== THE HOSPITAL ROOM (birth) ==============================
+// Room units, scaled 1.3 by e3Finish. Bed against the back wall, the window on the left wall pouring morning light.
+function e4BuildHospital() {
+  const b = e3Begin(0xf0e6d8, {exposure: 1.45, hemi: .45, envK: .55, key: [0xffd8a0, 3.0, [-.85, .5, .1]], rim: .55, rimColor: 0xffd2a0}), s = b.s, W = (w, h, d, m, x, y, z) => box(w, h, d, m, x, y, z, s);
+  const wallM = tex('plaster', 0xe8ece4), wallB = tex('plaster', 0xdfe6de), trim = std(0xf6f4ee, {map: null, roughness: .5});
+  W(6.6, .1, 6.4, std(0xffffff, {map: e3Tiles('#e6e2d8', '#dcd8ce', 8, [4, 4]), roughness: .4}), 0, -.05, .4);
+  W(6.6, 3, .14, wallM, 0, 1.5, -2.6); W(.14, 3, .9, wallB, -3.25, 1.5, -2.15); W(.14, .9, 2.2, wallB, -3.25, .45, -.6); W(.14, .5, 2.2, wallB, -3.25, 2.75, -.6); W(.14, 3, 3.3, wallB, -3.25, 1.5, 2.15);   // window z -1.7..0.5, y .9..2.5
+  W(.14, 3, 6.4, wallB, 3.25, 1.5, .4); W(6.6, .1, 6.4, std(0xfaf8f2, {map: TX.grain, emissive: 0xfff4e8, emissiveIntensity: .2}), 0, 3.05, .4);
+  W(6.5, .3, .03, std(0x9ac0b8, {map: null}), 0, 1.0, -2.52);   // wall rail
+  // window (left wall): frame + bright garden/city view
+  const view = canvasTex(1024, 640, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#f6e2b8'); gr.addColorStop(.6, '#fff2d8'); gr.addColorStop(1, '#cfe0a8'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    const r = rnd(5); for (let i = 0; i < 14; i++) { g.fillStyle = `rgba(${150 + r() * 40},${170 + r() * 30},${150 + r() * 30},.7)`; const bw = 50 + r() * 90, bh = 100 + r() * 220; g.fillRect(r() * w, h * .75 - bh, bw, bh); }
+    for (let i = 0; i < 22; i++) { g.fillStyle = `rgba(${70 + r() * 40},${130 + r() * 40},${60 + r() * 30},.95)`; g.beginPath(); g.arc(r() * w, h * .8 + r() * 60, 40 + r() * 50, 0, 7); g.fill(); } });
+  const vp = W(.02, 1.9 * 1.6, 2.4 * 2.0, std(0xffffff, {map: view, emissive: 0xffffff, emissiveMap: view, emissiveIntensity: 1.1}), -4.4, 1.75, -.6); vp.castShadow = false; vp.userData.noFx = true;
+  W(.3, .1, 2.3, trim, -3.15, .87, -.6); W(.12, 1.7, .1, trim, -3.2, 1.7, -1.72); W(.12, 1.7, .1, trim, -3.2, 1.7, .52); W(.12, .1, 2.3, trim, -3.2, 2.53, -.6); W(.06, 1.6, .06, trim, -3.2, 1.7, -.6);
+  [-1.95, .78].forEach(z => W(.08, 2.6, .5, tex('cloth', 0xe8d8b0), -3.1, 1.65, z));
+  const sun = new THREE.PointLight(0xffd8a0, 9, 9, 1.4); sun.position.set(-2.6, 2.1, -.6); s.add(sun);
+  // bed: head against the back wall, foot toward the room; mother sits on its near edge (seat facing +z)
+  const bed = new THREE.Group(); bed.position.set(.2, 0, -1.25); s.add(bed); const fr = std(0xd8dde0, {map: null, roughness: .4, metalness: .3});
+  box(1.5, .35, 2.4, fr, 0, .3, 0, bed); box(1.45, .2, 2.3, std(0xf8f8f6, {map: TX.grain}), 0, .55, 0, bed); box(1.55, .9, .08, fr, 0, .75, -1.2, bed);
+  const sheet = box(1.5, .1, 1.5, tex('cloth', 0xdce8f0), 0, .68, .4, bed); box(.6, .14, .4, tex('cloth', 0xffffff), 0, .7, -.9, bed);
+  STAGE.solid(bed.children[0], {name: 'bed', seat: true}); STAGE.solid(bed.children[1], {name: 'mattress', seat: true}); STAGE.solid(sheet, {name: 'sheet', seat: true});
+  const seats = {mom: {x: .2, z: .05, yaw: 0, h: .62}};
+  // monitor + IV stand + flowers + visitor chair + crib
+  const mon = new THREE.Group(); mon.position.set(1.55, 0, -2.2); s.add(mon); box(.06, 1.5, .06, 0x9aa0a4, 0, .75, 0, mon); const scr = box(.5, .36, .08, 0x1a1e22, 0, 1.6, .05, mon); box(.44, .3, .01, std(0x0a1a12, {emissive: 0x3ad88a, emissiveIntensity: .5, map: null}), 0, 1.6, .095, mon).userData.noFx = true;
+  const iv = new THREE.Group(); iv.position.set(-.95, 0, -2.0); s.add(iv); cyl(.025, .025, 1.9, 0xc0c4c8, 0, .95, 0, iv, 6); box(.5, .03, .03, 0xc0c4c8, 0, 1.88, 0, iv); box(.16, .24, .06, std(0xe8f4f8, {transparent: true, opacity: .7, map: null}), .18, 1.72, 0, iv);
+  const tbl = new THREE.Group(); tbl.position.set(1.45, 0, -.9); s.add(tbl); box(.5, .7, .45, tex('wood', 0xd8c0a0), 0, .35, 0, tbl); STAGE.solid(tbl.children[0], {name: 'side table'});
+  cyl(.08, .06, .26, std(0xbfe0e8, {transparent: true, opacity: .6, map: null}), 0, .83, 0, tbl, 10); [0xf28aa0, 0xffd04a, 0xffffff, 0xf2a0c0].forEach((c, i) => { const f = box(.1, .1, .1, c, Math.cos(i * 1.6) * .07, 1.05 + (i % 2) * .05, Math.sin(i * 1.6) * .07, tbl); });
+  box(.32, .22, .04, std(0xffe8a0, {map: null}), .14, .82, .12, tbl).rotation.y = -.4;   // a card
+  const crib = new THREE.Group(); crib.position.set(2.3, 0, .9); s.add(crib); box(.9, .5, .6, std(0xf2f2ee, {map: null}), 0, .55, 0, crib); [[-.4, -.25], [.4, -.25], [-.4, .25], [.4, .25]].forEach(([x, z]) => cyl(.02, .02, .3, 0xc0c4c8, x, .15, z, crib, 6)); STAGE.solid(crib.children[0], {name: 'crib'});
+  e3Plant(s, -2.75, 2.4, .8);
+  const cl = new THREE.PointLight(0xfff2e0, 4, 7, 1.6); cl.position.set(.5, 2.8, .8); s.add(cl);
+  W(1.0, .02, .6, std(0xf4f0e6, {emissive: 0xffffff, emissiveIntensity: .6, map: null}), .5, 2.99, .8).castShadow = false;
+  // corridor glimpse at right wall: door frame (closed door) for depth
+  W(.06, 2.2, .95, tex('wood', 0xc8b090), 3.2, 1.1, 1.9); W(.1, .08, 1.0, trim, 3.18, 2.24, 1.9);
+  return e3Finish(b, 'hospital', [-3.15, 3.15, -2.5, 3.3], seats);
+}
