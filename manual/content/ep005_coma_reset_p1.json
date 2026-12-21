@@ -27,9 +27,9 @@
  "pinned_comment": "Be honest: if a supercar cost $3, what's the FIRST thing you're buying? 👇 (Wrong answers only for Part 2 👀)",
  "publish": {
   "platform": "instagram",
-  "url": null,
-  "posted_at_reported": "2026-12-21T18:42:00+00:00",
-  "note": "Sebastian: 'I posted it.' Exact permalink and timestamp still to be confirmed"
+  "url": "https://www.instagram.com/reel/DhOJHdgxice/",
+  "published_at": "2026-12-21T18:41:26+00:00",
+  "platform_post_row": 16
  },
  "pre_publish_qc": {
   "method": "extracted frames (3 per shot) and storyboard; no continuous watch",
