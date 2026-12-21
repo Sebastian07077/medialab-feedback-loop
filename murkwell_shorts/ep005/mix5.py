@@ -59,7 +59,7 @@ ambl('showroom_amb', K['lot'], K['rest'] + .1, -14)
 _rng = np.random.default_rng(11); _n = int(.28 * SR); _w = _rng.standard_normal((_n, 2)).astype(np.float32)
 _w = np.stack([box(_w[:, 0], 40), box(_w[:, 1], 40)], 1) - np.stack([box(_w[:, 0], 400), box(_w[:, 1], 400)], 1)
 _w *= (np.linspace(0, 1, _n) ** 2.2)[:, None]; _w /= np.abs(_w).max() + 1e-9
-for _a in json.load(open('/tmp/e5/shots_v6.json')):
+for _a in json.load(open('/tmp/e5/shots_v7.json')):
     if _a[1] > .5 and _a[1] < K['black'] - .1: put(fx, _w, _a[1] - .26, -24, fi=.01, fo=.03)
 for i in range(4): put(fx, S('cash_ding'), K['prices'] + i * (K['news'] - K['prices']) / 4 + .08, -12)
 put(fx, S('news_sting'), K['news'], -9, fo=.3)

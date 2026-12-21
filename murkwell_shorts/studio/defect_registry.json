@@ -1230,6 +1230,51 @@
    "regression_test": "-",
    "status": "accepted",
    "origin": "v4 delivered"
+  },
+  {
+   "id": "E5-23",
+   "category": "animation",
+   "severity": "critical",
+   "description": "Characters sink into and merge with seats: restaurant seat height not scaled with the room (14 cm sink); couch and hospital chair seats at cushion centre push shins into the furniture; background diners sat on air (no chairs)",
+   "episode": "Ep005 Coma Reset",
+   "timestamp": "8-14, 18-20, 67-72 s (v6)",
+   "evidence": "Sebastian 2026-12-20; qa seat_sink 128 / furniture_clip 762 frames",
+   "root_cause": "seat.h given in room units while e3Finish scales only x/z; seat point not moved to the cushion front; validator seat flags were dismissed as noise",
+   "correction": "seat.h scaled by the room factor; seats moved .16-.26 m toward the front edge; chairs added for every seated extra. RULE: seat_sink and legs-x-seat flags block delivery; never waive them as noise",
+   "validation": "qa.mjs seat_sink = 0 on the restaurant; storyboard check",
+   "regression_test": "gate: seat_sink > 0 or legs x seat > 3 frames per shot fails QC",
+   "status": "fixed",
+   "origin": "v4 delivered"
+  },
+  {
+   "id": "E5-24",
+   "category": "camera",
+   "severity": "critical",
+   "description": "Shots read as extreme close-ups on a phone: blocky heads are a third of the body, so stock cu/mcu framing (2.5 / 3.8 head-heights) fills the frame; hook car shot showed only a wheel",
+   "episode": "Ep005 Coma Reset",
+   "timestamp": "0-6, 21-25, 58-63, 70-72 s (v6)",
+   "evidence": "Sebastian 2026-12-20",
+   "root_cause": "CINE type heights tuned for realistic proportions; portrait frame is narrow so a side-on car never fits",
+   "correction": "Episode framing: cu 3.4, mcu 4.7, ms .9 head/body heights; gentler dolly pushes; hook car front three-quarter from above head height with the sign in frame; dealership conversation as explicit over-the-shoulder mcus. RULE: for portrait output a vehicle is shot nose-on or three-quarter, never side-on",
+   "validation": "v7 storyboard and before/after",
+   "regression_test": "gate: no face may exceed 35% of frame height outside a deliberate reaction close-up",
+   "status": "fixed",
+   "origin": "v4 delivered"
+  },
+  {
+   "id": "E5-25",
+   "category": "audio",
+   "severity": "medium",
+   "description": "Narration delivery felt rushed",
+   "episode": "Ep005 Coma Reset",
+   "timestamp": "whole episode",
+   "evidence": "Sebastian 2026-12-20",
+   "root_cause": "TTS default pace",
+   "correction": "Narration slowed to 0.95 with pitch preserved (atempo), alignment timings scaled, timeline rebuilt. RULE: narration ships at 0.95 by default",
+   "validation": "listen",
+   "regression_test": "-",
+   "status": "fixed",
+   "origin": "v4 delivered"
   }
  ]
 }

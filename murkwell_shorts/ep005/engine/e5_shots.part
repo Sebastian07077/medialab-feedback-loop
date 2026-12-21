@@ -34,6 +34,8 @@ function buildEp5() {
 }
 const e5UIshot = (sc, a, b, ui, keys, o = {}) => [a, b, keys, {stage: o.stage || 'ui', ui, qa: {ui: true}, ...o}];
 // ======================= THE DEALERSHIP: S1 (cold open) and S7 (he buys them all); the lot =======================
+// v7 framing (Sebastian: 'certain scenes are extremely zoomed in'): every CINE close-up is looser for this episode
+Object.assign(CINE.TYPES.cu, {fh: 3.4}); Object.assign(CINE.TYPES.mcu, {fh: 4.7}); Object.assign(CINE.TYPES.ms, {fh: .9});
 function e5Dealer(c) {
   const set = SETS.dealer, max = c.max, sl = c.sales; const sc = e3Scene('dealer', set), named = {max, sl};
   const keyP = e4Prop(g => { box(.16, .07, .3, std(0x16161a, {map: null, roughness: .3, metalness: .4}), 0, 0, 0, g); box(.1, .02, .1, std(0xe8c46a, {map: null, metalness: .9, roughness: .2}), 0, .04, .02, g); cyl(.05, .05, .02, std(0xc0c4c8, {map: null, metalness: .9}), 0, 0, -.2, g, 10).rotation.x = Math.PI / 2; }); set.add(keyP);
@@ -41,24 +43,25 @@ function e5Dealer(c) {
   const offer = t => Math.max(sstep(K.three1 - .4, K.three1, t) * (1 - sstep(K.earlier, K.earlier + .1, t)), sstep(K.three2 - .4, K.three2, t) * (1 - sstep(K.all + .2, K.all + .6, t)));
   e3Add(sc, sl, e3A({path: STAGE.stand(...SL), seed: 41, energy: .5, yaw0: E3PI / 2, look: [[0, 'max']], talk: [[K.three1, K.three1_end], [K.three2, K.three2_end], [K.thirty, K.thirty_end]],
     emotion: t => t > K.all_end - .1 && t < K.take_end + .4 ? 'surprised' : 'neutral', beats: [[K.thirty - .1, 'browUp', 1, .9], [K.take_end + .05, 'shake', .4, .6]],
-    pose: (ch, t) => { const k = offer(t); if (k > 0) { ch.updateMatrixWorld(true); const hp = ch.userData.chest.getWorldPosition(new THREE.Vector3()).addScaledVector(e3Fwd(ch), .75).add(V(0, .15, 0)); M2.reach(ch, 1, hp, k); } }}, named), {vis: [[0, K.s2], [K.s7, K.lot]]});
+    pose: (ch, t) => { const k = offer(t); if (k > 0) { ch.updateMatrixWorld(true); const hp = ch.userData.chest.getWorldPosition(new THREE.Vector3()).addScaledVector(e3Fwd(ch), .75).add(V(0, .15, 0)); M2.reach(ch, 1, hp, k); } }}, named), {vis: [[K.price, K.s2], [K.price2, K.lot]]});
   e3Add(sc, max, e3A({path: STAGE.stand(...MX), seed: 3, energy: .35, yaw0: -E3PI / 2, look: [[0, 'sl'], [K.stare, 'sl', .05]], talk: [[K.all, K.all_end], [K.take, K.take_end]], gesture: false,
-    emotion: t => t < K.s2 ? (t > K.stare + .25 ? 'awe' : t > K.stare ? 'surprised' : 'neutral') : t < K.take ? 'sly' : 'happy', beats: [[K.stare + .05, 'browUp', .8, 1.4], [K.all - .2, 'tilt', .4, .9]]}, named), {vis: [[0, K.s2], [K.s7, K.lot]]});
+    emotion: t => t < K.s2 ? (t > K.stare + .25 ? 'awe' : t > K.stare ? 'surprised' : 'neutral') : t < K.take ? 'sly' : 'happy', beats: [[K.stare + .05, 'browUp', .8, 1.4], [K.all - .2, 'tilt', .4, .9]]}, named), {vis: [[K.price, K.s2], [K.price2, K.lot]]});
   sc.post = t => { e5Phones(); E5S.lot.visible = false; const k = offer(t); if (k > .3) e3Hold1(keyP, sl, 1, true, {fw: .02, dy: -.02}); else keyP.visible = false; };
   // hero car (plinth 1) nose close-up, low and slowly pushing; the placard insert (portrait card, car soft behind it)
-  E5.carKeys = (a, b, v) => { const P = [[[2.7, .95, 2.2], [-.7, .8, -2.2], 44], [[2.35, .9, 1.75], [-.7, .82, -2.25], 40]], Q = [[[-3.0, .75, 1.3], [-.6, .75, -1.7], 42], [[-2.7, .7, .9], [-.6, .78, -1.75], 38]], X = v ? Q : P; return [[a, ...X[0]], [b, ...X[1]]]; };
+  E5.carKeys = (a, b, v) => { const P = [[[-1.2, 4.1, 6.0], [0, 1.2, -3.9], 50], [[-1.0, 3.8, 5.0], [0, 1.15, -3.9], 48]], Q = [[[-3.4, 1.9, 2.4], [.3, 1.5, -4.6], 50], [[-2.9, 1.75, 1.6], [.3, 1.45, -4.6], 47]], X = P; return [[a, ...X[0]], [b, ...X[1]]]; };
   E5.tagKeys = (a, b) => { set.updateMatrixWorld(true); const c = E5S.placard.localToWorld(V(0, 1.45, 0)), n = V(Math.sin(.35), 0, Math.cos(.35)); const p0 = c.clone().addScaledVector(n, 2.7).add(V(.2, -.1, 0)), p1 = c.clone().addScaledVector(n, 2.35).add(V(.15, -.08, 0));
     return [[a, p0.toArray(), c.toArray(), 44], [b, p1.toArray(), c.toArray(), 44]]; };
   sc.shots = [
     [0, K.price, E5.carKeys(0, K.price, 0), {stage: 'dealer', qa: {insert: true}}],
     [K.price, K.three1_end + .15, E5.tagKeys(K.price, K.three1_end + .15), {stage: 'dealer', qa: {insert: true}}],
-    [K.three1_end + .15, K.earlier, CINE.track(sc, K.three1_end + .15, K.earlier, {type: 'cu', subj: max, alts: [{type: 'mcu', subj: max}]}, {step: .8, dolly: .85}), {stage: 'dealer', fill: 6}],
+    [K.three1_end + .15, E5.mid1 = (K.three1_end + K.earlier) / 2 + .1, CINE.track(sc, K.three1_end + .15, (K.three1_end + K.earlier) / 2 + .1, {type: 'cu', subj: max, alts: [{type: 'mcu', subj: max}]}, {step: .8, dolly: .92}), {stage: 'dealer', fill: 6}],
+    [E5.mid1, K.earlier, [[E5.mid1, [.3, 3.0, 6.4], [0, 1.4, -1.5], 52], [K.earlier, [.25, 2.9, 5.9], [0, 1.4, -1.5], 50]], {stage: 'dealer', fill: 6, qa: {subj: ['Max', 'Salesman']}}],
     e5UIshot(sc, K.earlier, K.s2, 'earlier', [[K.earlier, [0, 3, 9], [0, 2, 0], 40], [K.s2, [0, 3, 9], [0, 2, 0], 40]]),
     [K.s7, K.price2, E5.carKeys(K.s7, K.price2, 1), {stage: 'rich', qa: {insert: true}}],
     [K.price2, K.three2_end + .15, E5.tagKeys(K.price2, K.three2_end + .15), {stage: 'rich', qa: {insert: true}}],
-    [K.three2_end + .15, K.all_end + .12, CINE.track(sc, K.three2_end + .15, K.all_end + .12, {type: 'mcu', subj: max, alts: [{type: 'ots', subj: [sl, max]}]}, {step: .6, dolly: .9}), {stage: 'rich', fill: 6}],
-    [K.all_end + .12, K.thirty_end + .12, CINE.track(sc, K.all_end + .12, K.thirty_end + .12, {type: 'mcu', subj: sl, alts: [{type: 'ots', subj: [max, sl]}]}, {step: .6, dolly: .9}), {stage: 'rich', fill: 6}],
-    [K.thirty_end + .12, K.lot, CINE.track(sc, K.thirty_end + .12, K.lot, {type: 'mcu', subj: max}, {step: .5, dolly: .85}), {stage: 'rich', fill: 6}],
+    [K.three2_end + .15, K.all_end + .12, [[K.three2_end + .15, [-4.1, 2.5, 5.5], [.65, 1.9, 2.2], 40], [K.all_end + .12, [-3.85, 2.45, 5.3], [.65, 1.9, 2.2], 39]], {stage: 'rich', fill: 6, qa: {subj: ['Max']}}],
+    [K.all_end + .12, K.thirty_end + .12, [[K.all_end + .12, [4.1, 2.5, 5.5], [-.65, 1.9, 2.2], 40], [K.thirty_end + .12, [3.85, 2.45, 5.3], [-.65, 1.9, 2.2], 39]], {stage: 'rich', fill: 6, qa: {subj: ['Salesman']}}],
+    [K.thirty_end + .12, K.lot, [[K.thirty_end + .12, [-4.1, 2.5, 5.5], [.65, 1.9, 2.2], 40], [K.lot, [-3.85, 2.45, 5.3], [.65, 1.9, 2.2], 39]], {stage: 'rich', fill: 6, qa: {subj: ['Max']}}],
   ];
   E5.LOTX = E5.LOTX ?? 2.6; E5.LOTZ = E5.LOTZ ?? 18.9;
   E5.LOTCAM = E5.LOTCAM_ || [[K.lotmax, [6.4, 3.3, 22.4], [-3.0, 1.0, 14.0], 48], [K.s8, [6.0, 3.2, 22.0], [-3.0, 1.05, 14.0], 46]];
@@ -72,13 +75,13 @@ function e5Dealer(c) {
   e3Add(sm, max, e3A({path: STAGE.stand(1.2, 17.2), seed: 3, energy: .3, yaw0: .35, look: [[0, null, .35], [K.smile + .55, null, .05]], gesture: false,
     emotion: t => t < K.smile + .35 ? 'neutral' : 'happy', beats: [[K.smile + .5, 'browUp', .8, 1.0]], pose: (ch, t) => { holdPhone(ch, 1); const g2 = sstep(K.smile + .35, K.smile + .6, t); if (g2 > 0) { const u = ch.userData; u.mouth.scale.x = lerp(u.mouth.scale.x, 2.3, g2); u.mouth.scale.y = lerp(u.mouth.scale.y, 1.7, g2); } }}, {}));
   sm.post = t => { e5Phones(); E5S.lot.visible = true; ph.visible = t < K.rest; };
-  sm.shots = [e5UIshot(sm, K.ig, K.smile, 'ig', [CK(sm, K.ig, {type: 'mcu', subj: max}), CK(sm, K.smile, {type: 'mcu', subj: max})], {stage: 'rich'}), [K.smile, K.rest, CINE.track(sm, K.smile, K.rest, {type: 'mcu', subj: max}, {step: .6, dolly: .85}), {stage: 'rich', fill: 5}]];
+  sm.shots = [e5UIshot(sm, K.ig, K.smile, 'ig', [CK(sm, K.ig, {type: 'mcu', subj: max}), CK(sm, K.smile, {type: 'mcu', subj: max})], {stage: 'rich'}), [K.smile, K.rest, CINE.track(sm, K.smile, K.rest, {type: 'mcu', subj: max}, {step: .6, dolly: .92}), {stage: 'rich', fill: 5}]];
   E5.dealer = sc;
 }
 // ======================= THE APARTMENT: S2 =======================
 function e5Apartment(c) {
   const F = SETS.flat, ap = e3Scene('apt', F); ap.set.userData.solids = ap.set.userData.solids || STAGE.solids.filter(m => { let p = m; while (p.parent) p = p.parent; return p === F; }); ap.set.userData.bounds = APT.bounds; ap.navO = {bounds: APT.bounds, solids: ap.set.userData.solids, cacheKey: 'e5apt'};
-  const max = c.max, gf = c.gf, named = {max, gf}; const SA = APT.seatA, SB = APT.seatB;
+  const max = c.max, gf = c.gf, named = {max, gf}; const fwdS = (q, d) => ({...q, x: q.x + Math.sin(q.yaw) * d, z: q.z + Math.cos(q.yaw) * d}), SA = fwdS(APT.seatA, .26), SB = fwdS(APT.seatB, .26);   // v7: sit on the cushion's front half (raw seats put the shins inside the sofa base)
   const gph = e5Phone(gf), mph = e5Phone(max); E5.gph = gph;
   F.traverse(o => { if (o.isPointLight && o.color.getHex() === 0xffc888) o.intensity = Math.min(o.intensity, 3.5); });
   e3Add(ap, gf, e3A({path: STAGE.stand(...STAGE.seatFront(SA)), seat: SA, sitK: () => 1, seed: 91, energy: .25, yaw0: E3PI / 2, look: [[0, null, .4], [K.gf_rich + .2, 'max', .05], [K.gf_rich_end + .3, null, .4]],
@@ -103,7 +106,7 @@ function e5Hospital(c) {
   H.children.forEach(ch => ch.children && ch.children.forEach(g => { if (g.isGroup && Math.abs(g.position.x - 2.3) < .01 && Math.abs(g.position.z - .9) < .01) g.visible = false; }));
   const chair = new THREE.Group(); chair.position.set(2.15, 0, .05); chair.rotation.y = -E3PI / 2; chair.scale.setScalar(S); H.add(chair); const cm = std(0x6a8a9a, {map: TX.cloth});
   STAGE.solid(box(.55, .45, .55, cm, 0, .225, 0, chair), {name: 'visitor chair', seat: true}); box(.55, .6, .08, cm, 0, .75, -.24, chair); H.userData.solids.push(chair.children[0]);
-  const SEAT = {x: 2.15, z: .05, yaw: -E3PI / 2, h: .45 * S};
+  const SEAT = {x: 2.15 + Math.sin(-E3PI / 2) * .16, z: .05, yaw: -E3PI / 2, h: .45 * S};   // v7: hips on the front of the cushion, back clear of the chair back
   const cal = screenMesh(H, .55 * S, .7 * S, -1.9 * S, 1.9 * S, -2.52 * S, (g, w, h, k = 0) => { const M = ['JANUARY', 'FEBRUARY', 'MARCH', 'JANUARY'][k]; g.fillStyle = '#fbfaf6'; g.fillRect(0, 0, w, h); g.fillStyle = '#c43a3a'; g.fillRect(0, 0, w, h * .22);
     g.fillStyle = '#fff'; g.font = `900 ${h * .1}px ${FONT}`; g.textAlign = 'center'; g.fillText(M, w / 2, h * .15); g.strokeStyle = '#bbb'; g.lineWidth = 1; for (let i = 0; i < 5; i++) for (let j = 0; j < 7; j++) { g.strokeRect(w * .05 + j * w * .9 / 7, h * .27 + i * h * .14, w * .9 / 7, h * .14); if (i * 7 + j < 4 + k * 9) { g.strokeStyle = '#c43a3a'; g.lineWidth = 3; g.beginPath(); g.moveTo(w * .06 + j * w * .9 / 7, h * .28 + i * h * .14); g.lineTo(w * .04 + (j + 1) * w * .9 / 7, h * .4 + i * h * .14); g.stroke(); g.strokeStyle = '#bbb'; g.lineWidth = 1; } } }, {res: 400});
   cal.material = new THREE.MeshStandardMaterial({map: cal.userData.tex, roughness: .8}); cal.position.z += .03;
@@ -149,7 +152,7 @@ function e5Hospital(c) {
     if (mg.userData.e4lids) e4SetLids(mg, t < K.eyes ? 1 : t < K.eyes + .25 ? 1 - (t - K.eyes) / .25 : 0);
   };
   // the time-lapse: one locked frame (bed, chair, calendar, window), three moments; she leaves in the same frame
-  const LOCK = E5.LOCK || [[1.0, 1.75, -3.0], [2.1, 1.25, .05], 50];
+  const LOCK = E5.LOCK || [[.9, 1.9, -3.2], [2.1, 1.5, .05], 60];
   const mcuG = (a, b, o = {}) => CINE.track(hp, a, b, {type: 'mcu', subj: gf, ...o}, {step: .5, dolly: .9});
   const maxTop = (t, d = 1.5) => { e3Pose(hp, t); H.updateMatrixWorld(true); const h = mg.userData.head.getWorldPosition(new THREE.Vector3()); return [[h.x + .35, h.y + d, h.z + .9], [h.x, h.y - .05, h.z + .15]]; };
   const mt = maxTop(K.s4), mt2 = maxTop(K.eyes + .5, 1.3);
@@ -157,11 +160,11 @@ function e5Hospital(c) {
     ...K.lapse.map((a, i) => [a, i < 2 ? K.lapse[i + 1] : K.photo - .3, [[a, ...LOCK], [i < 2 ? K.lapse[i + 1] : K.photo - .3, ...LOCK]], {stage: ['hospN', 'hospD', 'hospN'][i] || 'hosp', flash: i > 0, qa: {subj: ['MaxGown']}}]),
     [K.photo - .3, K.photo + .35, CINE.track(hp, K.photo - .3, K.photo + .35, {type: 'ms', subj: gf, target: photo}, {step: .5, dolly: .92}), {stage: 'hosp', fill: 6}],
     e5UIshot(hp, K.photo + .35, K.gf_leave - .1, 'photo', [[K.photo + .35, [.4, 2.45, -2.25], [1.75, 1.35, -.4], 48], [K.gf_leave - .1, [.4, 2.45, -2.25], [1.75, 1.35, -.4], 48]], {stage: 'hosp'}),
-    [K.gf_leave - .1, K.gf_leave_end + .15, E5.lineKeys || [[K.gf_leave - .1, [1.42, 1.58, -2.65], [1.66, 1.55, .06], 44], [K.gf_leave_end + .15, [1.45, 1.58, -2.35], [1.66, 1.57, .06], 44]], {stage: 'hosp', fill: 6, qa: {subj: ['Jess']}}],
+    [K.gf_leave - .1, K.gf_leave_end + .15, E5.lineKeys || [[K.gf_leave - .1, [1.42, 1.95, -2.65], [1.66, 1.85, .06], 56], [K.gf_leave_end + .15, [1.45, 1.95, -2.45], [1.66, 1.87, .06], 54]], {stage: 'hosp', fill: 6, qa: {subj: ['Jess']}}],
     [K.drop, K.drop + .7, [[K.drop, [-.5, 2.25, .45], [.95 * S, 1.05 * S, -.6 * S], 40], [K.drop + .7, [-.35, 2.2, .3], [.95 * S, 1.02 * S, -.6 * S], 37]], {stage: 'hosp', fill: 4, qa: {insert: true}}],
     [K.drop + .7, K.ext, E5.walkKeys || [[K.drop + .7, [2.0, 1.95, 5.2], [.9, 1.25, -1.6], 46], [K.ext, [2.0, 1.95, 5.2], [.9, 1.25, -1.6], 46]], {stage: 'hosp', qa: {subj: ['MaxGown'], insert: true}}],
     // S4: back on Max (alone, flowers wilted); the beep; his eyes
-    [K.s4, K.eyes + .55, [[K.s4, [1.8, 3.7, 0], [.2, 1.2, -2.5], 46], [K.eyes + .55, [1.4, 3.3, -.7], [.2, 1.15, -2.6], 38]], {stage: 'hosp', qa: {insert: true}, fill: 5}],
+    [K.s4, K.eyes + .55, [[K.s4, [1.8, 3.7, 0], [.2, 1.2, -2.5], 50], [K.eyes + .55, [1.5, 3.4, -.5], [.2, 1.15, -2.6], 46]], {stage: 'hosp', qa: {insert: true}, fill: 5}],
     [K.eyes + .55, K.doc, [[K.eyes + .55, [.6, 2.5, 3.8], [-1.4, 1.6, -.2], 44], [K.doc, [.55, 2.45, 3.6], [-1.4, 1.6, -.2], 42]], {stage: 'hosp', qa: {subj: ['Nurse']}}],
     [K.doc, K.doc_year_end + .12, CINE.track(hp, K.doc, K.doc_year_end + .12, {type: 'mcu', subj: doc, alts: [{type: 'ots', subj: [mg, doc]}]}, {step: .5, dolly: .9}), {stage: 'hosp', fill: 8}],
     [K.doc_year_end + .12, K.bill, CINE.track(hp, K.doc_year_end + .12, K.bill, {type: 'mcu', subj: mg, alts: [{type: 'ots', subj: [doc, mg]}]}, {step: .5, dolly: .9}), {stage: 'hosp', fill: 6}],
@@ -171,12 +174,12 @@ function e5Hospital(c) {
     [K.s5, K.prices, CINE.track(hp, K.s5, K.prices, {type: 'ms', subj: mg, alts: [{type: 'mcu', subj: mg}]}, {step: .5, dolly: .9}), {stage: 'hosp', fill: 5}],
     e5UIshot(hp, K.prices, K.news, 'prices', [CK(hp, K.prices, {type: 'ms', subj: mg}), CK(hp, K.news, {type: 'ms', subj: mg})], {stage: 'hosp'}),
     e5UIshot(hp, K.news, K.freeze, 'news', [[K.news, [.2, 2.4, 3.6], [-.4, 1.2, -1.6], 44], [K.freeze, [.2, 2.4, 3.6], [-.4, 1.2, -1.6], 44]], {stage: 'hosp'}),
-    [K.freeze, K.s6, CINE.track(hp, K.freeze, K.s6, {type: 'cu', subj: mg, alts: [{type: 'mcu', subj: mg}]}, {step: .5, dolly: .85}), {stage: 'hosp', fill: 6}],
+    [K.freeze, K.s6, CINE.track(hp, K.freeze, K.s6, {type: 'cu', subj: mg, alts: [{type: 'mcu', subj: mg}]}, {step: .5, dolly: .92}), {stage: 'hosp', fill: 6}],
     // S6: the balance survived; TV / phone / TV; "Wait a minute..."; richer than the richest man
     e5UIshot(hp, K.s6, K.tv1, 'bank1', [CK(hp, K.s6, {type: 'ms', subj: mg}), CK(hp, K.tv1, {type: 'ms', subj: mg})], {stage: 'hosp'}),
     e5UIshot(hp, K.tv1, K.wait - .1, 'compare', [[K.tv1, [.2, 2.4, 3.6], [-.4, 1.2, -1.6], 44], [K.wait - .1, [.2, 2.4, 3.6], [-.4, 1.2, -1.6], 44]], {stage: 'hosp'}),
     [K.wait - .1, K.L7 + .15, CINE.track(hp, K.wait - .1, K.L7 + .15, {type: 'cu', subj: mg, alts: [{type: 'mcu', subj: mg}]}, {step: .8, dolly: .88}), {stage: 'hospW', fill: 7}],
-    [K.L7 + .15, K.s7, CINE.track(hp, K.L7 + .15, K.s7, {type: 'cu', subj: mg}, {step: .8, dolly: .72}), {stage: 'hospW', fill: 7, warm: t => sstep(K.L7, K.s7, t) * .8}],
+    [K.L7 + .15, K.s7, CINE.track(hp, K.L7 + .15, K.s7, {type: 'cu', subj: mg}, {step: .8, dolly: .92}), {stage: 'hospW', fill: 7, warm: t => sstep(K.L7, K.s7, t) * .8}],
   ];
   E5.hp = hp; E5.photo = photo;
 }
@@ -205,10 +208,10 @@ function e5Restaurant(c) {
   rs.post = t => { e5Phones(); E5S.tvScr.userData.set(t < K.tvin ? 0 : 1); };
   const tvN = V(1, 0, 0), tvC = TVW.clone();
   rs.shots = [
-    [K.rest, K.tvin, CINE.track(rs, K.rest, K.tvin, {type: 'ms', subj: ex, alts: [{type: 'mcu', subj: ex}]}, {step: .4, dolly: .92}), {stage: 'rest', fill: 5}],
+    [K.rest, K.tvin, [[K.rest, [-2.9, 2.2, -1.0], [-.78, 1.5, -3.6], 50], [K.tvin, [-2.75, 2.15, -1.2], [-.78, 1.5, -3.6], 48]], {stage: 'rest', fill: 5, qa: {subj: ['Jess', 'Boyfriend']}}],
     [K.tvin, K.turn, [[K.tvin, tvC.clone().addScaledVector(tvN, 6.4).add(V(0, -.35, 0)).toArray(), tvC.toArray(), 40], [K.turn, tvC.clone().addScaledVector(tvN, 5.9).add(V(0, -.3, 0)).toArray(), tvC.toArray(), 40]], {stage: 'rest', qa: {insert: true}}],
-    [K.turn, K.react, [[K.turn, [-3.74, 1.95, -1.16], [-.78, 1.72, -3.84], 40], [K.react, [-3.6, 1.95, -1.3], [-.78, 1.74, -3.84], 40]], {stage: 'rest', fill: 6, qa: {subj: ['Jess']}}],
-    [K.react, K.black, [[K.react, [-2.85, 1.98, -1.96], [-.78, 1.86, -3.84], 40], [K.black, [-2.6, 1.98, -2.2], [-.78, 1.88, -3.84], 40]], {stage: 'rest', fill: 6, qa: {subj: ['Jess']}}],
+    [K.turn, K.react, [[K.turn, [-3.74, 1.95, -1.16], [-.78, 1.6, -3.84], 52], [K.react, [-3.6, 1.95, -1.3], [-.78, 1.62, -3.84], 51]], {stage: 'rest', fill: 6, qa: {subj: ['Jess']}}],
+    [K.react, K.black, [[K.react, [-3.2, 2.0, -1.6], [-.78, 1.72, -3.84], 50], [K.black, [-3.0, 2.0, -1.8], [-.78, 1.74, -3.84], 48]], {stage: 'rest', fill: 6, qa: {subj: ['Jess']}}],
     e5UIshot(rs, K.black, K.end, 'part2', [[K.black, [0, 2, 0], [0, 2, -1], 38], [K.end, [0, 2, 0], [0, 2, -1], 38]], {stage: 'rest'}),
   ];
 }
