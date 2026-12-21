@@ -159,3 +159,6 @@ New: murkwell-shorts/ep005 v3, v4, v6 (What If #5, coma reset). Reviewed v6 only
 
 ## 2026-12-20 7:42 PM ET — review run
 - ep005_v6_final re-mixed at 4:47 PM: overall 96 (was 94), audio 88 (was 0). -14.3 LUFS, continuous bed, dead air gone; earshot verdict launch-grade (22/23 in range). Remaining medium: 29/50 visual events lack a sound onset; 33% monotone phrases. No blocker.
+
+## 2026-12-20 10:42 PM ET — review run
+- ep005_v7_final (What If #5): overall 100, earshot launch-grade 23/23, -14.3 LUFS, 46 cuts, longest shot 4.0 s. Contact sheet checked: readable, consistent sets and captions. Only low flag: pauses >1.2 s at 17.0/24.6/36.8/45.3/65.5. No blocker.
