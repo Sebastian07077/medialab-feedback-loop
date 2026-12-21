@@ -59,7 +59,7 @@
   "\"I remember all forty-one. You were happy every time.\" ☀️ The Last Happy Man, Part 4.\n\nWhat should Marv do with a key to the vending machine that sells things that shouldn't exist?\n\n#animation #animatedstory #storytime #dystopia #murkwell"
  ],
  "pinned_comment": "Staple slipped Marv a key to VEND-O's service panel. Should Marv use it tonight, or give it back before Fold notices? What would you do?",
- "planned_slot_et": "2026-12-17 20:30",
+ "planned_slot_et": null,
  "file": "/mnt/project-files/video-pipeline/renders/2026-12-17/happy_man_p4.mp4",
  "cover": "/mnt/project-files/video-pipeline/renders/2026-12-17/happy_man_p4.cover.jpg",
  "sha256": "a41067aa713c869913c71d0cfb2c3ff8d0c4434ed020fc0cd685288fa8a2075b",
@@ -82,5 +82,7 @@
   "four_step_2": 2,
   "four_step_3": 2,
   "four_step_4": 2
- }
+ },
+ "schedule_note": "Held from Dec 17 (Sebastian skipped posting that day)",
+ "status": "cancelled: series dropped by Sebastian 2026-12-18"
 }

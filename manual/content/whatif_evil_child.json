@@ -1,0 +1,14 @@
+{
+ "video_id": "evil_child",
+ "created_at": "2026-12-20T16:53:43+00:00",
+ "series": "What If",
+ "title": "What If: Evil Child",
+ "caption": "Imagine a world where nobody lied, stole or deliberately hurt another person.\nThen one child was born different.\nHow long would paradise survive?\n\n#WhatIf #HumanNature #Psychology #Animation #MurkwellStudios",
+ "source_dir": "/mnt/project-files/murkwell-shorts/evil_child",
+ "register": {
+  "content_id": "ML-0024",
+  "visual_style": "blocky_3d_threejs",
+  "mechanism": "what_if_premise",
+  "note": "Minimal record made by analytics thread so the post links; production details live in source_dir"
+ }
+}

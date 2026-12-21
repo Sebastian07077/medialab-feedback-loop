@@ -1,0 +1,14 @@
+{
+ "video_id": "clone_lies",
+ "created_at": "2026-12-20T00:53:34+00:00",
+ "series": "What If",
+ "title": "What If: Clone Lies",
+ "caption": "One small lie. 65,540 Maxes. 🟥\nWhat if every lie created a clone of you?\n\n#whatif #animation #clones #murkwell",
+ "source_dir": "/mnt/project-files/murkwell-shorts/clone_lies",
+ "register": {
+  "content_id": "ML-0023",
+  "visual_style": "blocky_3d_threejs",
+  "mechanism": "what_if_premise",
+  "note": "Minimal record made by analytics thread so the post links; production details live in source_dir"
+ }
+}

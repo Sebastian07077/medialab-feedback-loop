@@ -1,0 +1,52 @@
+{
+ "video_id": "ep005_coma_reset_p1",
+ "content_id": "ML-0022",
+ "created_at": "2026-12-21T03:09:00+00:00",
+ "pipeline_version": "murkwell-shorts three.js e5 (v7)",
+ "series": "What If (Murkwell Shorts)",
+ "episode": 5,
+ "title": "What if you woke up from a coma as the richest man alive? (Part 1)",
+ "script_source": "Sebastian's Ep005 SCENE 01-08 script",
+ "story_source": "/mnt/project-files/murkwell-shorts/ep005/",
+ "voice": {
+  "engine": "elevenlabs (existing plan)",
+  "narration_speed": 0.95
+ },
+ "duration_s": 72.67,
+ "lufs": -14.1,
+ "production_seconds": {
+  "render_v7": 1138
+ },
+ "cost_usd": {
+  "cash": 0.0,
+  "note": "voices within existing ElevenLabs plan; render on session CPU"
+ },
+ "file": "/mnt/project-files/murkwell-shorts/ep005/v7/ep005_v7_final.mp4",
+ "sha256": "a3161b3548846efc87f72f64e3fc655b117fa566cbe2ccfa19cae996b8130e34",
+ "caption": "He woke up from a coma with $24,999.95… and that made him the richest man on Earth 💸 Part 2 drops soon. Follow so you don't miss who she finds out it is 👀\n\nAI-assisted animation · AI voices\n\n#whatif #animation #storytime #plottwist #coma #richestman #karma #murkwell",
+ "pinned_comment": "Be honest: if a supercar cost $3, what's the FIRST thing you're buying? 👇 (Wrong answers only for Part 2 👀)",
+ "publish": {
+  "platform": "instagram",
+  "url": "https://www.instagram.com/reel/DhOJHdgxice/",
+  "published_at": "2026-12-21T18:41:26+00:00",
+  "platform_post_row": 16
+ },
+ "pre_publish_qc": {
+  "method": "extracted frames (3 per shot) and storyboard; no continuous watch",
+  "known_weak": [
+   "3.5-5.8 s wide shot: Max's back partly over the salesman",
+   "60-61 s: Max's head covers part of the salesman's face",
+   "25.5-26.4 s: Jess exits frame quickly"
+  ],
+  "review_v6_score": 6.3
+ },
+ "register": {
+  "hook_style": "price_shock_3_dollar_supercar",
+  "mechanism": "what_if_premise_reversal_cliffhanger",
+  "allocation": "proven",
+  "hypothesis": "A visual price shock in the first 2 s ($248,000 struck to $3.00) plus a revenge cliffhanger keeps viewers past 3 s and drives follows for Part 2.",
+  "visual_style": "blocky_3d_threejs",
+  "series_part": "1 of 2",
+  "content_id": "ML-0022"
+ }
+}

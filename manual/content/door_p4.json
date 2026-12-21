@@ -62,7 +62,7 @@
   "They took the remembering, not the finding. 🚪 The Door That Knocks, Part 4.\n\nIf you found a door with your own year on it, would you open it? What would you hope was behind it?\n\n#animation #mystery #creepystories #storytime #murkwell"
  ],
  "pinned_comment": "Her copy is upstairs helping the agents find Gary. Should Ottoline climb up and warn him, or stay below and find out what the boiler burns? Tell us why.",
- "planned_slot_et": "2026-12-17 12:30",
+ "planned_slot_et": null,
  "file": "/mnt/project-files/video-pipeline/renders/2026-12-17/door_p4.mp4",
  "cover": "/mnt/project-files/video-pipeline/renders/2026-12-17/door_p4.cover.jpg",
  "sha256": "23b50643b4e05f934da572850e700063fcfe4417cb9ed14523e5c4d98db74a19",
@@ -85,5 +85,7 @@
   "four_step_2": 2,
   "four_step_3": 2,
   "four_step_4": 2
- }
+ },
+ "schedule_note": "Held from Dec 17 (Sebastian skipped posting that day)",
+ "status": "cancelled: series dropped by Sebastian 2026-12-18"
 }

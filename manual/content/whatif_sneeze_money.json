@@ -1,0 +1,14 @@
+{
+ "video_id": "sneeze_money",
+ "created_at": "2026-12-19T04:28:20+00:00",
+ "series": "What If",
+ "title": "What If: Sneeze Money",
+ "caption": "He was one sneeze away from ending the economy 🤧💸\nIt started with $100.\n\n#whatif #animation #comedy #hypothetical #murkwellstudios",
+ "source_dir": "/mnt/project-files/murkwell-shorts/sneeze_money",
+ "register": {
+  "content_id": "ML-0026",
+  "visual_style": "blocky_3d_threejs",
+  "mechanism": "what_if_premise",
+  "note": "Minimal record made by analytics thread so the post links; production details live in source_dir"
+ }
+}
