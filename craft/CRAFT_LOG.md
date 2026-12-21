@@ -156,3 +156,6 @@ New: murkwell-shorts/ep005 v3, v4, v6 (What If #5, coma reset). Reviewed v6 only
 - ep005_v6_final: overall 94 (hook 100, motion 100, pacing 95, audio 0). 46 cuts, longest shot 3.8 s. Hook strip checked: car, $3.00 placard, salesman, all readable.
 - Audio is the blocker the thread's own reviews could not score (stills only): -18.3 LUFS (needs +4.2 dB to -14, TP -1 dBTP); music only in 47% of 5 s windows (none 0:00-0:10, 0:15-0:40); 1.9 s dead air 1:05.4-1:07.4; 29/50 visual events have no sound onset.
 - Proposed fix (not built, engine freeze): continuous music bed ducked 3-6 dB under VO, room tone in holes, LOUDGATE normalise to -14 LUFS. Sent to the ep005 thread.
+
+## 2026-12-20 7:42 PM ET — review run
+- ep005_v6_final re-mixed at 4:47 PM: overall 96 (was 94), audio 88 (was 0). -14.3 LUFS, continuous bed, dead air gone; earshot verdict launch-grade (22/23 in range). Remaining medium: 29/50 visual events lack a sound onset; 33% monotone phrases. No blocker.
