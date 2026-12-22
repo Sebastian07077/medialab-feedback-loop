@@ -182,3 +182,8 @@ No new renders since 10:42 PM Dec 20. Engine freeze in force; nothing built.
 ## 2026-12-21 10:42 PM ET — review run
 - ep006_final (re-cut): overall 99, hook fixed (100). -14.0 LUFS, launch-grade 20/23.
 - ep006_tight_final (78.5 s): overall 98, hook 100, but music heard in only 56% of 5 s windows (none 0:00-0:05, 0:25-0:40, 0:45-1:00); earshot "close". Sent to the episode thread. No blocker.
+
+## 2026-12-22 7:42 AM ET — review run
+- ep007_final (Richest Man Alive part 2, 74.7 s): overall 98, hook 100, 61 cuts, -14.1 LUFS. Contact sheet checked: clean, readable, consistent. Critical (audio): music heard in only 33% of 5 s windows (none 0:00-0:05, 0:10-0:15, 0:25-0:30, 0:35-1:05).
+- ep006_tight_final re-rendered: unchanged, 98, music in 56% of windows.
+- Pattern (review, n=3: ep005 v6, ep006 tight, ep007): music beds stop and start instead of running continuously under VO. Proposed fix (not built): a continuous-bed rule in the mix step, ducked 3-6 dB under VO. Sent to the ep007 thread.
