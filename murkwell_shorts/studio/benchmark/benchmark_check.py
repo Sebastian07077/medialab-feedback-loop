@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""Compare a finished episode with the Ep006 benchmark.
+"""Compare a finished episode with the current quality floor (Ep007).
 
 usage: python3 benchmark_check.py VIDEO --stats stats.json --out DIR
-                                  [--pairs pairs.json] [--exceptions exceptions.json] [--endcard SECONDS]
+                                  --audit audit.json [--pairs pairs.json] [--exceptions exceptions.json] [--endcard SECONDS]
 
 VIDEO         the finished MP4 (use the captioned file, it is what people see)
 --stats       output of framing_stats.mjs for the same timeline. Without it only the picture and sound checks run.
---pairs       {"reference id": seconds in VIDEO}: which new frame to hold against which approved frame
+--audit       output of studio/direction/shot_audit.mjs on the page that was rendered: camera coverage, repetition, depth and acting
+--pairs       {"ep007/reference id": seconds in VIDEO}: which new frame to hold against which approved frame
 --exceptions  {"check name": "reason"}: a deliberate, written exception to a benchmark floor
 --endcard     length of the closing card, left out of the frozen-picture check (default 1.6)
 
 Writes DIR/benchmark.json, DIR/benchmark.md and, with --pairs, DIR/side_by_side_*.jpg.
-Exit code: 0 automatic checks pass, 1 at least one fails, 2 incomplete (no stats).
+Exit code: 0 automatic checks pass, 1 at least one fails, 2 incomplete (no stats or no direction audit).
 A pass here is not a quality verdict. It only clears the way for the side-by-side and the independent review.
 """
 import argparse, json, os, re, statistics as st, subprocess, sys
@@ -54,7 +55,7 @@ def framing(s):
     faces = [r['m']['s0'] for r in pic if r['m'].get('s0')]
     pct = lambda n, k: round(100 * n / max(1, k))
     speed = sorted(np.dot(np.subtract(a['cam'], b['cam']), np.subtract(a['cam'], b['cam'])) ** .5 * fps
-                   for a, b in zip(rows, rows[1:]) if a['shot'] == b['shot'] and not a['ui'])
+                   for a, b in zip(rows, rows[1:]) if a['shot'] == b['shot'] and not a['ui'] and (a['m'].get('s0') or {}).get('head', 0) >= .15)   # shots of a person; aerials are judged by eye
     length = [min(x['b'], dur) - x['a'] for x in shots]
     out = {'close_share_pct': pct(sum(p['head'] >= .25 for p in faces), len(faces)),
            'face_visible_pct': pct(sum(p['facing'] < 1.3 and p['occ'] == 0 for p in faces), len(faces)),
@@ -79,8 +80,8 @@ def side_by_side(video, pairs, refs, out):
     tiles = []
     for rid, t in pairs.items():
         if rid not in refs:
-            sys.exit(f'unknown reference id "{rid}". Known: {", ".join(refs)}')
-        new = os.path.join(out, f'new_{rid}.jpg')
+            sys.exit(f'unknown reference id "{rid}". Known: {", ".join(k for k in refs if k != "_dir")}')
+        new = os.path.join(out, f"new_{rid.replace('/', '_')}.jpg")
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', str(t), '-i', video, '-frames:v', '1', '-q:v', '2', new], check=True)
         tile = Image.new('RGB', (980, 940), 'white')
         for k, p in enumerate((os.path.join(refs['_dir'], refs[rid]['file']), new)):
@@ -103,7 +104,7 @@ def side_by_side(video, pairs, refs, out):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('video')
-    for o in ('--stats', '--pairs', '--exceptions'):
+    for o in ('--stats', '--audit', '--pairs', '--exceptions'):
         ap.add_argument(o)
     ap.add_argument('--out', required=True)
     ap.add_argument('--endcard', type=float, default=1.6)
@@ -126,22 +127,28 @@ def main():
         if hold:
             got['number_hold_s'], where['number_hold_s'] = min(hold.values())
 
+    if a.audit:
+        au = json.load(open(a.audit))
+        got.update({k: v for k, v in (au.get('summary') or au['after']).items() if k in floors['direction']})
     rows = []
-    for group in ('technical', 'benchmark'):
+    for group in ('technical', 'benchmark', 'direction'):
         for name, f in floors[group].items():
             if name not in got:
                 rows.append((group, name, None, f, 'not measured'))
                 continue
             ok = f.get('min', -1e9) <= got[name] <= f.get('max', 1e9)
-            verdict = 'pass' if ok else 'exception' if group == 'benchmark' and name in exc else 'FAIL'
+            verdict = 'pass' if ok else 'exception' if group != 'technical' and name in exc else 'FAIL'
             rows.append((group, name, got[name], f, verdict))
     fails = [r[1] for r in rows if r[4] == 'FAIL']
-    status = 'FAIL' if fails else 'INCOMPLETE' if not a.stats else 'PASS'
+    status = 'FAIL' if fails else 'INCOMPLETE' if not (a.stats and a.audit) else 'PASS'
 
     pairs, sheets = load(a.pairs), []
     if pairs:
-        d = os.path.join(HERE, '..', 'reference_frames', 'ep006')
-        refs = {r['id']: r for r in json.load(open(os.path.join(d, 'index.json')))['frames']}
+        refs, d = {}, os.path.join(HERE, '..', 'reference_frames')
+        for ep in ('ep007', 'ep006'):
+            for r in json.load(open(os.path.join(d, ep, 'index.json')))['frames']:
+                refs[f"{ep}/{r['id']}"] = {**r, 'file': f"{ep}/{r['file']}"}
+        pairs = {k if '/' in k else f'ep006/{k}': v for k, v in pairs.items()}
         refs['_dir'] = d
         sheets = side_by_side(a.video, pairs, refs, a.out)
 
@@ -150,10 +157,10 @@ def main():
                'side_by_side': [os.path.basename(x) for x in sheets]}, open(os.path.join(a.out, 'benchmark.json'), 'w'), indent=1)
     lim = lambda f: ' to '.join(str(f[k]) for k in ('min', 'max') if k in f) if 'min' in f and 'max' in f else f"at least {f['min']}" if 'min' in f else f"at most {f['max']}"
     L = [f'# Benchmark check: {os.path.basename(a.video)}', '', f'**Automatic checks: {status}**, {dur:.1f} s long.' + (f" Failing: {', '.join(fails)}." if fails else ''), '',
-         '| Check | This episode | Ep006 | Allowed | Result |', '|---|---|---|---|---|']
+         '| Check | This episode | Ep007 | Allowed | Result |', '|---|---|---|---|---|']
     for g, n, v, f, r in rows:
         note = f" at {where[n]:.1f} s" if r == 'FAIL' and n in where else f': {exc[n]}' if r == 'exception' else ''
-        L.append(f"| {n.replace('_', ' ')} | {'-' if v is None else v} | {'-' if f['ep006'] is None else f['ep006']} | {lim(f)} | {r}{note} |")
+        L.append(f"| {n.replace('_', ' ')} | {'-' if v is None else v} | {'-' if f.get('ep007') is None else f['ep007']} | {lim(f)} | {r}{note} |")
     L += ['', 'This only covers what a script can measure. The episode is publish-ready when every line of `studio/PUBLISH_READY.md` is ticked.']
     open(os.path.join(a.out, 'benchmark.md'), 'w').write('\n'.join(L) + '\n')
     print('\n'.join(L))

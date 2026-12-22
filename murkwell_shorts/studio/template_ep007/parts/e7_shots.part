@@ -1,0 +1,258 @@
+// ===================== Episode 007: "The richest man alive" part 2 =====================
+// Ep003-006 scene machinery (e3Scene / e3Add / e3A / e6 camera rig / e3Shots). K from timeline.json (e7_timeline.py). Script lines and figures are Sebastian's, verbatim.
+const E7 = {TXT: {
+  ex: 'EX-GIRLFRIEND', missed: '47', worth: '$24,969.95', bal: 24969.95, balEnd: '$23,119.95',
+  buys: [['MANSION', 100], ['PRIVATE JET', 500], ['PRIVATE ISLAND', 250], ['LUXURY YACHT', 1000]], city: '$8,000'}};
+const e7Chest = ch => ch.userData.chest.getWorldPosition(new THREE.Vector3());
+// hand to a point given relative to the chest: forward, toward the hand's own side, up
+function e7Hand(ch, sd, f, s, up, k = 1) { if (k <= 0) return; ch.updateMatrixWorld(true); M2.reach(ch, sd, e7Chest(ch).addScaledVector(e3Fwd(ch), f).addScaledVector(e3Side(ch), sd ? s : -s).add(V(0, up, 0)), k); }
+const e7Clap = (ch, t, k, seed = 0) => { const o = .5 + .5 * Math.sin((t * 5.2 + seed) * E3PI * 2); [0, 1].forEach(sd => e7Hand(ch, sd, .58, .05 + .2 * o, .12, k)); };
+const e7Real = (ch, k) => { const u = ch.userData; u.mouth.scale.x = lerp(u.mouth.scale.x, 1.75, k); u.mouth.scale.y = lerp(u.mouth.scale.y, Math.max(1.2, u.mouth.scale.y), k); u.mouth.rotation.z *= 1 - k; e6Smile(ch, k); };
+E7.phones = [];
+function e7Phone(ch, kind = 0) {   // upright in the palm; screen toward the holder, or toward the viewer when show = 1
+  const p = e4Prop(g => { box(.32, .56, .045, std(0x15151a, {map: null, roughness: .3, metalness: .5}), 0, 0, 0, g); const t = texCanvas(360, 640, (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); if (kind) { gr.addColorStop(0, '#8ab8e8'); gr.addColorStop(1, '#dbe9f8'); x.fillStyle = gr; x.fillRect(0, 0, w, h); return; } gr.addColorStop(0, '#4a1c2a'); gr.addColorStop(1, '#140c16'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
+      x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = `900 46px ${FONT}`; x.fillText('EX-', w / 2, 90); x.fillText('GIRLFRIEND', w / 2, 142); x.fillStyle = '#ff4a3e'; x.font = `900 250px ${FONT}`; x.fillText('47', w / 2, 390); x.font = `900 62px ${FONT}`; x.fillText('MISSED', w / 2, 480); x.fillText('CALLS', w / 2, 550); });
+    const sc = new THREE.Mesh(new THREE.PlaneGeometry(.285, .52), new THREE.MeshBasicMaterial({map: t, toneMapped: false})); sc.position.z = .024; sc.userData.noFx = true; g.add(sc); g.userData.scr = sc; box(.09, .09, .02, 0x2a2a32, -.08, .18, -.03, g); });
+  p.userData.at = (sd = 1, o = {}) => { if (p.parent !== ch.parent) ch.parent.add(p); const show = o.show || 0; p.visible = true; p.position.copy(STAGE.grip(ch, sd)).add(V(0, o.up ?? .24, 0)).addScaledVector(e3Fwd(ch), show ? .1 : .06); p.rotation.set(show ? -.06 : -.42, ch.rotation.y + (show ? (o.yaw || 0) : E3PI), (o.rz || 0), 'YXZ'); };
+  E7.phones.push(p); return p; }
+const e7HoldP = (ch, k = 1, sd = 1, o = {}) => e7Hand(ch, sd, o.f ?? .52, o.s ?? .1, o.up ?? -.12, k);
+function e7Tux(o) { const ch = makeChar({shirt: 0x1a1b22, sleeve: 0x1a1b22, pants: 0x15161c, lapel: 0x0c0c10, ...o}); const u = ch.userData; box(.26, .62, .02, 0xf6f4ee, 0, .12, .234, u.chest);
+  const bt = std(o.bow ?? 0x8a1f2a, {map: null, roughness: .5}); [-1, 1].forEach(sd => { const b = box(.13, .1, .04, bt, sd * .08, .4, .25, u.chest); b.rotation.z = sd * .18; }); box(.05, .06, .05, bt, 0, .4, .256, u.chest); [-.02, .14].forEach(y => box(.03, .03, .02, 0x15151a, 0, y + .06, .248, u.chest));
+  addBrows(ch, o.brow || .055); e4Lids(ch, o.skin); ch.name = o.name; return ch; }
+const e7Stache = (ch, c, w = .34) => { const u = ch.userData; [-1, 1].forEach(sd => { const m = box(w / 2, .07, .05, c, sd * w / 4, .235, .35, u.head); m.rotation.z = sd * -.16; }); };
+function e7MakeCast() {
+  const c = {}, yxz = ch => { ch.userData.head.rotation.order = 'YXZ'; return ch; };   // yaw before pitch: a turned head that looks down never rolls
+  c.max = makeMax('hoodie'); c.max.name = 'Max'; e4Lids(c.max, MAX_SKIN);
+  c.gf = makeGF(); c.gf.name = 'Jess'; e4Lids(c.gf, 0xd9a07a);
+  c.bf = makeChar({skin: 0xe8b894, hair: 0xc8a060, shirt: 0x1e2a4a, sleeve: 0x1e2a4a, pants: 0xe8e0d0, collar: 0xffffff, lapel: 0x16203a, shades: true, seed: 81}); addBrows(c.bf, .05); c.bf.name = 'Luke'; { const u = c.bf.userData; box(.09, .06, .26, std(0xd8b048, {map: null, metalness: .9, roughness: .2}), 0, -.6, 0, u.elbows[0]); }
+  c.t1 = e7Tux({name: 'Tycoon1', skin: 0xf0bfa0, hair: 0xd8d4cc, seed: 201, bow: 0xb8862a}); e7Stache(c.t1, 0xd8d4cc, .4); { const u = c.t1.userData; e7Cyl(.42, .42, .05, 0x15151a, 0, .76, -.02, u.head, 24); e7Cyl(.3, .3, .5, 0x15151a, 0, 1.02, -.02, u.head, 24); e7Cyl(.305, .305, .09, 0xb8862a, 0, .84, -.02, u.head, 24); }   // the top hat
+  c.t2 = e7Tux({name: 'Tycoon2', skin: 0x8a5a3a, hair: 0x15100e, seed: 211, glasses: true, bow: 0x2a5a8a}); { const u = c.t2.userData; box(.4, .16, .06, 0x15100e, 0, .1, .34, u.head); }
+  c.t3 = e7Tux({name: 'Tycoon3', skin: 0xe8c0a0, hair: 0x3a2a1e, seed: 221, bow: 0x8a1f2a}); { const u = c.t3.userData; box(.74, .1, .68, 0x3a2a1e, 0, .7, -.02, u.head); const m = new THREE.Mesh(new THREE.TorusGeometry(.1, .018, 6, 20), e7Gold()); m.position.set(.15, .4, .34); u.head.add(m); box(.012, .34, .012, e7Gold(), .25, .24, .34, u.head); } e7Stache(c.t3, 0x3a2a1e, .26);
+  c.t4 = e7Tux({name: 'Tycoon4', skin: 0xf0c8a8, hair: 0xb84a22, seed: 231, bow: 0x2a7a4a}); { const u = c.t4.userData; box(.5, .24, .08, 0xb84a22, 0, .06, .33, u.head); box(.78, .2, .3, 0xb84a22, 0, .72, .16, u.head); }
+  c.guard = makeChar({skin: 0x9a6440, hair: 0x15100e, shirt: 0x15161c, sleeve: 0x15161c, pants: 0x15161c, tie: 0x0a0a0e, lapel: 0x22242c, badge: true, shades: true, seed: 241}); addBrows(c.guard, .055); c.guard.name = 'Guard'; { const u = c.guard.userData; box(.05, .12, .06, 0xf0f0f0, .37, .36, .02, u.head); }
+  c.adv = makeChar({skin: 0xe8bc98, hair: 0x8a8a90, shirt: 0x3a4660, sleeve: 0x3a4660, pants: 0x2a3348, tie: 0xb03a4a, lapel: 0x2c364c, glasses: true, seed: 251}); addBrows(c.adv, .05); e4Lids(c.adv, 0xe8bc98); c.adv.name = 'Advisor'; { const u = c.adv.userData; box(.75, .12, .67, 0x8a8a90, 0, .7, -.02, u.head); box(.12, .08, .02, 0xffffff, -.22, .16, .25, u.chest); }
+  c.ext = []; for (let i = 0; i < 4; i++) c.ext.push(makePerson(500 + i * 9));
+  ['max', 'gf', 'bf', 't1', 't2', 't3', 't4', 'guard', 'adv'].forEach(k => yxz(c[k]));
+  // props
+  const P = {}; const chrome = std(0x7c8896, {map: null, metalness: .35, roughness: .3});
+  P.fork = e4Prop(g => { box(.035, .012, .3, chrome, 0, 0, .1, g); box(.1, .012, .05, chrome, 0, 0, -.07, g); [-.036, -.012, .012, .036].forEach(x => box(.012, .012, .1, chrome, x, 0, -.14, g)); });
+  const billT = canvasTex(1024, 440, (x, w, h) => { x.fillStyle = '#c9dcb8'; x.fillRect(0, 0, w, h); x.strokeStyle = '#2f5a34'; x.lineWidth = 16; x.strokeRect(16, 16, w - 32, h - 32); x.lineWidth = 4; x.strokeRect(38, 38, w - 76, h - 76); for (let i = 0; i < 26; i++) { x.beginPath(); x.arc(w / 2, h / 2, 30 + i * 9, 0, 7); x.strokeStyle = 'rgba(60,110,64,.13)'; x.stroke(); }
+    x.fillStyle = '#7f9c74'; x.beginPath(); x.ellipse(w / 2, h * .54, 120, 146, 0, 0, 7); x.fill(); x.strokeStyle = '#2f5a34'; x.lineWidth = 8; x.stroke(); x.fillStyle = '#2f5a34'; x.fillRect(w / 2 - 78, h * .7, 156, 92); x.fillStyle = '#d8e4c8'; x.fillRect(w / 2 - 54, h * .38, 108, 118); x.fillStyle = '#2f5a34'; x.fillRect(w / 2 - 60, h * .31, 120, 40); [-1, 1].forEach(s => x.fillRect(w / 2 + s * 26 - 9, h * .5, 18, 20));
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `900 210px ${FONT}`; x.fillText('1', w * .17, h * .5); x.fillText('1', w * .83, h * .5); x.font = `900 44px ${FONT}`; x.fillText('ONE DOLLAR', w / 2, h * .155); });
+  P.bill = e4Prop(g => { const m = new THREE.Mesh(new THREE.BoxGeometry(.52, .225, .008), [0, 1, 2, 3].map(() => std(0xb4c8a2, {map: null})).concat([std(0xffffff, {map: billT, roughness: .8}), std(0xffffff, {map: billT, roughness: .8})])); g.add(m); });
+  P.glass = e4Prop(g => { const m = std(0xeaf2f6, {map: null, transparent: true, opacity: .45, roughness: .05}); e7Cyl(.07, .055, .17, m, 0, 0, 0, g, 16).userData.noFx = true; e7Cyl(.06, .05, .08, std(0xb8681a, {map: null, transparent: true, opacity: .92, roughness: .1}), 0, -.03, 0, g, 16).userData.noFx = true; });
+  P.tablet = e4Prop(g => { box(.46, .62, .03, std(0x1c1e24, {map: null, roughness: .3, metalness: .5}), 0, 0, 0, g); const s = box(.41, .56, .006, std(0x9ac0ea, {map: null, emissive: 0x8ab8f0, emissiveIntensity: .7}), 0, 0, -.018, g); s.userData.noFx = true; });
+  c.P = P; E7.c = c; E6.c = {P, ext: []}; return c;
+}
+function e7Hide(keep = []) { Object.values(E7.c.P).forEach(p => { if (!keep.includes(p)) p.visible = false; }); E7.phones.forEach(p => { if (!keep.includes(p)) p.visible = false; }); }
+function buildEp7() {
+  if (!E4.lowY) E4.lowY = () => 0;
+  const c = e7MakeCast();
+  e7BuildJet(); e5BuildRestaurant(); e7BuildEstate('day'); e7BuildOcean(); e7BuildClub(); e7BuildEstate('gold'); buildTown2(); e7BuildStudy(); e7BuildCity();
+  e7Photo(c); e7Jet(c); e7Restaurant(c); e7Spree(c); e7Club(c); e7Gate(c); e7Flash(c); e7Study(c); e7City(c);
+  e3Shots();
+}
+// his ID photo, rendered once: what the news puts on screen
+function e7Photo(c) { const s = sceneBase(0x9ab8d8, 'interior', {sunI: 1.2, amb: 1.1, preset: {key: [0xffffff, 2.4, [.4, .7, .8]], exposure: 1.25}}); box(12, 9, .2, std(0x6f97c4, {map: null}), 0, 3, -1.6, s); s.userData.solids = []; s.userData.bounds = [-5, 5, -5, 5]; SETS.photo = s;
+  const ph = e3Scene('photo', s); e3Add(ph, c.max, e3A({path: STAGE.stand(0, 0), seed: 3, energy: .1, yaw0: 0, look: [[0, null, 0]], gesture: false, emotion: 'neutral', pose: ch => { ch.userData.head.rotation.z += .05; }}, {})); ph.shots = []; }
+function e7Snap() { if (E7.snap) return; (E6.smileC || []).forEach(b => b.visible = false); const sc = E3.SC.photo, s = SETS.photo; e3Pose(sc, 1); s.updateMatrixWorld(true); const e = e6Eye(E7.c.max); CAM.position.set(e.x + .25, e.y + .05, e.z + 3.4); CAM.up.set(0, 1, 0); CAM.lookAt(e.x, e.y - .32, e.z); CAM.fov = 40; CAM.updateProjectionMatrix(); gl.toneMappingExposure = 1.5; { const L = new THREE.PointLight(0xffffff, 9, 12, 1.4); L.position.set(e.x + .3, e.y + .3, e.z + 3.2); L.intensity = 3; s.add(L); } FX.render(s, CAM, {time: 0});
+  const cv = document.createElement('canvas'); cv.width = 700; cv.height = 800; const sw = gl.domElement.width, sh = gl.domElement.height, w = sw, h = sw * 8 / 7; const x = cv.getContext('2d'); x.filter = 'saturate(1.1) contrast(1.06) brightness(1.08)'; x.drawImage(gl.domElement, 0, (sh - h) / 2, w, h, 0, 0, 700, 800); E7.snap = cv; }
+// ======================= THE JET: S1 (the hook) and his side of the declined call =======================
+function e7Jet(c) {
+  const J = SETS.jet, max = c.max, ph = e7Phone(max), ph2 = e7Phone(max, 1), sc = e3Scene('jet', J), seat = J.userData.seats.max; E7.maxPhone = ph2;
+  const up = t => t < K.s2 ? 1 - sstep(K.rich - .6, K.rich - .1, t) : 1;
+  e3Add(sc, max, e3A({...e6SeatA(seat, undefined, .22), seed: 3, energy: .25, yaw0: 0, look: [[0, [seat.x + .7, seat.z + 3], .0], [K.rich + .05, null, 0], [K.decl - .3, null, .2], [K.tap + .1, null, 0]], gesture: false,
+    emotion: 'neutral', beats: [[.15, 'browUp', 1.1, 1.3], [K.rich + .4, 'browUp', .7, 1.2], [K.rich + 1.4, 'shrug', .6, .6], [K.decl + .1, 'browUp', .7, .7]],
+    pose: (ch, t) => { if (t < K.s2) e7Hand(ch, 1, .56, .5, lerp(-.5, -.02, up(t)), 1); else e7HoldP(ch, 1, 1, {up: -.42}); if (t > K.rich + .05 && t < K.s2) e7Real(ch, sstep(K.rich + .15, K.rich + .5, t) * .85); if (t > K.s2) { const p = bump(K.tap - .5, K.tap - .3, K.tap - .1, K.tap + .1, t); if (p > 0) e7Hand(ch, 0, .5, -.12, .05, p); } }}, {}));
+  sc.post = t => { e7Hide(); if (t < K.s2) { if (up(t) > .3) ph.userData.at(1, {show: 1, yaw: .3, rz: Math.sin(t * 95) * .05 * bump(.05, .1, .75, .85, t)}); } else ph2.userData.at(1); E7S.jetSky.offset.x = t * .035; };
+  E7.jetUI = t => { e3Pose(sc, t); };
+  sc.shots = [
+    [0, K.ph47, e6CT(sc, 0, K.ph47, max, {type: 'ms', rel: .3, fov: 50, h: .05, frame: 3.7, side: .06}, .84), {stage: 'jet', fill: 5}],
+    e6UIshot(sc, K.ph47, K.rich, 'missed', e6CT(sc, K.ph47, K.rich, max, {type: 'mcu', rel: .34}, 1), {stage: 'jet'}),
+    [K.rich, E7.jetOut = K.rich + 1.65, e6CT(sc, K.rich, K.rich + 1.65, max, {type: 'cu', rel: .3, fov: 44, frame: 2.7}, .86), {stage: 'jet', fill: 5}],
+    [K.decl, K.decl + .5, e6CT(sc, K.decl, K.decl + .5, max, {type: 'mcu', rel: .38, frame: 3.3}, .96), {stage: 'jet', fill: 5}],
+    e6UIshot(sc, K.decl + .5, K.s3, 'incoming', e6CT(sc, K.decl + .5, K.s3, max, {type: 'mcu', rel: .3}, 1), {stage: 'jet'}),
+  ];
+}
+// ======================= THE RESTAURANT: S2 =======================
+function e7News(g, w, h, k = 0) {   // MNN with his photo; k = 1: the net worth slams in
+  const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#0d1b3a'); gr.addColorStop(1, '#27508c'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < 9; i++) { g.save(); g.translate(i * w * .13, 0); g.transform(1, 0, -.4, 1, 0, 0); g.fillRect(0, 0, w * .05, h); g.restore(); }
+  const F = (s, x, y, fs, col, al = 'left', max = 1e9, wt = 900) => { g.textAlign = al; g.textBaseline = 'middle'; g.fillStyle = col; g.font = `${wt} ${fs}px ${FONT}`; while (g.measureText(s).width > max && fs > 6) { fs -= 1; g.font = `${wt} ${fs}px ${FONT}`; } g.fillText(s, x, y); };
+  // the anchor (stylised, no real person)
+  g.fillStyle = '#1a1a26'; g.beginPath(); g.ellipse(w * .2, h * .3, w * .085, h * .17, 0, 0, 7); g.fill(); g.fillStyle = '#e0a888'; g.fillRect(w * .145, h * .17, w * .11, h * .21); g.fillStyle = '#1a1a26'; g.fillRect(w * .135, h * .13, w * .13, h * .065); g.fillRect(w * .165, h * .255, w * .018, h * .03); g.fillRect(w * .217, h * .255, w * .018, h * .03); g.fillStyle = '#8a2a2a'; g.fillRect(w * .18, h * .325, w * .04, h * .02); g.fillStyle = '#7a1a2a'; g.fillRect(w * .08, h * .38, w * .24, h * .3); g.fillStyle = '#f2f2f2'; g.fillRect(w * .185, h * .38, w * .03, h * .1);
+  // his photo
+  g.fillStyle = '#e8c46a'; g.fillRect(w * .43, h * .05, w * .53, h * .61); if (E7.snap) g.drawImage(E7.snap, 0, 90, 700, 446, w * .44, h * .066, w * .51, h * .578);
+  g.fillStyle = '#c4161c'; g.fillRect(0, h * .57, w * .36, h * .1); F('BREAKING NEWS', w * .02, h * .622, h * .072, '#fff', 'left', w * .32);
+  if (k < 1) { g.fillStyle = '#f4f4f4'; g.fillRect(0, h * .67, w, h * .235); F("WORLD'S RICHEST PERSON", w * .5, h * .735, h * .1, '#0d1b3a', 'center', w * .94); F('IDENTIFIED: MAX', w * .5, h * .845, h * .09, '#c4161c', 'center', w * .9); }
+  else { g.fillStyle = '#e8c46a'; g.fillRect(0, h * .64, w, h * .265); F('NET WORTH', w * .5, h * .69, h * .075, '#0d1b3a', 'center'); F(E7.TXT.worth, w * .5, h * .81, h * .17, '#0d1b3a', 'center', w * .94); }
+  g.fillStyle = '#0d1b3a'; g.fillRect(0, h * .905, w, h * .095); F('PREVIOUS RECORD: $15,000 · RECENTLY AWOKE FROM COMA · FAVORITE COLOR: RED', w * .02, h * .955, h * .045, '#e8c46a', 'left', w * .96, 700); F('MNN', w * .98, h * .035, h * .045, '#fff', 'right'); }
+function e7Restaurant(c) {
+  const R = SETS.restaurant, Sd = R.userData.seats, P = c.P, ex = c.gf, bf = c.bf, named = {ex, bf}, rs = e3Scene('rest', R), tv0 = K.anchor_max + .4; R.updateMatrixWorld(true);
+  E5S.tvScr.visible = false; const scr = screenMesh(E5S.tv, 1.62, .9, 0, 0, .036, (g, w, h, k) => e7News(g, w, h, k || 0), {res: 760}); E7.tvScr = scr;
+  const TV = E5S.tv.getWorldPosition(new THREE.Vector3()), ph = e7Phone(ex, 1), PL = V(-.6 * 1.3, .83 * 1.3, (-2.3 - .3) * 1.3);
+  const grabP = V(-.6 * 1.3 - .3, 1.12, -2.3 * 1.3 - .28);
+  e3Add(rs, ex, e3A({...e6SeatA(Sd.ex, undefined, .17), seed: 95, energy: .3, yaw0: 0,
+    look: [[0, 'bf', .08], [tv0 - .12, [TV.x, TV.z], -.12], [K.bf_know - .1, null, .32], [K.grab + .45, null, .26]], talk: [[K.s2 - .2, K.s2 + .35], [K.gf_max, K.gf_max_end]], gesture: false,
+    emotion: t => t < K.anchor_max + .1 ? 'joy' : t < K.nw ? 'neutral' : t < K.grab ? 'surprised' : 'afraid', beats: [[K.gfturn - .1, 'browUp', 1, 1.2], [K.gf_max - .1, 'browUp', 1, 1.0]], react: [[K.gf_max - .05, 'startle', .8]],
+    pose: (ch, t) => { if (t < K.anchor_max + .15) e7Real(ch, 1); if (t < K.fork) e7Hand(ch, 1, .55, .12, -.18, 1); else if (t < K.grab) e7Hand(ch, 1, .3, .42, .02, sstep(K.fork, K.fork + .12, t) * .999 + .001); else { const r = sstep(K.grab, K.grab + .18, t), b = sstep(K.grab + .2, K.grab + .42, t); if (b < 1) { ch.updateMatrixWorld(true); M2.reach(ch, 1, grabP, r * (1 - b)); } e7HoldP(ch, b, 1, {up: -.34}); } }}, named));
+  e3Add(rs, bf, e3A({...e6SeatA(Sd.bf, undefined, .17), seed: 81, energy: .3, yaw0: E3PI, look: [[0, 'ex', .06], [K.anchor_max + .5, [TV.x, TV.z], -.12], [K.gf_max + .15, 'ex', .02]], talk: [[K.bf_know, K.bf_know_end]], gesture: false,
+    emotion: t => t < K.gf_max ? 'sly' : 'worried', beats: [[K.bf_know - .15, 'browKnit', .9, 1.0]], pose: (ch, t) => { ch.userData.shades.position.y = t > K.gf_max + .1 ? .3 : 0; }}, named));
+  [[2.4, 1.4, 0], [-3.4, .2, 1]].forEach(([x, z, i]) => { const S = 1.3; [[0, -E6_CHAIR_D, 0], [0, E6_CHAIR_D, E3PI]].forEach(([dx, dz, yaw], j) => { const seat = {x: x * S, z: (z + dz) * S, yaw, h: .48 * S}; e3Add(rs, c.ext[i * 2 + j], e3A({...e6SeatA(seat, undefined, .28), seed: 600 + i * 2 + j, energy: .3, yaw0: yaw, look: [[0, null, .15]], emotion: 'neutral', talk: [[K.s2 + j * 1.9 + i, K.s2 + 1.5 + j * 1.9 + i]]}, {}), i ? {vis: [[0, K.tv - .01], [K.gfturn, K.s3]]} : {}); }); });
+  const FK = V(PL.x - .1, PL.y + .035, PL.z + .1);
+  rs.post = t => { e7Hide([P.fork]); if (t > K.grab + .16) ph.userData.at(1); scr.userData.set(t < K.nw ? 0 : 1); if (P.fork.parent !== R) R.add(P.fork); P.fork.visible = t < K.grab + .2;
+    if (t < K.fork) { P.fork.position.copy(STAGE.grip(ex, 1)).add(V(0, .06, .06)); P.fork.rotation.set(.5, E3PI + .3, 0); }
+    else { const x = t - K.fork, f = clamp(x / .16), b = x > .16 ? Math.abs(Math.sin((x - .16) * 15)) * .12 * Math.exp(-(x - .16) * 8) : 0; P.fork.position.set(FK.x, lerp(FK.y + .75, FK.y, f * f) + b, FK.z); P.fork.rotation.set(lerp(.9, 0, f) + b * 2.2, E3PI + .5 + x * (x < .5 ? 1.2 : 0) + (x >= .5 ? .6 : 0), b * 3); } };
+  const n = V(1, 0, 0), tk = (a, b, d0, d1, dy = 0) => [[a, TV.clone().addScaledVector(n, d0).add(V(0, dy, .5)).toArray(), TV.toArray(), 40], [b, TV.clone().addScaledVector(n, d1).add(V(0, dy * .6, .2)).toArray(), TV.toArray(), 40]];
+  rs.shots = [
+    [K.s2, tv0, e6CT(rs, K.s2, tv0, ex, {type: 'mcu', rel: .66, frame: 3.1, fov: 46}, .95), {stage: 'rest', fill: 6}],
+    [tv0, K.tv + .85, tk(tv0, K.tv + .85, 5.6, 4.9, -.12), {stage: 'tv', qa: {insert: true}}],
+    e6UIshot(rs, K.tv + .85, K.gfturn, 'news', tk(K.tv + .85, K.gfturn, 5, 4.9, 0), {stage: 'tv'}),
+    [K.gfturn, K.fork, e6CT(rs, K.gfturn, K.fork, ex, {type: 'cu', rel: -.75, frame: 2.6}, .92), {stage: 'rest', fill: 6}],
+    [K.fork, K.gf_max - .06, [[K.fork, [PL.x - .95, PL.y + 1.0, PL.z + 1.0], [FK.x - .08, FK.y + .08, FK.z - .02], 40], [K.gf_max - .06, [PL.x - .9, PL.y + .92, PL.z + .95], [FK.x - .08, FK.y + .04, FK.z - .02], 38]], {stage: 'rest', fill: 0, exposure: .45, qa: {insert: true}}],
+    [K.gf_max - .06, K.gf_max_end + .1, e6CT(rs, K.gf_max - .06, K.gf_max_end + .1, ex, {type: 'cu', rel: -.75, frame: 2.2}, .88), {stage: 'rest', fill: 6}],
+    [K.gf_max_end + .1, K.bf_know_end + .08, e6CT(rs, K.gf_max_end + .1, K.bf_know_end + .08, bf, {type: 'mcu', rel: .74, frame: 2.9}, .95), {stage: 'rest', fill: 6}],
+    [K.bf_know_end + .08, K.decl, e6CT(rs, K.bf_know_end + .08, K.decl, ex, {type: 'ms', rel: .66, frame: 3.1, fov: 48, h: .3}, .93), {stage: 'rest', fill: 6}],
+  ];
+}
+// ======================= S1 jet exterior, S3: the shopping spree, the pool, "That's it?" =======================
+function e7Spree(c) {
+  const max = c.max, D = SETS.estate_day, O = SETS.ocean, ph = E7.maxPhone, arms = (ch, k) => { [0, 1].forEach(sd => { const sh = ch.userData.arms[sd].getWorldPosition(new THREE.Vector3()); M2.reach(ch, sd, sh.clone().addScaledVector(e3Side(ch), sd ? .62 : -.62).add(V(0, .5, 0)).addScaledVector(e3Fwd(ch), .12), k); }); };
+  // mansion: on his new drive
+  const ms = e3Scene('mansion', D); e3Add(ms, max, e3A({path: STAGE.stand(.5, -5.6), seed: 3, energy: .5, yaw0: -.12, look: [[0, null, -.02]], gesture: false, emotion: 'joy', pose: (ch, t) => { e3Akimbo(ch, 1); e7Real(ch, 1); }}, {}));
+  ms.post = () => { e7Hide(); E7S.gates_day.forEach((g, i) => g.rotation.y = 0); };
+  ms.shots = [[K.b_mansion, K.b_jet, [[K.b_mansion, [-1.2, 1.35, -.9], [.35, 2.75, -8], 62], [K.b_jet, [-.9, 1.4, -1.5], [.35, 2.75, -8], 60]], {stage: 'day', fill: 4, qa: {subj: ['Max']}, shadowAt: V(0, 0, -7), shadowSize: 18}]];
+  // the jet in the clouds (S1 under "in human history", and its price)
+  const jt = e3Scene('jetfly', O); jt.post = t => { e7Hide(); E7S.clouds.forEach(g => { g.position.z = g.userData.z0 - ((t % 40) * 26) % 234 + (g.userData.z0 - ((t % 40) * 26) % 234 < 210 ? 234 : 0); }); E7S.jetFly.position.set(Math.sin(t * 1.3) * .25, 60 + Math.sin(t * 1.9) * .22, 300); E7S.jetFly.rotation.z = Math.sin(t * 1.1) * .035; };
+  jt.shots = [
+    [E7.jetOut, K.rew, [[E7.jetOut, [15, 63.4, 318], [0, 60.9, 300], 48], [K.rew, [10.5, 62.4, 321], [0, 61, 300.5], 46]], {stage: 'day', qa: {insert: true}, shadowAt: V(0, 60, 300), shadowSize: 34}],
+    [K.b_jet, K.b_island, [[K.b_jet, [-10, 58.6, 316], [0, 61.2, 300], 52], [K.b_island, [-8, 59.4, 319.5], [0, 61.2, 301], 50]], {stage: 'day', qa: {insert: true}, shadowAt: V(0, 60, 300), shadowSize: 34}]];
+  // the island
+  const is = e3Scene('island', O); e3Add(is, max, e3A({path: STAGE.stand(.4, 4.6), floor: () => .55, seed: 3, energy: .5, yaw0: .05, look: [[0, null, -.05]], gesture: false, emotion: 'joy', pose: (ch, t) => { ch.updateMatrixWorld(true); arms(ch, sstep(K.b_island - .2, K.b_island + .3, t)); e7Real(ch, 1); }}, {}));
+  is.post = () => e7Hide(); is.shots = [[K.b_island, K.b_yacht, [[K.b_island, [-1.9, 3.7, 13.0], [.1, 2.8, 0], 50], [K.b_yacht, [-1.6, 3.4, 11.8], [.15, 2.75, 0], 49]], {stage: 'day', fill: 3, qa: {subj: ['Max']}, shadowAt: V(0, 0, 0), shadowSize: 30}]];
+  // the yacht
+  const yt = e3Scene('yacht', O); e3Add(yt, max, e3A({path: STAGE.stand(88.2, .1), floor: () => 2.36 + E7S.yacht.position.y, seed: 3, energy: .4, yaw0: E3PI / 2 - .5, look: [[0, null, -.04]], gesture: false, emotion: 'joy', pose: (ch, t) => { e3Akimbo(ch, 1); e7Real(ch, 1); }}, {}));
+  yt.post = t => { e7Hide(); E7S.yacht.position.y = Math.sin(t * 1.7) * .06; };
+  yt.shots = [[K.b_yacht, K.pool, [[K.b_yacht, [93.6, 4.4, 7.6], [86.4, 4.0, 0], 50], [K.pool, [92.9, 4.35, 6.9], [86.7, 4.05, 0], 49]], {stage: 'day', fill: 4, qa: {subj: ['Max']}, shadowAt: V(84, 0, 0), shadowSize: 34}]];
+  // the pool: bored already
+  const pl = e3Scene('pool', D), L = E7S.lounge; e3Add(pl, max, e3A({...e6SeatA(L, undefined, .2), seed: 3, energy: .2, yaw0: 0, look: [[0, null, .34], [K.max_thatsit - .28, null, .34], [K.max_thatsit - .1, null, -.03]], talk: [[K.max_thatsit, K.max_thatsit_end]], gesture: false,
+    emotion: t => t < K.max_thatsit - .3 ? 'neutral' : 'hurt', beats: [[K.max_thatsit - .15, 'browUp', .8, .9], [K.max_thatsit_end - .05, 'sigh', .9, .9]], pose: (ch, t) => e7HoldP(ch, 1, 1, {up: -.3 - .36 * sstep(K.max_thatsit - .4, K.max_thatsit - .12, t)})}, {}));
+  pl.post = t => { e7Hide(); ph.userData.at(1); };
+  pl.shots = [
+    [K.pool, K.bal, [[K.pool, [L.x + 3.0, 2.9, L.z + 3.9], [L.x - .1, 1.45, L.z - 1.2], 54], [K.bal, [L.x + 2.75, 2.8, L.z + 3.55], [L.x - .05, 1.45, L.z - 1.2], 53]], {stage: 'day', fill: 5, qa: {subj: ['Max']}, shadowAt: V(L.x, 0, L.z), shadowSize: 20}],
+    e6UIshot(pl, K.bal, K.max_thatsit - .12, 'balance', e6CT(pl, K.bal, K.max_thatsit - .12, max, {type: 'mcu', rel: .35}, 1), {stage: 'day', shadowAt: V(L.x, 0, L.z), shadowSize: 14}),
+    [K.max_thatsit - .12, K.s4, e6CT(pl, K.max_thatsit - .12, K.s4, max, {type: 'cu', rel: .32, frame: 2.8}, .93), {stage: 'day', fill: 6, shadowAt: V(L.x, 0, L.z), shadowSize: 14}],
+  ];
+}
+// ======================= THE CLUB: S4 =======================
+function e7Club(c) {
+  const B = SETS.club, Sd = B.userData.seats, P = c.P, max = c.max, {t1, t2, t3, t4} = c, named = {max, t1, t2, t3, t4}, cl = e3Scene('club', B), cph = e7Phone(t3, 1); B.updateMatrixWorld(true);
+  const stare = K.max_twentythree_end - .15, clap = t => bump(K.clap - .08, K.clap + .1, K.tycoon_worth - .3, K.tycoon_worth - .05, t);
+  const gl0 = E7S.glassAt[2].getWorldPosition(new THREE.Vector3()).add(V(0, .1, 0)); E7S.glassAt[2].visible = false;
+  e3Add(cl, max, e3A({...e6SeatA(Sd.s0, undefined, .14), seed: 3, energy: .3, yaw0: Sd.s0.yaw, look: [[0, 't1', .04], [K.tycoon_worth + .1, 't2', .02], [K.silence + .3, 't1', .02], [K.shrug - .2, 't2', .02]], talk: [[K.max_twentythree, K.max_twentythree_end]], gesture: false,
+    emotion: t => t < K.shrug ? 'neutral' : 'tender', beats: [[K.max_twentythree - .1, 'browUp', .5, .8], [K.shrug + .1, 'shrug', 2.2, .9], [K.shrug + .1, 'browUp', .8, 1.2]],
+    pose: (ch, t) => { const k = bump(K.shrug, K.shrug + .2, K.shrug + .75, K.shrug + 1.0, t); [0, 1].forEach(sd => e7Hand(ch, sd, .4, .5, .06, k)); if (t > K.shrug) e6Smile(ch, sstep(K.shrug + .2, K.shrug + .5, t) * .8); }}, named));
+  e3Add(cl, t1, e3A({...e6SeatA(Sd.s2, undefined, .14), seed: 201, energy: .35, yaw0: 0, look: [[0, [-1.2, 3.2], .02], [K.tycoon_ten + 1.0, [1.4, 3.2], .02], [K.clap, 't2', .05], [K.tycoon_worth, 'max', .04]], talk: [[K.tycoon_ten, K.tycoon_ten_end]], gesture: false,
+    emotion: t => t < stare ? 'neutral' : t < K.glass ? 'surprised' : 'awe', beats: [[K.tycoon_ten - .15, 'browUp', .8, 1.2], [K.clap + .15, 'nod', .5], [stare, 'browUp', 1, 1.4]],
+    pose: (ch, t) => { if (t < K.max_twentythree) e7Real(ch, .001); const dn = sstep(K.glass + .05, K.glass + .85, t); ch.updateMatrixWorld(true); const hi = e7Chest(ch).addScaledVector(e3Fwd(ch), .55).addScaledVector(e3Side(ch), .22).add(V(0, t < K.tycoon_ten_end ? .3 : .16, 0)); M2.reach(ch, 1, hi.lerp(gl0.clone().add(V(0, .02, -.05)), dn), 1); }}, named));
+  e3Add(cl, t2, e3A({...e6SeatA(Sd.s4, undefined, .14), seed: 211, energy: .35, yaw0: Sd.s4.yaw, look: [[0, 't1', .04], [K.tycoon_worth - .3, 'max', .02]], talk: [[K.tycoon_worth, K.tycoon_worth_end]], gesture: false, emotion: t => t < K.tycoon_worth - .1 ? 'joy' : t < stare ? 'neutral' : 'surprised', beats: [[K.tycoon_worth, 'leanIn', .8, 1.6], [stare, 'browUp', 1, 1.6]],
+    pose: (ch, t) => { e7Clap(ch, t, clap(t), .1); if (t < stare) e7Real(ch, .8); }}, named));
+  e3Add(cl, t3, e3A({...e6SeatA(Sd.s3, undefined, .14), seed: 221, energy: .35, yaw0: Sd.s3.yaw, look: [[0, 't1', .04], [K.tycoon_worth - .2, 'max', .02], [K.calc - .25, null, .42], [K.calc + .95, 'max', .02]], gesture: false, emotion: t => t < K.max_twentythree ? 'joy' : t < K.calc ? 'surprised' : t < K.calc + .9 ? 'worried' : 'afraid',
+    beats: [[stare + .06, 'browUp', 1, 1.4], [K.calc + .95, 'browUp', 1, 1.2]], pose: (ch, t) => { e7Clap(ch, t, clap(t), .37); const k = sstep(K.calc - .3, K.calc - .02, t); if (k > 0) { e7HoldP(ch, k, 1, {up: -.3}); const tp = Math.sin(t * 34) > 0 ? .04 : 0; if (t < K.calc + .85) { ch.updateMatrixWorld(true); M2.reach(ch, 0, STAGE.grip(ch, 1).add(V(0, .14 + tp, 0)).addScaledVector(e3Fwd(ch), -.12), k); } } }}, named));
+  e3Add(cl, t4, e3A({...e6SeatA(Sd.s1, undefined, .14), seed: 231, energy: .35, yaw0: Sd.s1.yaw, look: [[0, 't1', .04], [K.tycoon_worth - .1, 'max', .02]], gesture: false, emotion: t => t < K.max_twentythree ? 'joy' : 'surprised', beats: [[stare + .03, 'browUp', 1, 1.6]], pose: (ch, t) => e7Clap(ch, t, clap(t), .7)}, named));
+  cl.post = t => { e7Hide([P.glass]); if (t > K.calc - .2) cph.userData.at(1); if (P.glass.parent !== B) B.add(P.glass); P.glass.visible = true; const g = STAGE.grip(t1, 1), dn = t > K.glass + .85; if (dn) P.glass.position.copy(gl0); else P.glass.position.copy(g).add(V(0, .1, .1)); P.glass.rotation.set(0, 0, 0);
+    E7S.flames.forEach((f, i) => { f.scale.y = 1 + .35 * Math.sin(t * 9 + i * 1.9) + .15 * Math.sin(t * 17 + i); f.position.x = -.4 + i * .2 + Math.sin(t * 6 + i) * .02; }); E7S.fireL.intensity = 8.4 * (1 + .12 * Math.sin(t * 11) + .08 * Math.sin(t * 23)); };
+  const mid = K.shrug + 1.15;
+  cl.shots = [
+    [K.s4, K.tycoon_ten - .1, [[K.s4, [.3, 4.3, 9.0], [0, 1.75, -.6], 58], [K.tycoon_ten - .1, [.15, 4.0, 8.2], [0, 1.75, -.6], 57]], {stage: 'club', fill: 5, qa: {subj: ['Max', 'Tycoon1', 'Tycoon2']}}],
+    [K.tycoon_ten - .1, K.clap, e6CT(cl, K.tycoon_ten - .1, K.clap, t1, {type: 'mcu', rel: .16, frame: 3.5, eye: .46}, .9), {stage: 'club', fill: 6}],
+    [K.clap, K.tycoon_worth - .06, [[K.clap, [.5, 2.9, 5.6], [0, 1.75, -1.4], 50], [K.tycoon_worth - .06, [.4, 2.8, 5.1], [0, 1.75, -1.4], 49]], {stage: 'club', fill: 5, qa: {subj: ['Tycoon1', 'Tycoon2', 'Tycoon3']}}],
+    [K.tycoon_worth - .06, K.max_twentythree - .08, e6CT(cl, K.tycoon_worth - .06, K.max_twentythree - .08, t2, {type: 'mcu', rel: -.55, frame: 3.0}, .94), {stage: 'club', fill: 6}],
+    [K.max_twentythree - .08, K.silence, e6CT(cl, K.max_twentythree - .08, K.silence, max, {type: 'mcu', rel: .55, frame: 3.0}, .92), {stage: 'club', fill: 6}],
+    [K.silence, K.glass, [[K.silence, [2.4, 2.6, 4.6], [-1.1, 1.75, -1.2], 54], [K.glass, [2.2, 2.5, 4.2], [-1.1, 1.75, -1.2], 53]], {stage: 'club', fill: 6, qa: {subj: ['Tycoon1', 'Tycoon2', 'Tycoon3']}}],
+    [K.glass, K.calc, e6CT(cl, K.glass, K.calc, t1, {type: 'ms', rel: .25, frame: 3.7, eye: .42}, .95), {stage: 'club', fill: 6}],
+    [K.calc, K.calc + .4, e6CT(cl, K.calc, K.calc + .4, t3, {type: 'mcu', rel: -.1, frame: 3.1}, .97), {stage: 'club', fill: 6}],
+    e6UIshot(cl, K.calc + .4, K.calc + .92, 'calc', e6CT(cl, K.calc + .4, K.calc + .92, t3, {type: 'mcu', rel: -.1}, 1), {stage: 'club'}),
+    [K.calc + .92, K.shrug, e6CT(cl, K.calc + .92, K.shrug, t3, {type: 'cu', rel: -.1, frame: 2.6}, .96), {stage: 'club', fill: 6}],
+    [K.shrug, mid, e6CT(cl, K.shrug, mid, max, {type: 'mcu', rel: .5, frame: 3.4}, .95), {stage: 'club', fill: 6}],
+    [mid, K.s5, e6CT(cl, mid, K.s5, t2, {type: 'cu', rel: -.5, frame: 2.7}, .92), {stage: 'club', fill: 6}],
+  ];
+}
+// ======================= THE GATE: S5 + S6 =======================
+function e7Gate(c) {
+  const G = SETS.estate_gold, max = c.max, gf = c.gf, guard = c.guard, P = c.P, named = {max, gf, guard}, gt = e3Scene('gate', G), JX = [-.35, 1.7], MX = [.55, 3.55];
+  const TWO0 = K.give - .1, TWO1 = K.max_salary + 1.0, have = t => sstep(K.give + .42, K.give + .62, t), out = t => bump(K.pocket + .3, K.bill, K.walk - 9, K.walk - 8, t);
+  e3Add(gt, max, e3A({path: STAGE.path([[K.s5 - .5, 2.1, 5.3], [K.s5 + 1.45, ...MX], [K.walk - .5, ...MX], [K.walk + .15, 1.1, 1.4], [K.s7 + .2, 1.9, -6.2]], {acc: .22}), seed: 3, energy: .3, yaw0: -2.3, turns: [{t: K.s5 + 1.47, to: Math.atan2(JX[0] - MX[0], JX[1] - MX[1]), dur: .4}],
+    look: [[0, 'gf', .02], [K.pocket + .1, null, .3], [K.bill + .1, 'gf', .03], [K.walk, null, 0]], talk: [[K.max_wholeyear, K.max_wholeyear_end], [K.max_boyfriend, K.max_boyfriend_end], [K.max_right, K.max_right_end], [K.max_salary, K.max_salary_end]], gesture: false,
+    emotion: t => t < K.gf_awake + .4 ? 'neutral' : t < K.max_wholeyear ? 'neutral' : t < K.max_boyfriend ? 'cold' : t < K.pause ? 'neutral' : t < K.s6 ? 'neutral' : t < K.max_right ? 'neutral' : t < K.max_salary ? 'tender' : 'neutral',
+    beats: [[K.max_wholeyear - .1, 'browUp', .7, 1.0], [K.max_boyfriend, 'browKnit', .4, .8], [K.max_right, 'nod', .7], [K.max_salary_end - .6, 'nod', .5]],
+    pose: (ch, t) => { if (t > K.brow && t < K.flash + .1) { const u = ch.userData, k = sstep(K.brow, K.brow + .15, t); u.brows[1].position.y += .03 * k; u.brows[1].position.z = .335; u.brows[1].rotation.z = -.2 * k; u.brows[0].position.y -= .05 * k; u.brows[0].position.z = .335; }
+      if (t > K.max_salary && t < K.s7) e6Smile(ch, sstep(K.max_salary, K.max_salary + .4, t) * .9);
+      const pk = bump(K.pocket, K.pocket + .25, K.pocket + .35, K.pocket + .55, t); if (pk > 0) e7Hand(ch, 1, .22, .22, -.62, pk); const o = sstep(K.pocket + .3, K.bill, t) * (1 - sstep(K.give + .6, K.give + .95, t)); if (o > 0) { const g = sstep(K.give, K.give + .28, t); e7Hand(ch, 1, .55 + .2 * g, .1 - .12 * g, .14 - .1 * g + .26 * bump(K.eyes + .05, K.eyes + .5, K.give - .1, K.give + .15, t), o); } }}, named));
+  e3Add(gt, gf, e3A({path: STAGE.path([[K.s5 + .05, -1.75, 1.05], [K.s5 + 1.15, ...JX]], {acc: .2}), seed: 91, energy: .4, yaw0: .9, turns: [{t: K.s5 + 1.17, to: Math.atan2(MX[0] - JX[0], MX[1] - JX[1]), dur: .3}, {t: K.walk + .02, to: E3PI - .35, dur: .7}],
+    look: [[0, 'max', .02], [K.pause, [-2.3, 4.0], .05], [K.gf_whatbf_end + .12, 'max', .02], [K.bill - .05, [.55, 3.0], .28], [K.eyes + .35, 'max', .02], [K.give, [.4, 2.9], .2], [K.stare - .1, null, .24], [K.stare + .65, 'max', 0]],
+    talk: [[K.gf_awake, K.gf_awake_end], [K.gf_worried, K.gf_worried_end], [K.gf_ofcourse, K.gf_ofcourse_end], [K.gf_whatbf, K.gf_whatbf_end], [K.gf_money, K.gf_money_end]], gesture: false,
+    emotion: t => t < K.gf_awake_end ? 'joy' : t < K.max_wholeyear ? 'worried' : t < K.gf_ofcourse - .1 ? 'worried' : t < K.max_boyfriend ? 'joy' : t < K.max_boyfriend_end - .2 ? 'neutral' : t < K.gf_whatbf ? 'surprised' : t < K.s6 ? 'neutral' : t < K.bill ? 'tender' : t < K.stare ? 'awe' : 'surprised',
+    beats: [[K.gf_awake, 'browUp', 1, 1.2], [K.gf_worried, 'sigh', .5, 1.0], [K.gf_ofcourse, 'nod2', .9, .7], [K.pause, 'swallow', .9], [K.gf_whatbf, 'shrug', 1.2, .8], [K.gf_money + .3, 'shake', .5, .9], [K.eyes, 'browUp', 1.2, 1.4], [K.stare, 'browKnit', .6, .8]],
+    pose: (ch, t) => { const op = bump(K.s5 + .35, K.s5 + .6, K.gf_awake_end - .2, K.gf_worried + .1, t); [0, 1].forEach(sd => e7Hand(ch, sd, .55, .36, .1, op)); const cl = bump(K.gf_worried - .1, K.gf_worried + .15, K.max_wholeyear, K.max_wholeyear + .3, t) + bump(K.s6 - .4, K.s6, K.gf_money_end - .1, K.gf_money_end + .2, t); if (cl > 0) [0, 1].forEach(sd => e7Hand(ch, sd, .4, .06, .06, cl));
+      const g = sstep(K.give + .05, K.give + .28, t); if (g > 0) { const lo = sstep(K.give + 1.4, K.give + 1.9, t); e7Hand(ch, 1, .66 - .16 * lo, .02 + .08 * lo, .04 + .06 * lo, g); } if (t < K.gf_awake_end || (t > K.gf_ofcourse && t < K.max_boyfriend)) e7Real(ch, .9);
+      if (t > K.eyes && t < K.max_right) { const u = ch.userData, k = sstep(K.eyes, K.eyes + .2, t); u.eyes.forEach(e => e.scale.set(1 + .28 * k, 1 + .35 * k, 1)); } else ch.userData.eyes.forEach(e => {}); }}, named));
+  const swing = t => t < K.give ? 0 : 1 - M2.spring(clamp((t - K.gate - .15) / 1.0), .6, .3) * (t > K.gate + .15 ? 1 : 0);
+  e3Add(gt, guard, e3A({path: STAGE.stand(-1.35, -.75), seed: 241, energy: .25, yaw0: E3PI - .9, look: [[0, 'max', 0], [K.gate + .7, [.6, -7], .02]], gesture: false, emotion: 'neutral', beats: [[K.gate + 1.0, 'nod', 1.0]],
+    pose: (ch, t) => { const k = bump(K.gate - .1, K.gate + .1, K.gate + .95, K.gate + 1.2, t); if (k > 0) { ch.updateMatrixWorld(true); M2.reach(ch, 1, e7Chest(ch).add(V(.35, .1, .62)), k); } }}, named), {vis: [K.give, K.s7]});
+  gt.post = t => { e7Hide([P.bill]); const L = E7S.gates_gold, a = 1.35 * clamp(swing(t)); L[0].rotation.y = a; L[1].rotation.y = -a;
+    if (P.bill.parent !== G) G.add(P.bill); const on = t > K.pocket + .42; P.bill.visible = on; if (on) { const h = have(t), a1 = STAGE.grip(max, 1).add(V(0, .16, 0)).addScaledVector(e3Fwd(max), .17), b1 = STAGE.grip(gf, 1).add(V(0, .16, 0)).addScaledVector(e3Fwd(gf), .06); P.bill.position.copy(a1.lerp(b1, h)); const two = t >= TWO0 && t < TWO1; P.bill.rotation.set(0, two ? -1.3 : h > .5 ? gf.rotation.y + .35 : max.rotation.y + .5, .06 * Math.sin(t * 7)); if (two) P.bill.position.add(V(-.12, .06, 0)); } };
+  const SH = {shadowAt: V(0, 0, 1), shadowSize: 16}, J = (a, b, o, p) => [a, b, e6CT(gt, a, b, gf, {type: 'mcu', abs: -.28, frame: 3.1, ...o}, p || .95), {stage: 'gold', fill: 5, ...SH}], M = (a, b, o, p) => [a, b, e6CT(gt, a, b, max, {type: 'mcu', abs: -2.19, frame: 3.1, ...o}, p || .95), {stage: 'gold', fill: 6, ...SH}];
+  const e1 = K.s5 + 1.3;
+  gt.shots = [
+    [K.s5, e1, [[K.s5, [-2.9, 2.8, 11.6], [.3, 2.1, 2.4], 56], [e1, [-2.6, 2.6, 10.6], [.15, 2.05, 2.4], 54]], {stage: 'gold', fill: 4, qa: {subj: ['Jess', 'Max']}, shadowAt: V(0, 0, 1), shadowSize: 24}],
+    J(e1, K.gf_worried_end + .08, {}, .92), M(K.gf_worried_end + .08, K.max_wholeyear_end + .05, {}), J(K.max_wholeyear_end + .05, K.gf_ofcourse_end + .08, {frame: 2.9}), M(K.gf_ofcourse_end + .08, K.pause - .04, {frame: 2.9}),
+    J(K.pause - .04, K.gf_whatbf_end + .06, {type: 'cu', frame: 2.6}, .92), M(K.gf_whatbf_end + .06, K.flash, {type: 'cu', frame: 2.3}, .9),
+    J(K.s6, K.gf_money_end + .06, {}, .93), M(K.gf_money_end + .06, K.bill, {type: 'ms', frame: 3.9}, .97),
+    [K.bill, K.eyes, (() => { e3Pose(gt, K.bill + .4); G.updateMatrixWorld(true); const p = P.bill.position.clone(), y = P.bill.rotation.y, n = V(Math.sin(y), .05, Math.cos(y)); return [[K.bill, p.clone().addScaledVector(n, 1.6).add(V(0, .08, 0)).toArray(), p.toArray(), 40], [K.eyes, p.clone().addScaledVector(n, 1.36).add(V(0, .06, 0)).toArray(), p.toArray(), 40]]; })(), {stage: 'gold', fill: 1.5, qa: {insert: true}, ...SH}],
+    J(K.eyes, K.max_right - .06, {type: 'cu', frame: 2.2, abs: -.1}, .86),
+    M(K.max_right - .06, TWO0, {frame: 3.0}, .95),
+    [TWO0, TWO1, e6TwoT(gt, TWO0, TWO1, max, gf, {abs: -1.46, frame: 4.3, fov: 46, shift: [0, -.05, 0]}, .95), {stage: 'gold', fill: 6, ...SH}],
+    M(TWO1, K.stare - .04, {}, .9), J(K.stare - .04, K.walk, {type: 'ms', frame: 3.6, abs: -.2}, .93),
+    [K.walk, K.s7, [[K.walk, [.1, 2.15, -6.0], [-.05, 1.8, 1.2], 55], [K.s7, [0, 2.25, -7.6], [-.15, 1.8, 1.2], 53]], {stage: 'gold', fill: 5, qa: {subj: ['Max', 'Jess']}, shadowAt: V(0, 0, -1.5), shadowSize: 18}],
+  ];
+}
+// ======================= THE FLASHBACK: her getting into the other man's car =======================
+function e7Flash(c) {
+  const T = SETS.town2, fl = e3Scene('flash', T), gf = c.gf, bf = c.bf, named = {gf, bf}, car = e5Supercar(T, -11.0, 4.25, 0xf2f2f2, E3PI / 2, {solid: false}); car.scale.setScalar(1.3); car.visible = false;
+  // open passenger door: swings up from the roof line; the dark cabin behind it
+  const d = new THREE.Group(); d.position.set(-.72, 1.02, -.1); d.rotation.z = -1.9; car.add(d); box(.07, .82, 1.25, car.userData.paint, -.03, -.4, 0, d); box(.03, .34, 1.0, std(0x10161e, {map: null, roughness: .06, metalness: .5}), -.05, -.12, 0, d); box(.06, .52, 1.12, std(0x14100e, {map: null}), -.98, .66, -.1, car); box(.1, .36, .5, 0x8a2a2a, -.98, .74, -.35, car);
+  e3Add(fl, bf, e3A({path: STAGE.stand(-10.15, 6.4), floor: () => .2, seed: 81, energy: .3, yaw0: -.45, look: [[0, null, .02]], emotion: 'joy', gesture: false, pose: (ch, t) => { e7Hand(ch, 0, .5, .45, .1, 1); e7Real(ch, .9); }}, named), {vis: [K.flash, K.s6]});
+  e3Add(fl, gf, e3A({path: STAGE.path([[K.flash - .25, -12.7, 7.0], [K.flash + .7, -11.45, 6.35], [K.s6 + .25, -11.45, 5.5]], {acc: .15}), floor: () => .2, seed: 91, energy: .5, yaw0: 2.0, look: [[0, [-10.6, 11], .02]], emotion: 'joy', gesture: false, pose: (ch, t) => { e7Real(ch, 1); }}, named), {vis: [K.flash, K.s6]});
+  fl.post = t => { e7Hide(); car.visible = t >= K.flash - 1 && t <= K.s6 + 1; };
+  fl.shots = [[K.flash, K.s6, [[K.flash, [-11.35, 2.2, 10.95], [-11.35, 1.7, 5.4], 66], [K.s6, [-11.0, 2.15, 10.4], [-10.85, 1.7, 5.4], 62]], {stage: 'flash', fill: 4, qa: {subj: ['Jess', 'Luke']}, shadowAt: V(-11.5, 0, 6), shadowSize: 14}]];
+}
+// ======================= THE STUDY: S7 =======================
+function e7Study(c) {
+  const Y = SETS.study, seat = Y.userData.seats.max, max = c.max, adv = c.adv, P = c.P, named = {max, adv}, st = e3Scene('study', Y), AD = [.75, 1.35], WIN = [-6.0, 1.2];
+  e3Add(st, max, e3A({...e6SeatA(seat, undefined, .18), seed: 3, energy: .25, yaw0: 0, look: [[0, 'adv', -.02], [K.win - .15, WIN, -.05], [K.max_city - .55, 'adv', -.02], [K.think - .55, WIN, -.05], [K.max_furnished - .5, 'adv', -.02]], talk: [[K.max_city, K.max_city_end], [K.max_furnished, K.max_furnished_end]], gesture: false,
+    emotion: t => t < K.think ? 'neutral' : t < K.max_furnished ? 'neutral' : 'neutral', beats: [[K.max_city - .1, 'browUp', .7, 1.0], [K.think + .1, 'browKnit', .7, .8], [K.max_furnished, 'browUp', .9, 1.2]],
+    pose: (ch, t) => { const k = bump(K.think, K.think + .2, K.max_furnished - .2, K.max_furnished + .05, t); if (k > 0) { ch.updateMatrixWorld(true); M2.reach(ch, 1, ch.userData.head.getWorldPosition(new THREE.Vector3()).addScaledVector(e3Fwd(ch), .46).add(V(.06, .02, 0)), k); } }}, named));
+  e3Add(st, adv, e3A({path: STAGE.stand(...AD), seed: 251, energy: .3, yaw0: Math.atan2(seat.x - AD[0], seat.z + .2 - AD[1]), look: [[0, 'max', .1], [K.tab - .1, null, .42], [K.advisor_eight - .15, 'max', .1]], talk: [[K.advisor_next, K.advisor_next_end], [K.advisor_eight, K.advisor_eight_end]], gesture: false, emotion: t => t < K.max_city + .3 ? 'neutral' : t < K.tab ? 'surprised' : 'neutral',
+    beats: [[K.advisor_next + .3, 'nod', .5], [K.advisor_next + 2.6, 'browUp', .7, 1.2], [K.max_city_end - .5, 'browUp', 1, 1.0], [K.advisor_eight + .4, 'nod', .4]],
+    pose: (ch, t) => { const lk = bump(K.tab - .15, K.tab + .1, K.advisor_eight + .4, K.advisor_eight + .7, t); e7Hand(ch, 0, .45, .14, -.16 + .1 * lk, 1); const tp = Math.sin(t * 22) > 0 ? .03 : 0; e7Hand(ch, 1, .5, lk > .2 ? .02 : .16, -.14 + .12 * lk + tp * lk, 1); }}, named));
+  st.post = t => { e7Hide([P.tablet]); if (P.tablet.parent !== Y) Y.add(P.tablet); P.tablet.visible = true; const m = STAGE.grip(adv, 0).lerp(STAGE.grip(adv, 1), .32); P.tablet.position.copy(m).addScaledVector(e3Fwd(adv), .1).add(V(0, .1, 0)); P.tablet.rotation.set(.55, adv.rotation.y, 0, 'YXZ'); };
+  const a1 = K.s7 + 1.35, SHD = {};
+  st.shots = [
+    [K.s7, a1, [[K.s7, [-1.0, 2.7, 7.4], [-.6, 1.65, .2], 55], [a1, [-.9, 2.6, 6.9], [-.6, 1.65, .2], 55]], {stage: 'study', fill: 5, qa: {subj: ['Max', 'Advisor']}}],
+    [a1, K.advisor_next_end + .05, e6CT(st, a1, K.advisor_next_end + .05, adv, {type: 'mcu', rel: .5, frame: 3.2}, .88), {stage: 'study', fill: 6}],
+    [K.advisor_next_end + .05, K.max_city - .06, [[K.advisor_next_end + .05, [2.3, 2.4, -.95], [-4.6, 2.4, .55], 50], [K.max_city - .06, [1.9, 2.4, -.85], [-4.6, 2.45, .55], 48]], {stage: 'study', fill: 3, qa: {subj: ['Max'], allowBack: true}}],
+    [K.max_city - .06, K.tab, e6CT(st, K.max_city - .06, K.tab, max, {type: 'mcu', rel: .5, frame: 3.0}, .93), {stage: 'study', fill: 6}],
+    e6UIshot(st, K.tab, K.advisor_eight + .3, 'city', e6CT(st, K.tab, K.advisor_eight + .3, adv, {type: 'mcu', rel: .5}, 1), {stage: 'study'}),
+    [K.advisor_eight + .3, K.think - .06, e6CT(st, K.advisor_eight + .3, K.think - .06, adv, {type: 'mcu', rel: .5, frame: 3.0}, .95), {stage: 'study', fill: 6}],
+    [K.think - .06, K.max_furnished - .12, e6CT(st, K.think - .06, K.max_furnished - .12, max, {type: 'mcu', rel: -.75, frame: 2.9}, .93), {stage: 'study', fill: 6}],
+    [K.max_furnished - .12, K.city, e6CT(st, K.max_furnished - .12, K.city, max, {type: 'cu', rel: .6, frame: 2.5}, .85), {stage: 'study', fill: 6}],
+  ];
+}
+// ======================= MAXVILLE =======================
+function e7City(c) {
+  const Y = SETS.city7, ct = e3Scene('city', Y);
+  ct.post = t => { e7Hide(); const x = t - K.slam, S = E7S.sign; if (x < 0) { const f = clamp((t - (K.slam - .34)) / .34); S.visible = f > 0; S.position.y = 150 * (1 - f * f); S.rotation.z = .1 * (1 - f); } else { S.visible = true; S.position.y = -1.4 * Math.exp(-x * 9) * Math.cos(x * 26); S.rotation.z = .02 * Math.exp(-x * 5) * Math.sin(x * 24); }
+    const on = x > 0 && x < 1.9; E7S.dustM.opacity = .34 * (1 - clamp(x / 1.5)); E7S.dust.forEach((d, i) => { d.visible = on; if (!on) return; const e = 1 - Math.exp(-x * 2.6), r = 14 + e * 26 * d.userData.sp; d.position.set(4 + Math.cos(d.userData.a) * r, 1.5 + e * 7 * d.userData.sp - x * 1.2, 36 + Math.sin(d.userData.a) * r * .45); d.scale.set(1.2 + e * 2.6, .5 + e * 1.1, 1.2 + e * 1.6); }); };
+  E7.cityCam = [[K.city, [-34, 96, 214], [2, 40, 0], 46], [K.slam, [-14, 66, 184], [3, 28, 20], 45], [K.black, [2, 44, 158], [3, 21, 30], 45]];
+  ct.shots = [[K.city, K.black, E7.cityCam, {stage: 'city', qa: {insert: true}, shadowAt: V(4, 0, 20), shadowSize: 190}], e6UIshot(ct, K.black, K.end, 'logo', [[K.black, [0, 60, 200], [0, 30, 0], 40], [K.end, [0, 60, 200], [0, 30, 0], 40]])];
+}

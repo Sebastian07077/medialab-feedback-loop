@@ -1,0 +1,58 @@
+
+// ===================== WHAT IF 002: grow an inch every time someone says your name =====================
+// Universe rule: height (inches) = 70 + spoken mentions. Every count on screen comes from the timeline's mention list.
+let K = {}, MEV = [], RAMP = [];
+function loadTimeline(tl) { K = tl.K; MEV = tl.MEV; RAMP = tl.RAMP; }
+function countRaw(t) {
+  let best = -1e9, val = 0;
+  for (const e of MEV) if (e[0] <= t && e[0] >= best) { best = e[0]; val = e[1]; }
+  for (const [t0, t1, n0, n1, mode] of RAMP) if (t0 <= t) { const tt = Math.min(t, t1); if (tt >= best) { best = tt; const u = clamp((t - t0) / (t1 - t0)); const w = u * u * (3 - 2 * u);
+    val = mode === 'exp' ? Math.round(n0 * Math.pow(n1 / n0, w)) : Math.round(lerp(n0, n1, w)); } }
+  return val;
+}
+const countAt = t => countRaw(t);
+// visual height with a springy pop on each discrete mention (ramps are smooth already)
+function heightVis(t) {
+  let ev = null; for (const e of MEV) if (e[0] <= t && (!ev || e[0] >= ev[0])) ev = e;
+  const now = 70 + countRaw(t);
+  if (!ev || ev[2] === 'set' || t - ev[0] > .7) return now;
+  const prev = 70 + countRaw(ev[0] - 1e-4), u = clamp((t - ev[0]) / .5);
+  if (Math.abs(countRaw(t) - ev[1]) > 0) return now;      // a ramp has taken over
+  return prev + (now - prev) * M2.spring(u, .45, .35);
+}
+const kAt = t => heightVis(t) / 70;                        // Max's scale factor, feet anchored
+function popAt(t) { let ev = null; for (const e of MEV) if (e[0] <= t && (!ev || e[0] >= ev[0])) ev = e; if (!ev || ev[2] === 'set') return 0; const x = t - ev[0]; return x < 0 || x > .6 ? 0 : Math.sin(x / .6 * Math.PI) * Math.exp(-x * 4); }
+function fmtHeight(inch) {
+  inch = Math.round(inch);
+  if (inch < 1200) { const f = Math.floor(inch / 12), i = inch % 12; return `${f}'${i}"`; }
+  if (inch < 63360) return Math.floor(inch / 12).toLocaleString('en-US') + ' FT';
+  const mi = inch / 63360; if (mi < 100) return (Math.floor(mi * 10) / 10).toFixed(1) + (mi < 2 ? ' MILE' : ' MILES'); return Math.round(mi).toLocaleString('en-US') + ' MILES';
+}
+const MILESTONES = [[72, 'SIX FEET!'], [84, '7 FEET'], [120, '10 FEET'], [1200, '100 FEET'], [63360, '1 MILE'], [633600, '10 MILES'], [1e9, 'BIGGER THAN EARTH']];
+function hudTier(inch) { return inch >= 633600 ? {bg: '#1a0b2e', edge: '#b46bff', acc: '#e2c2ff'} : inch >= 63360 ? {bg: '#2a0707', edge: '#ff4a3a', acc: '#ffb0a0'} : inch >= 1200 ? {bg: '#2a1605', edge: '#ff9a2a', acc: '#ffd29a'} : inch >= 84 ? {bg: '#262006', edge: '#ffd23a', acc: '#fff0a8'} : {bg: '#06222a', edge: '#3ad8ff', acc: '#b8f2ff'}; }
+// The height HUD (top-centre, clear of the caption band)
+function heightHud(t, o = {}) {
+  const n = countRaw(t), inch = 70 + n, st = hudTier(inch);
+  let ev = null; for (const e of MEV) if (e[0] <= t && (!ev || e[0] >= ev[0])) ev = e;
+  const since = ev && ev[2] !== 'set' ? t - ev[0] : 9, inRamp = RAMP.some(([a, b]) => t >= a && t <= b);
+  let sc = 1 + .14 * Math.exp(-since * 7) * Math.cos(since * 22) * (since < .8 ? 1 : 0); if (inRamp) sc *= 1 + .02 * Math.sin(t * 40);
+  const cx = W / 2, cy = o.y || 300, w = 640, h = 190;
+  g.save(); g.translate(cx, cy); g.scale(sc, sc); if (inch >= 63360 && inRamp) g.translate(Math.sin(t * 61) * 3, Math.cos(t * 47) * 2);
+  g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 28; g.shadowOffsetY = 10; g.fillStyle = st.bg; rr(-w / 2, -h / 2, w, h, 34); g.fill(); g.shadowColor = 'transparent';
+  g.lineWidth = 6; g.strokeStyle = st.edge; rr(-w / 2, -h / 2, w, h, 34); g.stroke();
+  if (since < .5) { g.globalAlpha = .5 * (1 - since / .5); g.lineWidth = 6 + 40 * since; rr(-w / 2, -h / 2, w, h, 34); g.stroke(); g.globalAlpha = 1; }
+  g.textAlign = 'left'; g.fillStyle = st.edge; g.font = `800 28px ${FONT}`; g.fillText('HEIGHT', -w / 2 + 32, -h / 2 + 46);
+  g.textAlign = 'right'; g.fillStyle = st.acc; g.font = `800 28px ${FONT}`; g.fillText('NAME MENTIONS: ' + n.toLocaleString('en-US'), w / 2 - 32, -h / 2 + 46);
+  const s = fmtHeight(inch); g.textAlign = 'center'; g.fillStyle = '#fff'; let fs = 104; g.font = `900 ${fs}px ${FONT}`; while (g.measureText(s).width > w - 70) { fs -= 4; g.font = `900 ${fs}px ${FONT}`; }
+  g.fillText(s, 0, h / 2 - 34);
+  if (since < .9 && ev && ev[1] > 0 && !inRamp) { const a = clamp(1 - since / .9); g.globalAlpha = a; g.fillStyle = '#3aff9a'; g.font = `900 50px ${FONT}`; g.fillText('+1 in', w / 2 - 50, -h / 2 - 12 - since * 60); g.globalAlpha = 1; }
+  g.restore();
+  // milestone banner
+  for (const [mi, label] of MILESTONES) for (const tc of crossTimes(mi)) { const x = t - tc; if (x < 0 || x > 1.1) continue;
+    const a = clamp(x * 8) * clamp((1.1 - x) * 6), s2 = 1 + .25 * Math.exp(-x * 9); g.save(); g.translate(cx, cy + 150); g.scale(s2, s2); g.globalAlpha = a;
+    g.fillStyle = st.edge; g.font = `900 52px ${FONT}`; const tw = g.measureText(label).width + 60; rr(-tw / 2, -40, tw, 72, 36); g.fill(); g.fillStyle = '#111'; g.textAlign = 'center'; g.fillText(label, 0, 16); g.restore(); }
+}
+const CROSS = {};
+function crossTimes(inch) { if (inch in CROSS) return CROSS[inch]; const r = []; for (let t = .01; t < (K.end || 70); t += .01) { if (70 + countRaw(t) >= inch && 70 + countRaw(t - .01) < inch) r.push(t); } CROSS[inch] = r; return r; }
+// grow helper: scale a character about its feet; returns k
+function grow(ch, k) { ch.scale.setScalar(k); return k; }

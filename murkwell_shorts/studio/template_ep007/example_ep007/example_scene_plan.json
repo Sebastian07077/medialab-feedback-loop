@@ -1,0 +1,499 @@
+{
+ "episode": "Episode 007, gate scene and final image (worked example of a scene plan)",
+ "shots": [
+  {
+   "i": 33,
+   "from": 35.311,
+   "to": 36.61,
+   "scene": "gate",
+   "subject": "Jess",
+   "line": "Max! Oh my God,",
+   "emotion": "suspicion",
+   "camera": {
+    "setup": "small_in_space",
+    "move": "still",
+    "why": "We see both of them and the whole estate before anyone gets close, so her hurry looks calculated."
+   },
+   "characters": {
+    "Jess": {
+     "face": "joy",
+     "body": "open_hands",
+     "why": "She performs delight with her whole body."
+    },
+    "Max": {
+     "face": "cold",
+     "body": "still",
+     "why": "He does not move toward her."
+    }
+   },
+   "depth": {
+    "foreground": "Pavement and gate pillar",
+    "midground": "Jess hurrying in, Max waiting",
+    "background": "Gold gates and the mansion"
+   },
+   "new_information": "The estate at sunset and her arrival",
+   "duration_reason": "One line while she crosses the frame"
+  },
+  {
+   "i": 34,
+   "from": 36.61,
+   "to": 39.09,
+   "scene": "gate",
+   "subject": "Jess",
+   "line": "you're awake! I was so worried about you.",
+   "emotion": "suspicion",
+   "camera": {
+    "setup": "over_shoulder",
+    "move": "push",
+    "why": "Over his shoulder: we judge her from where he stands, and his size blocks her way."
+   },
+   "characters": {
+    "Jess": {
+     "face": "pleading",
+     "body": "hands_clasped",
+     "why": "Big eyes and clasped hands: too much, too fast."
+    },
+    "Max": {
+     "face": "cold",
+     "body": "still",
+     "why": "He gives her nothing."
+    }
+   },
+   "depth": {
+    "foreground": "Max's shoulder and hat",
+    "midground": "Jess with clasped hands",
+    "background": "Gold gate and mansion columns"
+   },
+   "new_information": "Her act of concern, and that he is not buying it",
+   "duration_reason": "Two short sentences and the first look at her face"
+  },
+  {
+   "i": 35,
+   "from": 39.09,
+   "to": 40.22,
+   "scene": "gate",
+   "subject": "Max",
+   "line": "For the whole year?",
+   "emotion": "tension",
+   "camera": {
+    "setup": "low",
+    "move": "still",
+    "why": "From below and to the side: the power has moved to him since Part 1."
+   },
+   "characters": {
+    "Max": {
+     "face": "suspicious",
+     "body": "lean_in",
+     "why": "One brow down, leaning in to catch her out."
+    },
+    "Jess": {
+     "face": "worried",
+     "body": "recoil",
+     "why": "She did not expect a question."
+    }
+   },
+   "depth": {
+    "foreground": "Edge of the frame kept dark by his hoodie",
+    "midground": "Max leaning in",
+    "background": "Trees and sunset sky"
+   },
+   "new_information": "He knows something",
+   "duration_reason": "One question"
+  },
+  {
+   "i": 36,
+   "from": 40.22,
+   "to": 41.12,
+   "scene": "gate",
+   "subject": "Jess",
+   "line": "Of course!",
+   "emotion": "discomfort",
+   "camera": {
+    "setup": "extreme",
+    "move": "push",
+    "why": "Tight on her eyes so the lie has nowhere to hide."
+   },
+   "characters": {
+    "Jess": {
+     "face": "shocked",
+     "body": "chin_up",
+     "why": "Too quick, too bright."
+    },
+    "Max": {
+     "face": "suspicious",
+     "body": "still",
+     "why": "Waiting."
+    }
+   },
+   "depth": {
+    "foreground": "Rim of her glasses",
+    "midground": "Her eyes and brows",
+    "background": "Blurred gold bars"
+   },
+   "new_information": "Her face when she lies",
+   "duration_reason": "Two words"
+  },
+  {
+   "i": 37,
+   "from": 41.12,
+   "to": 42.62,
+   "scene": "gate",
+   "subject": "Max",
+   "line": "What happened to your boyfriend?",
+   "emotion": "tension",
+   "camera": {
+    "setup": "two_shot",
+    "move": "still",
+    "why": "Both in profile with the gate between them: the question hangs in the gap."
+   },
+   "characters": {
+    "Max": {
+     "face": "cold",
+     "body": "hands_on_hips",
+     "why": "Calm, planted, in charge."
+    },
+    "Jess": {
+     "face": "afraid",
+     "body": "recoil",
+     "why": "She freezes mid-smile."
+    }
+   },
+   "depth": {
+    "foreground": "Low wall",
+    "midground": "Max and Jess face to face",
+    "background": "The closed gate"
+   },
+   "new_information": "The distance between them",
+   "duration_reason": "A five-word question and her freeze"
+  },
+  {
+   "i": 38,
+   "from": 42.62,
+   "to": 44.27,
+   "scene": "gate",
+   "subject": "Jess",
+   "line": "What boyfriend?",
+   "emotion": "humor",
+   "camera": {
+    "setup": "high",
+    "move": "still",
+    "why": "From above: she shrinks while pretending to be innocent."
+   },
+   "characters": {
+    "Jess": {
+     "face": "confused",
+     "body": "shrug",
+     "why": "Exaggerated innocence sells the joke."
+    },
+    "Max": {
+     "face": "deadpan",
+     "body": "still",
+     "why": "Silent."
+    }
+   },
+   "depth": {
+    "foreground": "Her raised hands",
+    "midground": "Jess shrugging",
+    "background": "Pavement and gate shadows"
+   },
+   "new_information": "The shrug, and that she will deny anything",
+   "duration_reason": "A pause, then two words: the pause is the joke"
+  },
+  {
+   "i": 39,
+   "from": 44.27,
+   "to": 45.06,
+   "scene": "gate",
+   "subject": "Max",
+   "line": "(his eyebrow)",
+   "emotion": "suspicion",
+   "camera": {
+    "setup": "profile",
+    "move": "push",
+    "why": "His silent reaction from the side, a view we have not seen of him."
+   },
+   "characters": {
+    "Max": {
+     "face": "suspicious",
+     "body": "head_tilt",
+     "why": "One eyebrow and a head tilt say it all."
+    }
+   },
+   "depth": {
+    "foreground": "His hat brim",
+    "midground": "Max in profile",
+    "background": "Evening trees"
+   },
+   "new_information": "He remembers",
+   "duration_reason": "A reaction beat before the flashback"
+  },
+  {
+   "i": 41,
+   "from": 46.362,
+   "to": 48.81,
+   "scene": "gate",
+   "subject": "Jess",
+   "line": "Money doesn't matter to me. It never did.",
+   "emotion": "suspicion",
+   "camera": {
+    "setup": "through_foreground",
+    "move": "push",
+    "why": "Shot past him with the mansion she wants filling the background behind her."
+   },
+   "characters": {
+    "Jess": {
+     "face": "tender",
+     "body": "hand_to_chest",
+     "why": "Hand on heart, tilted smile: a rehearsed line."
+    },
+    "Max": {
+     "face": "smug",
+     "body": "still",
+     "why": "He is about to test it."
+    }
+   },
+   "depth": {
+    "foreground": "Max's arm",
+    "midground": "Jess with her hand on her heart",
+    "background": "The mansion she says she does not want"
+   },
+   "new_information": "The lie next to the thing she wants",
+   "duration_reason": "Two sentences and the setup for the payoff"
+  },
+  {
+   "i": 42,
+   "from": 48.81,
+   "to": 49.4,
+   "scene": "gate",
+   "subject": "Max",
+   "line": "(reaches into his pocket)",
+   "emotion": "anticipation",
+   "camera": {
+    "setup": "over_shoulder",
+    "move": "still",
+    "why": "Over her shoulder, so we lean in with her."
+   },
+   "characters": {
+    "Max": {
+     "face": "smug",
+     "body": "still",
+     "why": "Trying not to smile."
+    },
+    "Jess": {
+     "face": "awe",
+     "body": "lean_in",
+     "why": "Drawn forward by the hand in the pocket."
+    }
+   },
+   "depth": {
+    "foreground": "Jess's hair",
+    "midground": "Max reaching into his pocket",
+    "background": "Car and trees"
+   },
+   "new_information": "The hand going into the pocket",
+   "duration_reason": "Half a second of waiting"
+  },
+  {
+   "i": 44,
+   "from": 50.2,
+   "to": 50.94,
+   "scene": "gate",
+   "subject": "Jess",
+   "line": "(sees the dollar)",
+   "emotion": "humor",
+   "camera": {
+    "setup": "extreme",
+    "move": "push",
+    "why": "Her eyes give away the truth."
+   },
+   "characters": {
+    "Jess": {
+     "face": "awe",
+     "body": "lean_in",
+     "why": "Pupils and brows go up at one dollar."
+    }
+   },
+   "depth": {
+    "foreground": "Rim of her glasses",
+    "midground": "Her widening eyes",
+    "background": "Gold bars"
+   },
+   "new_information": "Her real reaction to money",
+   "duration_reason": "A reaction beat"
+  },
+  {
+   "i": 45,
+   "from": 50.94,
+   "to": 51.62,
+   "scene": "gate",
+   "subject": "Max",
+   "line": "You're right.",
+   "emotion": "satisfaction",
+   "camera": {
+    "setup": "low",
+    "move": "still",
+    "why": "Looking up at him: he has won."
+   },
+   "characters": {
+    "Max": {
+     "face": "smug",
+     "body": "chin_up",
+     "why": "Chin up, small smile."
+    }
+   },
+   "depth": {
+    "foreground": "The dollar in his hand",
+    "midground": "Max",
+    "background": "Sunset sky"
+   },
+   "new_information": "He agrees with her, which is the trap",
+   "duration_reason": "Two words"
+  },
+  {
+   "i": 46,
+   "from": 51.62,
+   "to": 53.12,
+   "scene": "gate",
+   "subject": "Jess",
+   "line": "Here's almost two years'",
+   "emotion": "humor",
+   "camera": {
+    "setup": "two_shot",
+    "move": "still",
+    "why": "The dollar passes between them in the same frame, and we can read her face this time."
+   },
+   "characters": {
+    "Max": {
+     "face": "smug",
+     "body": "still",
+     "why": "He enjoys handing it over."
+    },
+    "Jess": {
+     "face": "confused",
+     "body": "head_tilt",
+     "why": "She looks at the dollar, not away from us."
+    }
+   },
+   "depth": {
+    "foreground": "The dollar",
+    "midground": "Both of them, hand to hand",
+    "background": "Garden wall and sunset"
+   },
+   "new_information": "The hand-over",
+   "duration_reason": "The line plays over the hand-over"
+  },
+  {
+   "i": 47,
+   "from": 53.12,
+   "to": 54.77,
+   "scene": "gate",
+   "subject": "Max",
+   "line": "salary. Good luck.",
+   "emotion": "satisfaction",
+   "camera": {
+    "setup": "high",
+    "move": "still",
+    "why": "Her view of him turning away; the joke lands on his smile."
+   },
+   "characters": {
+    "Max": {
+     "face": "joy",
+     "body": "head_tilt",
+     "why": "The first real smile in the scene."
+    },
+    "Jess": {
+     "face": "shocked",
+     "body": "still",
+     "why": "Nothing to say."
+    }
+   },
+   "depth": {
+    "foreground": "Hat brim",
+    "midground": "Max",
+    "background": "Red car and driveway"
+   },
+   "new_information": "His smile and the punchline",
+   "duration_reason": "The punchline needs room to land"
+  },
+  {
+   "i": 48,
+   "from": 54.77,
+   "to": 55.8,
+   "scene": "gate",
+   "subject": "Jess",
+   "line": "(silence)",
+   "emotion": "betrayal",
+   "camera": {
+    "setup": "close",
+    "move": "push",
+    "why": "Close on the person who has just understood."
+   },
+   "characters": {
+    "Jess": {
+     "face": "ashamed",
+     "body": "look_down",
+     "why": "Her eyes and shoulders drop to the dollar."
+    }
+   },
+   "depth": {
+    "foreground": "The dollar",
+    "midground": "Jess looking down",
+    "background": "Mansion, now out of reach"
+   },
+   "new_information": "She understands",
+   "duration_reason": "A silent reaction"
+  },
+  {
+   "i": 49,
+   "from": 55.8,
+   "to": 58.055,
+   "scene": "gate",
+   "subject": "Jess",
+   "line": "(the gate closes)",
+   "emotion": "sadness",
+   "camera": {
+    "setup": "through_foreground",
+    "move": "pull",
+    "why": "Through the bars, small, as the gate closes."
+   },
+   "characters": {
+    "Jess": {
+     "face": "hurt",
+     "body": "slump",
+     "why": "Shoulders drop."
+    }
+   },
+   "depth": {
+    "foreground": "Closing gate bars and guard",
+    "midground": "Jess outside",
+    "background": "Street and evening trees"
+   },
+   "new_information": "She is locked out",
+   "duration_reason": "The gate needs its full travel to close",
+   "cover_ok": true
+  },
+  {
+   "i": 58,
+   "from": 68.953,
+   "to": 73.0,
+   "scene": "city",
+   "subject": "",
+   "line": "(narrator) You really should have taken another nap.",
+   "emotion": "awe",
+   "camera": {
+    "setup": "insert",
+    "move": "still",
+    "why": "A slow wide of the city with his name on it: the size of the picture is the joke."
+   },
+   "characters": {},
+   "depth": {
+    "foreground": "Water and the tiny statue",
+    "midground": "The city sign",
+    "background": "Skyline at sunset"
+   },
+   "new_information": "The renamed city",
+   "duration_reason": "Final image: it must be read and then laughed at",
+   "hold_ok": "final payoff with narration over it"
+  }
+ ]
+}

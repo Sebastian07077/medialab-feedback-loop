@@ -1,0 +1,1208 @@
+{
+ "K": {
+  "s1": 0,
+  "L1": 0.2,
+  "L1_end": 5.773,
+  "ph47": 1.5,
+  "rich": 2.788,
+  "rew": 6.023,
+  "s2": 6.623,
+  "anchor_max": 7.073,
+  "anchor_max_end": 9.955,
+  "tv": 7.773,
+  "nw": 9.605,
+  "gfturn": 10.705,
+  "fork": 11.255,
+  "gf_max": 11.855,
+  "gf_max_end": 12.402,
+  "bf_know": 12.702,
+  "bf_know_end": 13.231,
+  "grab": 13.381,
+  "decl": 14.231,
+  "tap": 15.031,
+  "s3": 15.531,
+  "L2": 15.631,
+  "L2_end": 19.737,
+  "b_mansion": 15.531,
+  "b_jet": 16.67,
+  "b_island": 17.809,
+  "b_yacht": 18.948,
+  "pool": 20.087,
+  "bal": 21.087,
+  "max_thatsit": 22.537,
+  "max_thatsit_end": 23.008,
+  "s4": 23.558,
+  "tycoon_ten": 24.408,
+  "tycoon_ten_end": 26.192,
+  "clap": 26.272,
+  "tycoon_worth": 27.422,
+  "tycoon_worth_end": 28.375,
+  "max_twentythree": 28.575,
+  "max_twentythree_end": 29.633,
+  "silence": 29.733,
+  "glass": 30.683,
+  "calc": 31.633,
+  "L3": 31.883,
+  "L3_end": 35.011,
+  "shrug": 32.983,
+  "s5": 35.311,
+  "gf_awake": 35.861,
+  "gf_awake_end": 37.489,
+  "gf_worried": 37.639,
+  "gf_worried_end": 39.007,
+  "max_wholeyear": 39.207,
+  "max_wholeyear_end": 40.174,
+  "gf_ofcourse": 40.274,
+  "gf_ofcourse_end": 41.036,
+  "max_boyfriend": 41.236,
+  "max_boyfriend_end": 42.577,
+  "pause": 42.657,
+  "gf_whatbf": 43.407,
+  "gf_whatbf_end": 44.212,
+  "brow": 44.312,
+  "flash": 45.062,
+  "s6": 46.362,
+  "gf_money": 46.462,
+  "gf_money_end": 48.75,
+  "pocket": 48.85,
+  "bill": 49.4,
+  "eyes": 50.2,
+  "max_right": 51.0,
+  "max_right_end": 51.616,
+  "give": 51.716,
+  "max_salary": 52.116,
+  "max_salary_end": 54.705,
+  "stare": 54.805,
+  "walk": 55.805,
+  "gate": 56.305,
+  "s7": 58.055,
+  "advisor_next": 58.355,
+  "advisor_next_end": 62.807,
+  "win": 62.907,
+  "max_city": 63.557,
+  "max_city_end": 64.671,
+  "tab": 64.771,
+  "advisor_eight": 65.221,
+  "advisor_eight_end": 66.605,
+  "think": 66.705,
+  "max_furnished": 67.555,
+  "max_furnished_end": 68.653,
+  "city": 68.953,
+  "slam": 69.703,
+  "L4": 70.453,
+  "L4_end": 72.653,
+  "black": 73.003,
+  "logo": 73.303,
+  "end": 74.703
+ },
+ "duration": 74.703,
+ "words": [
+  [
+   "Your",
+   0.2,
+   0.407,
+   "nar"
+  ],
+  [
+   "girlfriend",
+   0.468,
+   0.945,
+   "nar"
+  ],
+  [
+   "left",
+   1.006,
+   1.202,
+   "nar"
+  ],
+  [
+   "you",
+   1.239,
+   1.313,
+   "nar"
+  ],
+  [
+   "while",
+   1.348,
+   1.483,
+   "nar"
+  ],
+  [
+   "you",
+   1.507,
+   1.581,
+   "nar"
+  ],
+  [
+   "were",
+   1.618,
+   1.727,
+   "nar"
+  ],
+  [
+   "in",
+   1.752,
+   1.801,
+   "nar"
+  ],
+  [
+   "a",
+   1.838,
+   1.862,
+   "nar"
+  ],
+  [
+   "coma.",
+   1.911,
+   2.473,
+   "nar"
+  ],
+  [
+   "Now",
+   2.938,
+   3.219,
+   "nar"
+  ],
+  [
+   "you're",
+   3.304,
+   3.487,
+   "nar"
+  ],
+  [
+   "the",
+   3.524,
+   3.598,
+   "nar"
+  ],
+  [
+   "richest",
+   3.72,
+   4.111,
+   "nar"
+  ],
+  [
+   "man",
+   4.172,
+   4.404,
+   "nar"
+  ],
+  [
+   "in",
+   4.465,
+   4.539,
+   "nar"
+  ],
+  [
+   "human",
+   4.624,
+   4.893,
+   "nar"
+  ],
+  [
+   "history.",
+   4.942,
+   5.773,
+   "nar"
+  ],
+  [
+   "The",
+   7.073,
+   7.361,
+   "dia:anchor_max"
+  ],
+  [
+   "world's",
+   7.393,
+   7.681,
+   "dia:anchor_max"
+  ],
+  [
+   "richest",
+   7.713,
+   8.002,
+   "dia:anchor_max"
+  ],
+  [
+   "individual",
+   8.034,
+   8.322,
+   "dia:anchor_max"
+  ],
+  [
+   "has",
+   8.354,
+   8.642,
+   "dia:anchor_max"
+  ],
+  [
+   "been",
+   8.674,
+   8.962,
+   "dia:anchor_max"
+  ],
+  [
+   "identified",
+   8.994,
+   9.282,
+   "dia:anchor_max"
+  ],
+  [
+   "as",
+   9.314,
+   9.602,
+   "dia:anchor_max"
+  ],
+  [
+   "Max.",
+   9.634,
+   9.923,
+   "dia:anchor_max"
+  ],
+  [
+   "MAX?!",
+   11.855,
+   12.347,
+   "dia:gf_max"
+  ],
+  [
+   "You",
+   12.702,
+   12.86,
+   "dia:bf_know"
+  ],
+  [
+   "know",
+   12.878,
+   13.037,
+   "dia:bf_know"
+  ],
+  [
+   "him?",
+   13.055,
+   13.214,
+   "dia:bf_know"
+  ],
+  [
+   "Meanwhile,",
+   15.631,
+   16.058,
+   "nar"
+  ],
+  [
+   "you",
+   16.095,
+   16.169,
+   "nar"
+  ],
+  [
+   "decided",
+   16.23,
+   16.572,
+   "nar"
+  ],
+  [
+   "to",
+   16.609,
+   16.657,
+   "nar"
+  ],
+  [
+   "see",
+   16.707,
+   16.829,
+   "nar"
+  ],
+  [
+   "how",
+   16.866,
+   16.975,
+   "nar"
+  ],
+  [
+   "far",
+   17.036,
+   17.219,
+   "nar"
+  ],
+  [
+   "twenty-five",
+   17.293,
+   17.855,
+   "nar"
+  ],
+  [
+   "thousand",
+   17.892,
+   18.197,
+   "nar"
+  ],
+  [
+   "dollars",
+   18.234,
+   18.515,
+   "nar"
+  ],
+  [
+   "could",
+   18.552,
+   18.686,
+   "nar"
+  ],
+  [
+   "actually",
+   18.723,
+   19.053,
+   "nar"
+  ],
+  [
+   "go.",
+   19.102,
+   19.737,
+   "nar"
+  ],
+  [
+   "That's",
+   22.537,
+   22.749,
+   "dia:max_thatsit"
+  ],
+  [
+   "it?",
+   22.773,
+   22.985,
+   "dia:max_thatsit"
+  ],
+  [
+   "I",
+   24.408,
+   24.676,
+   "dia:tycoon_ten"
+  ],
+  [
+   "just",
+   24.705,
+   24.973,
+   "dia:tycoon_ten"
+  ],
+  [
+   "crossed",
+   25.003,
+   25.27,
+   "dia:tycoon_ten"
+  ],
+  [
+   "ten",
+   25.3,
+   25.568,
+   "dia:tycoon_ten"
+  ],
+  [
+   "thousand",
+   25.598,
+   25.865,
+   "dia:tycoon_ten"
+  ],
+  [
+   "dollars.",
+   25.895,
+   26.163,
+   "dia:tycoon_ten"
+  ],
+  [
+   "How",
+   27.422,
+   27.594,
+   "dia:tycoon_worth"
+  ],
+  [
+   "much",
+   27.613,
+   27.784,
+   "dia:tycoon_worth"
+  ],
+  [
+   "are",
+   27.803,
+   27.975,
+   "dia:tycoon_worth"
+  ],
+  [
+   "you",
+   27.994,
+   28.165,
+   "dia:tycoon_worth"
+  ],
+  [
+   "worth?",
+   28.184,
+   28.356,
+   "dia:tycoon_worth"
+  ],
+  [
+   "Twenty-three",
+   28.575,
+   29.051,
+   "dia:max_twentythree"
+  ],
+  [
+   "thousand.",
+   29.104,
+   29.58,
+   "dia:max_twentythree"
+  ],
+  [
+   "Even",
+   31.883,
+   32.177,
+   "nar"
+  ],
+  [
+   "billionaires",
+   32.249,
+   32.776,
+   "nar"
+  ],
+  [
+   "thought",
+   32.8,
+   32.996,
+   "nar"
+  ],
+  [
+   "you",
+   33.031,
+   33.105,
+   "nar"
+  ],
+  [
+   "were",
+   33.142,
+   33.288,
+   "nar"
+  ],
+  [
+   "disgustingly",
+   33.338,
+   34.242,
+   "nar"
+  ],
+  [
+   "rich.",
+   34.327,
+   35.011,
+   "nar"
+  ],
+  [
+   "Max!",
+   35.861,
+   36.105,
+   "dia:gf_awake"
+  ],
+  [
+   "Oh",
+   36.132,
+   36.376,
+   "dia:gf_awake"
+  ],
+  [
+   "my",
+   36.404,
+   36.648,
+   "dia:gf_awake"
+  ],
+  [
+   "God,",
+   36.675,
+   36.919,
+   "dia:gf_awake"
+  ],
+  [
+   "you're",
+   36.946,
+   37.19,
+   "dia:gf_awake"
+  ],
+  [
+   "awake!",
+   37.217,
+   37.461,
+   "dia:gf_awake"
+  ],
+  [
+   "I",
+   37.639,
+   37.844,
+   "dia:gf_worried"
+  ],
+  [
+   "was",
+   37.867,
+   38.072,
+   "dia:gf_worried"
+  ],
+  [
+   "so",
+   38.095,
+   38.3,
+   "dia:gf_worried"
+  ],
+  [
+   "worried",
+   38.323,
+   38.528,
+   "dia:gf_worried"
+  ],
+  [
+   "about",
+   38.551,
+   38.756,
+   "dia:gf_worried"
+  ],
+  [
+   "you.",
+   38.779,
+   38.984,
+   "dia:gf_worried"
+  ],
+  [
+   "For",
+   39.207,
+   39.425,
+   "dia:max_wholeyear"
+  ],
+  [
+   "the",
+   39.449,
+   39.666,
+   "dia:max_wholeyear"
+  ],
+  [
+   "whole",
+   39.69,
+   39.908,
+   "dia:max_wholeyear"
+  ],
+  [
+   "year?",
+   39.932,
+   40.15,
+   "dia:max_wholeyear"
+  ],
+  [
+   "Of",
+   40.274,
+   40.617,
+   "dia:gf_ofcourse"
+  ],
+  [
+   "course!",
+   40.655,
+   40.998,
+   "dia:gf_ofcourse"
+  ],
+  [
+   "What",
+   41.236,
+   41.477,
+   "dia:max_boyfriend"
+  ],
+  [
+   "happened",
+   41.504,
+   41.746,
+   "dia:max_boyfriend"
+  ],
+  [
+   "to",
+   41.773,
+   42.014,
+   "dia:max_boyfriend"
+  ],
+  [
+   "your",
+   42.041,
+   42.282,
+   "dia:max_boyfriend"
+  ],
+  [
+   "boyfriend?",
+   42.309,
+   42.551,
+   "dia:max_boyfriend"
+  ],
+  [
+   "What",
+   43.407,
+   43.769,
+   "dia:gf_whatbf"
+  ],
+  [
+   "boyfriend?",
+   43.809,
+   44.171,
+   "dia:gf_whatbf"
+  ],
+  [
+   "Money",
+   46.462,
+   46.719,
+   "dia:gf_money"
+  ],
+  [
+   "doesn't",
+   46.748,
+   47.005,
+   "dia:gf_money"
+  ],
+  [
+   "matter",
+   47.034,
+   47.291,
+   "dia:gf_money"
+  ],
+  [
+   "to",
+   47.32,
+   47.577,
+   "dia:gf_money"
+  ],
+  [
+   "me.",
+   47.606,
+   47.863,
+   "dia:gf_money"
+  ],
+  [
+   "It",
+   47.892,
+   48.149,
+   "dia:gf_money"
+  ],
+  [
+   "never",
+   48.178,
+   48.435,
+   "dia:gf_money"
+  ],
+  [
+   "did.",
+   48.464,
+   48.721,
+   "dia:gf_money"
+  ],
+  [
+   "You're",
+   51.0,
+   51.277,
+   "dia:max_right"
+  ],
+  [
+   "right.",
+   51.308,
+   51.585,
+   "dia:max_right"
+  ],
+  [
+   "Here's",
+   52.116,
+   52.449,
+   "dia:max_salary"
+  ],
+  [
+   "almost",
+   52.486,
+   52.819,
+   "dia:max_salary"
+  ],
+  [
+   "two",
+   52.856,
+   53.188,
+   "dia:max_salary"
+  ],
+  [
+   "years'",
+   53.225,
+   53.558,
+   "dia:max_salary"
+  ],
+  [
+   "salary.",
+   53.595,
+   53.928,
+   "dia:max_salary"
+  ],
+  [
+   "Good",
+   53.965,
+   54.298,
+   "dia:max_salary"
+  ],
+  [
+   "luck.",
+   54.335,
+   54.668,
+   "dia:max_salary"
+  ],
+  [
+   "Sir,",
+   58.355,
+   58.663,
+   "dia:advisor_next"
+  ],
+  [
+   "you've",
+   58.697,
+   59.006,
+   "dia:advisor_next"
+  ],
+  [
+   "barely",
+   59.04,
+   59.348,
+   "dia:advisor_next"
+  ],
+  [
+   "touched",
+   59.382,
+   59.69,
+   "dia:advisor_next"
+  ],
+  [
+   "your",
+   59.725,
+   60.033,
+   "dia:advisor_next"
+  ],
+  [
+   "fortune.",
+   60.067,
+   60.375,
+   "dia:advisor_next"
+  ],
+  [
+   "What",
+   60.41,
+   60.718,
+   "dia:advisor_next"
+  ],
+  [
+   "would",
+   60.752,
+   61.06,
+   "dia:advisor_next"
+  ],
+  [
+   "you",
+   61.094,
+   61.403,
+   "dia:advisor_next"
+  ],
+  [
+   "like",
+   61.437,
+   61.745,
+   "dia:advisor_next"
+  ],
+  [
+   "to",
+   61.779,
+   62.087,
+   "dia:advisor_next"
+  ],
+  [
+   "purchase",
+   62.122,
+   62.43,
+   "dia:advisor_next"
+  ],
+  [
+   "next?",
+   62.464,
+   62.772,
+   "dia:advisor_next"
+  ],
+  [
+   "How",
+   63.557,
+   63.758,
+   "dia:max_city"
+  ],
+  [
+   "much",
+   63.78,
+   63.98,
+   "dia:max_city"
+  ],
+  [
+   "is",
+   64.003,
+   64.203,
+   "dia:max_city"
+  ],
+  [
+   "the",
+   64.226,
+   64.426,
+   "dia:max_city"
+  ],
+  [
+   "city?",
+   64.448,
+   64.649,
+   "dia:max_city"
+  ],
+  [
+   "About",
+   65.221,
+   65.532,
+   "dia:advisor_eight"
+  ],
+  [
+   "eight",
+   65.567,
+   65.878,
+   "dia:advisor_eight"
+  ],
+  [
+   "thousand",
+   65.913,
+   66.224,
+   "dia:advisor_eight"
+  ],
+  [
+   "dollars.",
+   66.259,
+   66.57,
+   "dia:advisor_eight"
+  ],
+  [
+   "Does",
+   67.555,
+   67.802,
+   "dia:max_furnished"
+  ],
+  [
+   "it",
+   67.829,
+   68.076,
+   "dia:max_furnished"
+  ],
+  [
+   "come",
+   68.104,
+   68.351,
+   "dia:max_furnished"
+  ],
+  [
+   "furnished?",
+   68.378,
+   68.625,
+   "dia:max_furnished"
+  ],
+  [
+   "You",
+   70.453,
+   70.636,
+   "nar"
+  ],
+  [
+   "really",
+   70.771,
+   71.002,
+   "nar"
+  ],
+  [
+   "should've",
+   71.028,
+   71.333,
+   "nar"
+  ],
+  [
+   "taken",
+   71.357,
+   71.614,
+   "nar"
+  ],
+  [
+   "another",
+   71.651,
+   71.895,
+   "nar"
+  ],
+  [
+   "nap.",
+   71.969,
+   72.653,
+   "nar"
+  ]
+ ],
+ "clips": [
+  {
+   "kind": "nar",
+   "line": "1",
+   "file": "/mnt/project-files/murkwell-shorts/ep007_richest_p2/audio_in/narration/line_1.mp3",
+   "at": 0.2,
+   "speech": [
+    0.2,
+    5.773
+   ],
+   "tempo": 0.95
+  },
+  {
+   "kind": "dia",
+   "line": "anchor_max",
+   "key": "anchor_max",
+   "file": "/mnt/project-files/murkwell-shorts/ep007_richest_p2/audio_in/dialogue/anchor_max_1.mp3",
+   "at": 6.984,
+   "speech": [
+    7.073,
+    9.955
+   ]
+  },
+  {
+   "kind": "dia",
+   "line": "gf_max",
+   "key": "gf_max",
+   "file": "/mnt/project-files/murkwell-shorts/ep007_richest_p2/audio_in/dialogue/gf_max_1.mp3",
+   "at": 11.855,
+   "speech": [
+    11.855,
+    12.402
+   ]
+  },
+  {
+   "kind": "dia",
+   "line": "bf_know",
+   "key": "bf_know",
+   "file": "/mnt/project-files/murkwell-shorts/ep007_richest_p2/audio_in/dialogue/bf_know_1.mp3",
+   "at": 12.702,
+   "speech": [
+    12.702,
+    13.231
+   ]
+  },
+  {
+   "kind": "nar",
+   "line": "2",
+   "file": "/mnt/project-files/murkwell-shorts/ep007_richest_p2/audio_in/narration/line_2.mp3",
+   "at": 15.631,
+   "speech": [
+    15.631,
+    19.737
+   ],
+   "tempo": 0.95
+  },
+  {
+   "kind": "dia",
+   "line": "max_thatsit",
+   "key": "max_thatsit",
+   "file": "/mnt/project-files/murkwell-shorts/ep007_richest_p2/audio_in/dialogue/max_thatsit_1.mp3",
+   "at": 22.456,
+   "speech": [
+    22.537,
+    23.008
+   ]
+  },
+  {
+   "kind": "dia",
+   "line": "tycoon_ten",
+   "key": "tycoon_ten",
+   "file": "/mnt/project-files/murkwell-shorts/ep007_richest_p2/audio_in/dialogue/tycoon_ten_1.mp3",
+   "at": 24.408,
+   "speech": [
+    24.408,
+    26.192
+   ]
+  },
+  {
+   "kind": "dia",
+   "line": "tycoon_worth",
+   "key": "tycoon_worth",
+   "file": "/mnt/project-files/murkwell-shorts/ep007_richest_p2/audio_in/dialogue/tycoon_worth_1.mp3",
+   "at": 27.422,
+   "speech": [
+    27.422,
+    28.375
+   ]
+  },
+  {
+   "kind": "dia",
+   "line": "max_twentythree",
+   "key": "max_twentythree",
+   "file": "/mnt/project-files/murkwell-shorts/ep007_richest_p2/audio_in/dialogue/max_twentythree_1.mp3",
+   "at": 28.575,
+   "speech": [
+    28.575,
+    29.633
+   ]
+  },
+  {
+   "kind": "nar",
+   "line": "3",
+   "file": "/mnt/project-files/murkwell-shorts/ep007_richest_p2/audio_in/narration/line_3.mp3",
+   "at": 31.883,
+   "speech": [
+    31.883,
+    35.011
+   ],
+   "tempo": 0.95
+  },
+  {
+   "kind": "dia",
+   "line": "gf_awake",
+   "key": "gf_awake",
+   "file": "/mnt/project-files/murkwell-shorts/ep007_richest_p2/audio_in/dialogue/gf_awake_1.mp3",
+   "at": 35.861,
+   "speech": [
+    35.861,
+    37.489
+   ]
+  },
+  {
+   "kind": "dia",
+   "line": "gf_worried",
+   "key": "gf_worried",
+   "file": "/mnt/project-files/murkwell-shorts/ep007_richest_p2/audio_in/dialogue/gf_worried_1.mp3",
+   "at": 37.639,
+   "speech": [
+    37.639,
+    39.007
+   ]
+  },
+  {
+   "kind": "dia",
+   "line": "max_wholeyear",
+   "key": "max_wholeyear",
+   "file": "/mnt/project-files/murkwell-shorts/ep007_richest_p2/audio_in/dialogue/max_wholeyear_1.mp3",
+   "at": 39.207,
+   "speech": [
+    39.207,
+    40.174
+   ]
+  },
+  {
+   "kind": "dia",
+   "line": "gf_ofcourse",
+   "key": "gf_ofcourse",
+   "file": "/mnt/project-files/murkwell-shorts/ep007_richest_p2/audio_in/dialogue/gf_ofcourse_1.mp3",
+   "at": 40.274,
+   "speech": [
+    40.274,
+    41.036
+   ]
+  },
+  {
+   "kind": "dia",
+   "line": "max_boyfriend",
+   "key": "max_boyfriend",
+   "file": "/mnt/project-files/murkwell-shorts/ep007_richest_p2/audio_in/dialogue/max_boyfriend_1.mp3",
+   "at": 41.236,
+   "speech": [
+    41.236,
+    42.577
+   ]
+  },
+  {
+   "kind": "dia",
+   "line": "gf_whatbf",
+   "key": "gf_whatbf",
+   "file": "/mnt/project-files/murkwell-shorts/ep007_richest_p2/audio_in/dialogue/gf_whatbf_1.mp3",
+   "at": 43.407,
+   "speech": [
+    43.407,
+    44.212
+   ]
+  },
+  {
+   "kind": "dia",
+   "line": "gf_money",
+   "key": "gf_money",
+   "file": "/mnt/project-files/murkwell-shorts/ep007_richest_p2/audio_in/dialogue/gf_money_1.mp3",
+   "at": 46.462,
+   "speech": [
+    46.462,
+    48.75
+   ]
+  },
+  {
+   "kind": "dia",
+   "line": "max_right",
+   "key": "max_right",
+   "file": "/mnt/project-files/murkwell-shorts/ep007_richest_p2/audio_in/dialogue/max_right_1.mp3",
+   "at": 51.0,
+   "speech": [
+    51.0,
+    51.616
+   ]
+  },
+  {
+   "kind": "dia",
+   "line": "max_salary",
+   "key": "max_salary",
+   "file": "/mnt/project-files/murkwell-shorts/ep007_richest_p2/audio_in/dialogue/max_salary_1.mp3",
+   "at": 52.116,
+   "speech": [
+    52.116,
+    54.705
+   ]
+  },
+  {
+   "kind": "dia",
+   "line": "advisor_next",
+   "key": "advisor_next",
+   "file": "/mnt/project-files/murkwell-shorts/ep007_richest_p2/audio_in/dialogue/advisor_next_1.mp3",
+   "at": 58.355,
+   "speech": [
+    58.355,
+    62.807
+   ]
+  },
+  {
+   "kind": "dia",
+   "line": "max_city",
+   "key": "max_city",
+   "file": "/mnt/project-files/murkwell-shorts/ep007_richest_p2/audio_in/dialogue/max_city_1.mp3",
+   "at": 63.557,
+   "speech": [
+    63.557,
+    64.671
+   ]
+  },
+  {
+   "kind": "dia",
+   "line": "advisor_eight",
+   "key": "advisor_eight",
+   "file": "/mnt/project-files/murkwell-shorts/ep007_richest_p2/audio_in/dialogue/advisor_eight_1.mp3",
+   "at": 65.221,
+   "speech": [
+    65.221,
+    66.605
+   ]
+  },
+  {
+   "kind": "dia",
+   "line": "max_furnished",
+   "key": "max_furnished",
+   "file": "/mnt/project-files/murkwell-shorts/ep007_richest_p2/audio_in/dialogue/max_furnished_1.mp3",
+   "at": 67.555,
+   "speech": [
+    67.555,
+    68.653
+   ]
+  },
+  {
+   "kind": "nar",
+   "line": "4",
+   "file": "/mnt/project-files/murkwell-shorts/ep007_richest_p2/audio_in/narration/line_4.mp3",
+   "at": 70.453,
+   "speech": [
+    70.453,
+    72.653
+   ],
+   "tempo": 0.95
+  }
+ ],
+ "estimated": []
+}

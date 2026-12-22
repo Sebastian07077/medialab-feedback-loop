@@ -1,0 +1,146 @@
+// ===================== STAGE 2: object handling, performance beats, navigation, crowds (reusable) =====================
+//   STAGE.grip(ch, side)                 world position of the palm (hand mesh centre)
+//   STAGE.carry(ch, t, A, C)             cup-style prop: reach, pick, carry, drink, place. C = {prop, side, rest0, rest1, tReach, tPick,
+//                                        tLift, drink:[t0,t1], tLower, tPlace, tRelease, topY}. The prop is rigidly attached in the
+//                                        forearm's frame from the pick frame to the release frame (no jump either way).
+//   STAGE.beats(ch, t, list)             additive performance layer: [[t, kind, amt, dur]] nod | nod2 | shake | tilt | browUp | browKnit |
+//                                        swallow | leanIn | leanBack | shrug | sigh. Applied after the face so brows stack on emotion.
+//   STAGE.listen(talk, o)                beats for a listener from the speaker's talk windows (attentive nods at phrase ends, a brow lift on onset)
+//   STAGE.nav(from, to, o)               A* over a 0.15 m grid of free floor (furniture inflated by the body radius), string-pulled
+//   STAGE.crowd(o)                       plans N people: Poisson spawns, A* routes, stops with stepping turns, re-planned until every
+//                                        pair keeps personal space for the whole shot. Returns [{path, turns, holdLooks}]
+//   makePerson(seed)                     varied extra (skin, hair, clothes, accessories) from the shared rig
+(() => {
+  const S = STAGE, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const _v = new THREE.Vector3();
+  function grip(ch, side) { const el = ch.userData.elbows[side]; el.updateWorldMatrix(true, false); return el.localToWorld(new THREE.Vector3(0, -.4, 0)); }
+  // ---------- carrying a small prop ----------
+  function carry(ch, t, A, C) {
+    const u = ch.userData, side = C.side ?? 0, prop = C.prop;
+    const fwd = new THREE.Vector3(Math.sin(ch.rotation.y), 0, Math.cos(ch.rotation.y)), lat = new THREE.Vector3(Math.cos(ch.rotation.y), 0, -Math.sin(ch.rotation.y)).multiplyScalar(side ? 1 : -1);
+    const chestY = ch.position.y + 1.45, base = ch.position;
+    const carryPt = base.clone().addScaledVector(fwd, .62).addScaledVector(lat, .3).setY(ch.position.y + 1.2);   // below the head's overhang
+    const mouth = () => {   // in front of the lips, following the head's heading (a head turn carries the cup with it; the head never swings into it)
+      u.head.updateWorldMatrix(true, false); const hp = u.head.getWorldPosition(new THREE.Vector3()), hf = new THREE.Vector3(0, 0, 1).applyQuaternion(u.head.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
+      const hl = new THREE.Vector3(hf.z, 0, -hf.x).multiplyScalar(side ? -1 : 1); return hp.addScaledVector(hf, .9).addScaledVector(hl, .06).setY(ch.position.y + 1.72); };
+    const handAt = p => p.clone().addScaledVector(fwd, -.1).add(new THREE.Vector3(0, C.gripY ?? .1, 0));         // palm sits behind the cup, fingers round it
+    let target = null, w = 0;
+    const seg = (a, b, x) => smooth01(clamp((x - a) / (b - a)));
+    if (t >= C.tReach && t < C.tPick) { target = handAt(C.rest0); w = seg(C.tReach, C.tPick - .1, t); }
+    else if (t >= C.tPick && t < C.tPlace) {
+      const lift = seg(C.tPick + .05, C.tLift, t), dk = C.drink ? Math.min(seg(C.drink[0], C.drink[0] + .45, t), 1 - seg(C.drink[1] - .4, C.drink[1], t)) : 0, low = seg(C.tLower, C.tPlace, t);
+      const p0 = handAt(C.rest0), pc = handAt(carryPt), pm = handAt(mouth()), p1 = handAt(C.rest1);
+      target = p0.clone().lerp(pc, lift).lerp(pm, dk).lerp(p1, low); w = 1; }
+    else if (t >= C.tPlace && t < C.tRelease + .5) { target = handAt(C.rest1); w = 1 - seg(C.tRelease, C.tRelease + .5, t); }
+    if (target && w > 0) {   // lean the chest into a long reach (the shoulder travels toward the target instead of the arm over-stretching)
+      u.arms[side].updateWorldMatrix(true, false); const sh = u.arms[side].getWorldPosition(new THREE.Vector3()), far = clamp((sh.distanceTo(target) - .6) / .2);
+      if (u.chest && far > 0) { u.chest.rotation.x += .24 * far * w; u.head.rotation.x -= .14 * far * w; }   // chest only: the hips carry the planted legs
+      M2.reach(ch, side, target, w); }
+    // the prop: on the table, or rigid in the forearm frame between pick and release (offsets measured by prime())
+    const el = u.elbows[side]; el.updateWorldMatrix(true, false);
+    const held = t >= C.tPick && t < C.tRelease;
+    if (C._priming) return;
+    if (held) {   // the grip point (the cup's middle) is rigid in the forearm frame; the cup hangs upright from it, tilting only to sip
+      const dk = C.drink ? Math.min(smooth01(clamp((t - C.drink[0] - .3) / .35)), 1 - smooth01(clamp((t - C.drink[1] + .5) / .35))) : 0;
+      prop.rotation.set(0, ch.rotation.y, 0); prop.rotateX(.75 * dk); prop.updateMatrix();
+      const mid = el.localToWorld(C._offL.clone()), up = new THREE.Vector3(0, C.gripY ?? .1, 0).applyQuaternion(prop.quaternion); prop.position.copy(mid.sub(up));
+      if (C._err && t > C.tRelease - .3) prop.position.y -= C._err * smooth01(clamp((t - C.tRelease + .3) / .3));
+    } else if (t >= C.tRelease) { prop.position.copy(C._restL); prop.rotation.set(0, C._yawL, 0); }
+    else { prop.position.copy(C.rest0); prop.rotation.set(0, C.yaw0 || 0, 0); }
+    prop.userData.held = held;
+  }
+  // call once after the actor spec exists: poses the rig at the pick and release instants to fix the grip offset and the set-down spot
+  function prime(ch, A, C) { C._priming = true; const el = ch.userData.elbows[C.side ?? 0];
+    S.act(ch, C.tPick, A); carry(ch, C.tPick, A, C); el.updateWorldMatrix(true, false); C._offL = el.worldToLocal(C.rest0.clone().add(new THREE.Vector3(0, C.gripY ?? .1, 0)));
+    S.act(ch, C.tRelease - 1e-3, A); carry(ch, C.tRelease - 1e-3, A, C); el.updateWorldMatrix(true, false); C._restL = el.localToWorld(C._offL.clone()).sub(new THREE.Vector3(0, C.gripY ?? .1, 0)); C._yawL = ch.rotation.y;
+    C.setDownError = C._restL.y - C.rest1.y; C._err = C.setDownError; C._restL.y = C.rest1.y; C._priming = false; return C; }
+  // ---------- performance beats ----------
+  function env(x, dur, a = .15, r = .25) { return x < 0 ? 0 : smooth01(clamp(x / a)) * (1 - smooth01(clamp((x - dur) / r))); }
+  function beats(ch, t, list) {
+    const u = ch.userData;
+    for (const [t0, kind, amt0, dur0] of list) { const x = t - t0, amt = amt0 ?? 1; if (x < -.05 || x > (dur0 || 1) + 1) continue;
+      if (kind === 'nod') u.head.rotation.x += .16 * Math.sin(Math.PI * clamp(x / .45)) * amt;
+      else if (kind === 'nod2') u.head.rotation.x += .1 * Math.max(0, Math.sin(Math.PI * clamp(x / .7) * 2)) * amt;
+      else if (kind === 'shake') u.head.rotation.y += .14 * Math.sin(clamp(x / .8) * Math.PI * 3) * (1 - clamp(x / .8)) * amt;
+      else if (kind === 'tilt') u.head.rotation.z += .13 * env(x, dur0 || 1, .35, .4) * amt;
+      else if (kind === 'browUp' || kind === 'browKnit') { const e = env(x, dur0 || .8, .12, .3) * amt; if (u.brows) u.brows.forEach((b, i) => { if (kind === 'browUp') b.position.y += .055 * e; else { b.rotation.z += (i ? 1 : -1) * .22 * e; b.position.y -= .02 * e; } }); }
+      else if (kind === 'swallow') { const e = Math.sin(Math.PI * clamp(x / .55)) * amt; u.head.rotation.x += .07 * e; if (u.chest) u.chest.rotation.x += .03 * e; u.hips.position.y -= .01 * e; }
+      else if (kind === 'leanIn' || kind === 'leanBack') { const e = env(x, dur0 || 1, .35, .45) * amt * (kind === 'leanIn' ? 1 : -1); if (u.chest) u.chest.rotation.x += .08 * e; u.hips.rotation.x += .03 * e; }
+      else if (kind === 'shrug') { const e = env(x, dur0 || .5, .15, .3) * amt; u.arms.forEach((a, i) => { a.position.y += .05 * e; a.rotation.z += (i ? 1 : -1) * .12 * e; }); u.head.rotation.z += .05 * e; }
+      else if (kind === 'sigh') { const e = Math.sin(Math.PI * clamp(x / 1.1)) * amt; if (u.chest) { u.chest.scale.y *= 1 + .02 * Math.max(0, Math.sin(Math.PI * clamp(x / .5))); u.chest.rotation.x += .06 * Math.max(0, e - .3); } u.head.rotation.x += .05 * e; }
+    }
+  }
+  function listen(talk, o = {}) {    // attentive listener: brow lift as the line starts, a small nod at its end, a slight tilt while listening
+    const out = []; for (const [s, e] of talk) { out.push([s + .15, 'browUp', .5 * (o.k ?? 1), .5], [s + .1, 'tilt', (o.tiltSide ?? 1) * .5 * (o.k ?? 1), e - s]); if (o.nods !== false) out.push([e + .05, 'nod', .7 * (o.k ?? 1)]); }
+    return out;
+  }
+  // ---------- navigation ----------
+  function nav(from, to, o = {}) {
+    const cell = o.cell ?? .15, [x0, x1, z0, z1] = o.bounds, r = o.r ?? .5, nx = Math.ceil((x1 - x0) / cell), nz = Math.ceil((z1 - z0) / cell);
+    const key = o.cacheKey; let grid = key && nav._g && nav._g[key];
+    if (!grid) { grid = new Uint8Array(nx * nz); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) grid[i * nz + j] = S.occupied(x0 + (i + .5) * cell, z0 + (j + .5) * cell, r, {bounds: o.bounds, solids: o.solids}) ? 1 : 0; if (key) (nav._g = nav._g || {})[key] = grid; }
+    const extra = o.block || [];   // [[x,z,rad]] people standing still
+    const blocked = (i, j) => { if (i < 0 || j < 0 || i >= nx || j >= nz || grid[i * nz + j]) return true; const x = x0 + (i + .5) * cell, z = z0 + (j + .5) * cell; return extra.some(([bx, bz, br]) => Math.hypot(x - bx, z - bz) < br); };
+    const ci = p => [clamp(Math.floor((p[0] - x0) / cell), 0, nx - 1), clamp(Math.floor((p[1] - z0) / cell), 0, nz - 1)];
+    const [si, sj] = ci(from), [gi, gj] = ci(to), H = (i, j) => Math.hypot(i - gi, j - gj);
+    const open = [[H(si, sj), 0, si, sj]], g = new Map([[si * nz + sj, 0]]), par = new Map();
+    while (open.length) { open.sort((a, b) => a[0] - b[0]); const [, gc, i, j] = open.shift(); if (i === gi && j === gj) break; if (gc > (g.get(i * nz + j) ?? 1e9)) continue;
+      for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { if (!di && !dj) continue; const a = i + di, b = j + dj; if (blocked(a, b) && !(a === gi && b === gj)) continue; if (di && dj && (blocked(i + di, j) || blocked(i, j + dj))) continue;
+        const ng = gc + Math.hypot(di, dj), k = a * nz + b; if (ng < (g.get(k) ?? 1e9)) { g.set(k, ng); par.set(k, i * nz + j); open.push([ng + H(a, b), ng, a, b]); } } }
+    if (!par.has(gi * nz + gj) && !(si === gi && sj === gj)) return null;
+    let k = gi * nz + gj; const cells = []; while (k !== undefined) { cells.unshift([x0 + (Math.floor(k / nz) + .5) * cell, z0 + (k % nz + .5) * cell]); k = par.get(k); }
+    cells[0] = from.slice(); cells[cells.length - 1] = to.slice();
+    // string pulling: keep a waypoint only where the straight line to the next kept point would cross an obstacle
+    const clear = (a, b) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (cell * .5)); for (let q = 1; q < n; q++) { const x = lerp(a[0], b[0], q / n), z = lerp(a[1], b[1], q / n); if (blocked(Math.floor((x - x0) / cell), Math.floor((z - z0) / cell))) return false; } return true; };
+    const out = [cells[0]]; let i = 0; while (i < cells.length - 1) { let j = cells.length - 1; while (j > i + 1 && !clear(cells[i], cells[j])) j--; out.push(cells[j]); i = j; }
+    return out;
+  }
+  // ---------- crowds ----------
+  function crowd(o) {
+    const rnd2 = rnd(o.seed ?? 7), N = o.n, t0 = o.t0, t1 = o.t1, gap = o.gap ?? 2 * S.R + .12, plans = [], navO = {bounds: o.bounds, solids: o.solids, cacheKey: o.key || 'crowd', r: .58};
+    const vis0 = o.visible || (() => true); let vis = vis0; const pick = (avoid, minD) => { for (let k = 0; k < 400; k++) { const p = [lerp(o.area[0], o.area[1], rnd2()), lerp(o.area[2], o.area[3], rnd2())];
+      if (!vis(p) || S.occupied(p[0], p[1], o.clear ?? .7, {bounds: o.bounds, solids: o.solids})) continue;   /* room to turn on the spot: the big head reaches .63 forward */ if (avoid.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < minD)) continue; return p; } return null; };
+    vis = vis0; const spawns = []; for (let i = 0; i < N; i++) { const p = pick(spawns, gap + .3) || pick(spawns, gap + .05); if (p) spawns.push(p); } S.crowdShort = N - spawns.length;
+    const minGapPlan = (P, Q) => { let m = 1e9; for (let t = t0; t <= t1; t += 1 / 15) { const a = P.at(t), b = Q.at(t); m = Math.min(m, Math.hypot(a.x - b.x, a.z - b.z)); } return m; };
+    spawns.forEach((sp, i) => {
+      let best = null;
+      for (let attempt = 0; attempt < 70 && !best; attempt++) {
+        const still = i < (o.idlers ?? 2) || attempt > 66; vis = o.goalsAnywhere ? (p => true) : vis0;   // goals may lie off-screen: people walk out of and into frame   // a few stay put (idling, turning to look); late fallbacks stand still too
+        const keys = [[t0 - 5, sp[0], sp[1]]], turns = [], speed = lerp(1.35, 1.75, rnd2()), yawStart = rnd2() * Math.PI * 2 - Math.PI; let yawNow = yawStart;
+        if (!still) {
+          let cur = sp, t = t0 + (attempt % 4) * .45 + rnd2() * (o.stagger ?? 1.2); const legs = rnd2() < .5 ? 2 : 1;   // retries also try later departures
+          for (let L = 0; L < legs && t < t1 - 1.2; L++) {
+            let goal = null; for (let g = 0; g < 60 && !goal; g++) { const c = pick([...plans.map(p => p.rest || [9e9, 9e9]), ...spawns.filter((_, k) => k > i), ...plans.filter(p => p.still).map(p => p.sp)], gap + .25); if (c && Math.hypot(c[0] - cur[0], c[1] - cur[1]) > (o.legMin ?? 1.8) && Math.hypot(c[0] - cur[0], c[1] - cur[1]) < (o.legMax ?? 4.2)) goal = c; } if (!goal) { (S._why = S._why || []).push('nogoal'); break; }
+            const route = nav(cur, goal, {...navO, block: [...plans.filter(p => p.still).map(p => [p.sp[0], p.sp[1], gap]), ...spawns.filter((_, k) => k > i).map(q => [q[0], q[1], gap])]}); if (!route) { (S._why = S._why || []).push('noroute'); continue; }
+            let d = 0; for (let k = 1; k < route.length; k++) d += Math.hypot(route[k][0] - route[k - 1][0], route[k][1] - route[k - 1][1]);
+            const dur = d / speed / .8; if (t + dur > t1 - .3) { (S._why = S._why || []).push('time ' + d.toFixed(1)); break; }
+            // turn toward the first leg before setting off (stepping turn), then walk
+            { const hd = Math.atan2(route[1][0] - cur[0], route[1][1] - cur[1]), dd = Math.abs(wrap(hd - yawNow)), du = Math.max(.55, dd * .45); turns.push({t: t - du - .12, to: hd, dur: du}); yawNow = hd; }   // the stepping turn finishes before the first step
+            keys.push([t, cur[0], cur[1]]); let acc = 0; for (let k = 1; k < route.length; k++) { acc += Math.hypot(route[k][0] - route[k - 1][0], route[k][1] - route[k - 1][1]); keys.push([t + dur * acc / d, route[k][0], route[k][1]]); }
+            t += dur; cur = goal; const hold = 1.5 + rnd2() * .8, arr = Math.atan2(route[route.length - 1][0] - route[route.length - 2][0], route[route.length - 1][1] - route[route.length - 2][1]);
+            yawNow = arr + (rnd2() < .5 ? -1 : 1) * (.7 + rnd2() * .6); turns.push({t: t + .85, to: yawNow, dur: .75}); keys.push([t + hold, cur[0], cur[1]]); t += hold + 1.5; }
+        }
+        const P = S.path(keys, {acc: .25}); const ok = plans.every(q => minGapPlan(P, q.path) >= gap - .02) && !S.pathClear(P, {r: .45, solids: o.solids});
+        const moved = keys.length > 1; if (!ok) (S._why = S._why || []).push('gap'); if (ok && (moved || still)) best = {path: P, turns, sp, still: keys.length === 1, rest: [keys[keys.length - 1][1], keys[keys.length - 1][2]], yaw0: yawStart};
+      }
+      if (!best) { const P = S.stand(sp[0], sp[1]); best = plans.every(q => minGapPlan(P, q.path) >= gap - .02) ? {path: P, turns: [], sp, still: true, rest: sp, yaw0: 0, failed: true} : {path: P, turns: [], sp, still: true, rest: sp, missing: true}; }
+      plans.push(best);
+    });
+    plans.forEach(p => { p.clearance = S.pathClear(p.path, {r: .3, solids: o.solids}); });
+    return plans;
+  }
+  // arms folded across the chest by IK (each hand to the opposite elbow): reads from any angle, no hand-tuned joint angles
+  function armsCrossed(ch, k) { if (k <= 0) return; const u = ch.userData, f = new THREE.Vector3(Math.sin(ch.rotation.y), 0, Math.cos(ch.rotation.y)), l = new THREE.Vector3(Math.cos(ch.rotation.y), 0, -Math.sin(ch.rotation.y));
+    u.chest.updateWorldMatrix(true, false); const c = u.chest.getWorldPosition(new THREE.Vector3());
+    [0, 1].forEach(i => { const sd = i ? 1 : -1; M2.reach(ch, i, c.clone().addScaledVector(f, .34 + .03 * i).addScaledVector(l, -sd * .2).add(new THREE.Vector3(0, .25 + .04 * i, 0)), k); }); }
+  Object.assign(S, {armsCrossed, grip, carry, prime, beats, listen, nav, crowd});
+})();
+// varied extras from the shared rig: never a recolour of Max, never a copy of a real person
+function makePerson(seed) {
+  const r = rnd(seed * 13 + 5), pickC = a => a[Math.floor(r() * a.length)];
+  const skin = pickC([0xf0c39c, 0xd9a07a, 0xb97a56, 0x8a5a3a, 0xf6d2b4, 0x6e4430]), hair = pickC([0x15100e, 0x3a2416, 0x7a4a24, 0xc8a060, 0x9a9a9a, 0x2a1a30]);
+  const shirt = pickC([0x3a6a9a, 0x5a8a4a, 0xc86a3a, 0x7a4a8a, 0xe0c050, 0x2a9a9a, 0xd0d0d0, 0x4a4a5a, 0xb04a6a]), pants = pickC([0x2f3c56, 0x3a3a3a, 0x5a4a3a, 0x4a5a3a, 0x6a6a7a]);
+  const ch = makeChar({skin, hair, shirt, sleeve: r() < .3 ? skin : shirt, pants, seed, fringe: r() < .6, cowlick: r() < .25, shades: r() < .12, belt: r() < .3 ? 0x2a1a10 : null, collar: r() < .25 ? 0xffffff : null});
+  if (r() < .5) addBrows(ch, .05);
+  ch.name = 'Extra' + seed; return ch;
+}

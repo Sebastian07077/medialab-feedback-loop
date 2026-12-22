@@ -1,3 +1,5 @@
+> **Superseded on 2026-12-22 by `../template_ep007/`.** Start new episodes there. The reuse table and the traps below still apply.
+
 # Episode template (from Ep006)
 
 Every new What If episode starts here, not from an empty scene. This is the Ep006 engine as it stands after the 78.4 s cut, with the fixes found in the benchmark review. It isn't a new engine.

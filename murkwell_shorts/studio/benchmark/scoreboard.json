@@ -1,0 +1,35 @@
+[
+ {
+  "name": "ep006",
+  "note": "80.6 s cut",
+  "measured": {
+   "front_medium_dialogue_pct": 42,
+   "repeats_pct": 22,
+   "reaction_pct": 11,
+   "off_eye_level_pct": 0,
+   "over_shoulder_or_two_pct": 26,
+   "foreground_pct": 39,
+   "distinct_dialogue_setups_per_10": 8.95,
+   "face_median": 1,
+   "body_median": 0.75,
+   "performance_change_median": 0.21,
+   "clean_pass_pct": 35
+  }
+ },
+ {
+  "name": "ep007",
+  "measured": {
+   "front_medium_dialogue_pct": 68,
+   "repeats_pct": 9,
+   "reaction_pct": 9,
+   "off_eye_level_pct": 0,
+   "over_shoulder_or_two_pct": 14,
+   "foreground_pct": 15,
+   "distinct_dialogue_setups_per_10": 6.82,
+   "face_median": 0.86,
+   "body_median": 0.67,
+   "performance_change_median": 0.44,
+   "clean_pass_pct": 62
+  }
+ }
+]

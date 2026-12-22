@@ -1,0 +1,347 @@
+// ===================== Episode 006: "What if you could see everyone's price?" =====================
+// Ep003-005 scene machinery (e3Scene / e3Add / e3A / CINE keys / e3Shots). K from timeline.json (e6_timeline.py).
+// Every price on screen lives in E6.P (one line each); the overlay draws it above its owner's head (ep6_main.part).
+const E6 = {P: {gf: '$500', bf: '$20', cash: '$2,500', cust: '$750', mgr: '$100', cowk: '$50', cous: '$300', exf: '$0', wait: '$1,000,000'},
+  NAMES: {gf: 'Jess', bf: 'Dre', cous: 'Tasha'}, tags: []};
+// framing for this episode: every close-up leaves headroom for the price above the head (the number never sits on a face)
+Object.assign(CINE.TYPES.cu, {fh: 3.6, eye: .44}); Object.assign(CINE.TYPES.mcu, {fh: 4.9, eye: .43}); Object.assign(CINE.TYPES.ms, {fh: .95, eye: .36});
+CINE.TYPES.ecu = Object.assign({}, CINE.TYPES.ecu, {fh: 1.5, eye: .45});
+// tag(ch, t0, t1, text|fn, kind): the price follows the head; kind 'red' | 'green'
+function e6Tag(ch, t0, t1, text, kind = 'red', o = {}) { const tg = {ch, t0, t1, text, kind, ...o}; E6.tags.push(tg); return tg; }
+const e6UIshot = (sc, a, b, ui, keys, o = {}) => [a, b, keys, {stage: o.stage || 'ui', ui, qa: {ui: true}, ...o}];
+// a simple, deterministic subject-relative camera: from a character's eye, along yaw (radians, world), at distance d, height dy; looks at the eye + lookOff
+function e6Cam(sc, t, ch, yaw, d, dy, lookOff = [0, 0, 0], fov = 36) { e3Pose(sc, t); ch.updateMatrixWorld(true); const u = ch.userData, e = u.head.getWorldPosition(new THREE.Vector3()).add(V(0, .4, 0));
+  const pos = e.clone().add(V(Math.sin(yaw) * d, dy, Math.cos(yaw) * d)); const look = e.clone().add(V(...lookOff)); return [t, pos.toArray().map(v => +v.toFixed(3)), look.toArray().map(v => +v.toFixed(3)), fov]; }
+const e6Yaw = ch => ch.rotation.y;
+// point-of-view: from just behind the viewer's eyes to a point above the target's head (so the number is framed in)
+function e6POV(sc, t, viewer, target, o = {}) { e3Pose(sc, t); viewer.updateMatrixWorld(true); target.updateMatrixWorld(true);
+  const ve = viewer.userData.head.getWorldPosition(new THREE.Vector3()).add(V(0, .42, 0)), te = target.userData.head.getWorldPosition(new THREE.Vector3()).add(V(0, o.up ?? .55, 0));
+  const dir = te.clone().sub(ve).normalize(); const pos = ve.clone().addScaledVector(dir, o.fwd ?? .35).add(V(...(o.off || [0, 0, 0])));
+  return [t, pos.toArray().map(v => +v.toFixed(3)), te.toArray().map(v => +v.toFixed(3)), o.fov || 30]; }
+// explicit subject-relative framing (the rig): type sets the frame height (world units at the subject), eye = eye line from the top of frame,
+// rel = yaw off the subject's facing (or abs = world yaw), h = lens height above the eye line, side = lateral shift of the look point (frame widths)
+const E6F = {cu: 2.3, mcu: 3.1, ms: 4.5, mls: 5.6};
+function e6Eye(ch) { ch.updateMatrixWorld(true); return ch.userData.head.getWorldPosition(new THREE.Vector3()).add(V(0, .42, 0)); }
+function e6C(sc, t, ch, o = {}) { e3Pose(sc, t); const E = o.at ? o.at.clone() : e6Eye(ch), F = (o.frame || E6F[o.type || 'mcu']) * (o.k || 1), fov = o.fov || 44, d = o.d || F / (2 * Math.tan(fov * Math.PI / 360));
+  const yaw = (o.abs ?? ch.rotation.y) + (o.rel || 0), h = o.h ?? .15, pos = E.clone().add(V(Math.sin(yaw) * d, h, Math.cos(yaw) * d));
+  const look = E.clone().add(V(0, h - (.5 - (o.eye ?? .42)) * F, 0)); if (o.side) look.add(V(Math.cos(yaw), 0, -Math.sin(yaw)).multiplyScalar(o.side * F * 9 / 16));
+  if (o.off) pos.add(V(...o.off)); const k = [t, pos.toArray().map(v => +v.toFixed(3)), look.toArray().map(v => +v.toFixed(3)), fov]; k.intent = {type: o.type || 'mcu', subj: [ch.name]}; return k; }
+function e6CT(sc, a, b, ch, o = {}, push = .93) { const k0 = e6C(sc, a, ch, o), k1 = e6C(sc, b, ch, {...o, k: (o.k || 1) * push}); k1.intent = k0.intent; return [k0, k1]; }
+function e6Two(sc, t, A, B, o = {}) { e3Pose(sc, t); const at = e6Eye(A).add(e6Eye(B)).multiplyScalar(.5).add(V(...(o.shift || [0, 0, 0]))); const k = e6C(sc, t, A, {...o, at, type: 'ms', frame: o.frame || 4.6}); k.intent = {type: 'two', subj: [A.name, B.name]}; return k; }
+function e6TwoT(sc, a, b, A, B, o = {}, push = .95) { return [e6Two(sc, a, A, B, o), e6Two(sc, b, A, B, {...o, frame: (o.frame || 4.6) * push})]; }
+function e6Push(k, f = .9, dfov = -2) { const [t, p, l, fov] = k; const P = V(...p), L = V(...l); const p2 = L.clone().add(P.clone().sub(L).multiplyScalar(f)); return [t, p2.toArray(), l, fov + dfov]; }
+const e6Keys = (k0, t1, f = .93, dfov = -1) => { const k1 = e6Push(k0, f, dfov); k1[0] = t1; return [k0, k1]; };
+// ---------- props ----------
+function e6Ctrl(ch, k) { if (k <= 0) return; const u = ch.userData; u.arms.forEach((a, i) => { a.rotation.x = lerp(a.rotation.x, window.E6_CTRL_X ?? -.9, k); a.rotation.z = lerp(a.rotation.z, (i ? 1 : -1) * (window.E6_CTRL_Z ?? -.6), k); }); u.elbows.forEach(e => e.rotation.x = lerp(e.rotation.x, window.E6_CTRL_E ?? -.2, k)); }
+function e6Props() {
+  const P = {};
+  P.cash = e4Prop(g => { for (let i = 0; i < 5; i++) { const b = box(.32, .012, .15, std(0x6aa06a, {map: null, roughness: .8}), (i % 2) * .02 - .01, i * .013, (i % 3) * .01, g); b.rotation.y = (i - 2) * .06; } box(.08, .07, .155, 0xc8b070, .0, .035, 0, g); });
+  P.wallet = e4Prop(g => { box(.22, .05, .15, std(0x5a3a22, {map: null, roughness: .6}), 0, 0, 0, g); box(.16, .02, .02, 0x2a1a10, 0, .03, -.06, g); });
+  P.bill = e4Prop(g => { const t = canvasTex(256, 120, (x, w, h) => { x.fillStyle = '#a8c89a'; x.fillRect(0, 0, w, h); x.strokeStyle = '#3a6a3a'; x.lineWidth = 8; x.strokeRect(6, 6, w - 12, h - 12); x.fillStyle = '#2a5a2a'; x.font = `900 ${h * .5}px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('20', w * .2, h * .5); x.fillText('20', w * .8, h * .5);
+      x.fillStyle = '#6a8a5a'; x.beginPath(); x.arc(w / 2, h / 2, h * .32, 0, 7); x.fill(); });
+    const m = new THREE.Mesh(new THREE.BoxGeometry(.42, .2, .01), [std(0x9ab88a), std(0x9ab88a), std(0x9ab88a), std(0x9ab88a), std(0xffffff, {map: t, roughness: .8}), std(0xffffff, {map: t, roughness: .8})]); g.add(m); });
+  P.pad = e4Prop(g => { box(.3, .07, .15, 0x22252b, 0, 0, 0, g); box(.05, .03, .05, 0xd84a3a, .08, .045, 0, g); box(.05, .03, .05, 0x3a8ad8, -.08, .045, 0, g); });
+  P.pad2 = e4Prop(g => { box(.3, .07, .15, 0xe8e8ec, 0, 0, 0, g); box(.05, .03, .05, 0xd84a3a, .08, .045, 0, g); box(.05, .03, .05, 0x3a8ad8, -.08, .045, 0, g); });
+  P.phone = e4Prop(g => { box(.11, .2, .02, 0x15161a, 0, 0, 0, g); box(.112, .202, .012, 0x5a6472, 0, 0, -.006, g); box(.045, .045, .008, 0x2a2f38, -.025, .065, -.015, g); [0, 1].forEach(i => box(.014, .014, .006, 0x9fb4c8, -.025, .055 + i * .02, -.02, g));   /* lighter back with a camera, so it reads as a phone when it lies face down (E6-40) */ const s = box(.1, .18, .005, std(0x2a4a6a, {emissive: 0x6aa0e8, emissiveIntensity: .9, map: null}), 0, 0, .012, g); s.userData.noFx = true; g.userData.scr = s; });
+  P.plate = e4Prop(g => { cyl(.22, .19, .03, 0xf6f2ea, 0, 0, 0, g, 22); cyl(.13, .13, .04, 0xd8a050, -.03, .035, 0, g, 16); cyl(.12, .12, .035, 0xc8903a, -.03, .07, 0, g, 16); box(.06, .02, .06, 0xffe8a0, -.03, .095, 0, g);
+    const egg = cyl(.07, .07, .015, 0xffffff, .1, .025, .07, g, 14); cyl(.03, .03, .02, 0xf2b81a, .1, .035, .07, g, 10); [0, 1].forEach(i => box(.14, .015, .035, 0xb8583a, .1, .03 + i * .012, -.08 + i * .05, g).rotation.y = .3); });
+  P.thumb = e4Prop(g => { box(.1, .21, .1, std(0x9a6440, {map: null}), 0, .08, 0, g); });
+  P.mug = e4Prop(g => { cyl(.07, .06, .14, std(0xf2efe8, {map: null}), 0, .07, 0, g, 12); cyl(.06, .06, .01, 0x4a2a14, 0, .13, 0, g, 12); });
+  return P;
+}
+function e6Mom() { const hair = 0x8a7c72; const ch = makeChar({skin: 0xf2c8a6, hair, bun: hair, shirt: 0xb294b2, sleeve: 0xb294b2, pants: 0x4a4a5a, seed: 61}); const u = ch.userData;
+  box(.12, .5, .6, hair, -.38, .42, -.02, u.head); box(.12, .5, .6, hair, .38, .42, -.02, u.head);
+  [-1, 1].forEach(s => box(.2, .9, .03, std(0x9a7a9a, {map: TX.cloth}), s * .27, .0, .245, u.chest)); box(.3, .7, .02, 0xf2ece0, 0, .05, .24, u.chest);   // cardigan over a cream top
+  addBrows(ch, .05); e4Necklace(ch); e4Lids(ch, 0xf2c8a6); ch.name = 'Mom'; return ch; }
+function e6MakeCast() {
+  const c = {};
+  c.max = makeMax('hoodie'); c.max.name = 'Max'; e4Lids(c.max, MAX_SKIN);
+  c.gf = makeGF(); c.gf.name = 'Jess'; e4Lids(c.gf, 0xd9a07a);
+  c.bf = makeChar({skin: 0x9a6440, hair: 0x15100e, shirt: 0x2f5fb8, sleeve: 0x2f5fb8, pants: 0x3a3a44, seed: 71}); addBrows(c.bf, .06); e4Lids(c.bf, 0x9a6440); c.bf.name = 'Dre';
+  { const u = c.bf.userData; box(.78, .22, .7, 0xe8742a, 0, .78, -.02, u.head); box(.8, .06, .72, 0xc85a1a, 0, .68, -.02, u.head); box(.5, .3, .02, 0xffffff, 0, .1, .238, u.chest); box(.3, .1, .01, 0x2f5fb8, 0, .12, .25, u.chest); }   // beanie, a printed tee
+  c.cash = makeChar({skin: 0xc8946a, hair: 0x2a1a10, shirt: 0xc88a2a, sleeve: 0xc88a2a, pants: 0x2a2a2a, badge: true, seed: 121}); addBrows(c.cash, .05); e4Lids(c.cash, 0xc8946a); c.cash.name = 'Cashier';
+  { const u = c.cash.userData; box(.78, .12, .7, 0xc88a2a, 0, .76, -.02, u.head); box(.5, .05, .3, 0xc88a2a, 0, .7, .45, u.head); }   // store cap
+  c.cust = makeChar({skin: 0xf0c39c, hair: 0x7a4a24, shirt: 0x7a4a8a, sleeve: 0x7a4a8a, pants: 0x2f3c56, fringe: true, seed: 131}); addBrows(c.cust, .05); c.cust.name = 'Customer';
+  c.mgr = makeChar({skin: 0xe9b48e, hair: 0x6a5a4a, shirt: 0xa9c2dc, sleeve: 0xa9c2dc, pants: 0x3b3f46, tie: 0x8a1f1f, collar: 0xffffff, seed: 21}); addBrows(c.mgr, .06); e4Lids(c.mgr, 0xe9b48e); c.mgr.name = 'Manager'; box(.74, .08, .66, 0xe0a37e, 0, .64, 0, c.mgr.userData.head);
+  c.cowk = makeChar({skin: 0xf0c8a8, hair: 0xa8622a, bun: 0xa8622a, glasses: true, shirt: 0xe8dcc8, sleeve: 0xe8dcc8, pants: 0x3a3a4a, seed: 141}); addBrows(c.cowk, .045); e4Lids(c.cowk, 0xf0c8a8); c.cowk.name = 'Coworker';
+  c.cous = makeChar({skin: 0x8a5a3a, hair: 0x15100e, bun: 0x15100e, shirt: 0xd86a2a, sleeve: 0xd86a2a, pants: 0x2f3c56, seed: 151}); addBrows(c.cous, .05); e4Lids(c.cous, 0x8a5a3a); c.cous.name = 'Tasha';
+  { const u = c.cous.userData; [-1, 1].forEach(s => box(.03, .1, .03, std(0xe8c050, {map: null, metalness: .9, roughness: .2}), s * .37, .18, .1, u.head)); }
+  c.exf = makeChar({skin: 0xe8c0a0, hair: 0x8a6a3a, shirt: 0x5a5a6a, sleeve: 0x5a5a6a, pants: 0x2a2a30, fringe: true, seed: 161}); addBrows(c.exf, .05); e4Lids(c.exf, 0xe8c0a0); c.exf.name = 'ExFriend';
+  { const u = c.exf.userData; box(.78, .14, .7, 0x2a2a30, 0, .74, -.02, u.head); box(.5, .05, .32, 0x2a2a30, 0, .68, .46, u.head); }
+  c.wait = makeChar({skin: 0xf2d4bc, hair: 0xdcd8d4, bun: 0xdcd8d4, glasses: true, shirt: 0xe89aaa, sleeve: 0xe89aaa, pants: 0x5a5a6a, badge: true, seed: 171}); addBrows(c.wait, .04); e4Lids(c.wait, 0xf2d4bc); c.wait.name = 'Waitress';
+  { const u = c.wait.userData; box(.62, .8, .03, 0xfbf8f2, 0, -.2, .245, u.chest); box(.74, .12, .66, 0xdcd8d4, 0, .62, -.02, u.head); }   // apron; grey hair
+  c.mom = e6Mom();
+  c.ext = []; for (let i = 0; i < 8; i++) c.ext.push(makePerson(700 + i * 11));
+  c.P = e6Props(); E6.c = c; return c;
+}
+function buildEp6() {
+  if (!E4.lowY) E4.lowY = (ch, skip = []) => { ch.updateMatrixWorld(true); let m = 9; ch.traverse(o => { if (!o.isMesh || skip.some(s => { let q = o; while (q) { if (q === s) return true; q = q.parent; } return false; })) return; let q = o, v = true; while (q) { if (!q.visible) v = false; q = q.parent; } if (v) m = Math.min(m, new THREE.Box3().setFromObject(o).min.y); }); return m; };
+  const c = e6MakeCast();
+  e5BuildRestaurant(); e3BuildBedroom(); e3BuildMarket(); buildFlat(); e3BuildOffice(); buildTown2(); e6BuildDiner(); e6BuildKitchen();
+  if (E5S.tv) E5S.tv.visible = false;
+  e6Restaurant(c); e6Bedroom(c); e6Store(c); e6Couch(c); e6Montage(c); e6Alone(c); e6Diner(c); e6Kitchen(c);
+  e3Shots();
+}
+const E6_CHAIR_D = window.E5_CHAIR_D = .84; window.E5_MAIN_D = .8;   // their own table: chairs .15 further out so seated hips (moved to the seat front for the legs) end where ep005 had them   // E6: background diners' chairs sit further from the round tables so they never sit through the tabletop
+const E6_SEAT_FWD = +(window.E6_SEAT_FWD ?? .2);   // E6-xx: hips sit toward the front edge of block chairs so the shins hang in front of the seat instead of inside it
+const e6SeatA = (seat0, sitK = () => 1, fwd = E6_SEAT_FWD) => { const y = seat0.yaw || 0, seat = {...seat0, x: seat0.x + Math.sin(y) * fwd, z: seat0.z + Math.cos(y) * fwd}; return {path: STAGE.stand(...STAGE.seatFront(seat)), seat, sitK}; };
+function e6HidePropsExcept(keep) { Object.values(E6.c.P).forEach(p => { if (!keep.includes(p)) p.visible = false; }); }
+// ======================= THE RESTAURANT: S1 (cold open, her $500), S3 (the girlfriend) =======================
+function e6Restaurant(c) {
+  const R = SETS.restaurant, Sd = R.userData.seats, max = c.max, gf = c.gf, P = c.P, named = {max, gf};
+  const rs = e3Scene('rest', R); R.updateMatrixWorld(true);
+  const T = V((Sd.ex.x + Sd.bf.x) / 2, 1.06, (Sd.ex.z + Sd.bf.z) / 2);   // table centre, top surface
+  E6.cashAt = T.clone().add(V(.06, .0, .14)); E6.restT = T;
+  const pullUp = t => sstep(K.wallet + .05, K.wallet + .45, t) * (1 - sstep(K.cash + .25, K.cash + .5, t));   // wallet out, cash up
+  e3Add(rs, gf, e3A({...e6SeatA(Sd.ex, undefined, .17), seed: 92, energy: .3, yaw0: 0,
+    look: [[0, 'max', .05], [K.cash - .05, 'max', .05], [K.eyes_down + .25, [E6.cashAt.x, E6.cashAt.z], .55], [K.gf_what + .3, [E6.cashAt.x, E6.cashAt.z], .4], [K.gf_what_end - .2, 'max', .1]],
+    talk: [[K.gf_never, K.gf_never_end], [K.gf_absolutely, K.gf_absolutely_end], [K.gf_what, K.gf_what_end]], gesture: false,
+    emotion: t => t < K.gf_absolutely - .1 ? 'happy' : t < K.gf_absolutely_end + .1 ? 'cold' : t < K.eyes ? 'neutral' : t < K.gf_what ? 'surprised' : 'sly',
+    beats: [[K.gf_never + .3, 'tilt', .5, 1.2], [K.gf_absolutely + .05, 'shake', .4, .7], [K.eyes_down + .1, 'browUp', .7, 1.0], [K.gf_what - .2, 'leanIn', .8, 2.0]]}, named));
+  e3Add(rs, max, e3A({...e6SeatA(Sd.bf, undefined, .17), seed: 3, energy: .3, yaw0: E3PI,
+    look: [[0, 'gf', .05], [K.max_money - .5, [Sd.ex.x, Sd.ex.z], -.32], [K.max_money + .15, 'gf', .05], [K.wallet, [T.x, T.z], .35], [K.cash + .45, 'gf', .05]],
+    talk: [[K.max_money, K.max_money_end]], gesture: false,
+    emotion: t => t < K.o_max ? 'surprised' : t < K.s3 ? 'awe' : t < K.max_money - .5 ? 'neutral' : t < K.wallet ? 'cold' : t < K.gf_what ? 'neutral' : t < K.stare ? 'hurt' : 'cold',
+    beats: [[K.o_max + .05, 'browUp', 1, 1.6], [K.max_money - .45, 'browKnit', .5, .8], [K.stare + .1, 'sigh', .5, 1.0]],
+    pose: (ch, t) => { const k = pullUp(t); if (k > 0) { ch.updateMatrixWorld(true); const f = e3Fwd(ch), hp = ch.userData.chest.getWorldPosition(new THREE.Vector3()).addScaledVector(f, .55).add(V(0, -.05, 0));
+        const reachT = sstep(K.cash - .1, K.cash + .2, t); M2.reach(ch, 1, reachT > 0 ? hp.clone().lerp(E6.cashAt.clone().add(V(0, .12, 0)), reachT) : hp, k); } }}, named));
+  // two diners in the background (living room): talking to each other
+  [[2.4, 1.4, 0], [-3.4, .2, 1]].forEach(([x, z, i]) => { const S = 1.3; [[0, -E6_CHAIR_D, 0], [0, E6_CHAIR_D, E3PI]].forEach(([dx, dz, yaw], j) => { const seat = {x: x * S, z: (z + dz) * S, yaw, h: .48 * S}; const p = c.ext[i * 2 + j];
+    e3Add(rs, p, e3A({...e6SeatA(seat, undefined, +(window.E6_EXT_FWD ?? .28)), seed: 600 + i * 2 + j, energy: .3, yaw0: yaw, look: [[0, null, .15]], emotion: j ? 'happy' : 'neutral', talk: [[.3 + j * 1.9 + i, 1.6 + j * 1.9 + i], [4.5 + j * 2 + i, 6 + j * 2 + i], [K.s3 + j * 2.2 + i, K.s3 + 1.6 + j * 2.2 + i], [K.s3 + 5 + j * 2, K.s3 + 6.4 + j * 2]]}, {})); }); });
+  rs.post = t => { e6HidePropsExcept([P.cash, P.wallet]);
+    const up = pullUp(t), onT = t >= K.cash + .25 && t < K.s4;
+    if (up > .05 && t < K.cash + .25) { e3Hold1(P.cash, max, 1, true, {fw: .04, dy: -.03}); P.cash.rotation.y += .3; } else if (onT) { if (P.cash.parent !== R) R.add(P.cash); P.cash.visible = true; P.cash.position.copy(E6.cashAt); P.cash.rotation.set(0, .35, 0); } else P.cash.visible = false;
+    P.wallet.visible = false; };
+  E6.tags.push(e6Tag(gf, K.tag_gf0 ?? 0, K.s2, () => E6.P.gf), e6Tag(gf, K.s3, K.s4, () => E6.P.gf));
+  // cameras
+  const gfMCU = (a, b, o = {}) => CINE.track(rs, a, b, {type: 'mcu', subj: gf, side: o.side ?? -.3, ...o}, {step: .6, dolly: .94});
+  const mxMCU = (a, b, o = {}) => CINE.track(rs, a, b, {type: 'mcu', subj: max, side: o.side ?? .3, ...o}, {step: .6, dolly: .94});
+  rs.shots = [
+    // S1 cold open: her (smiling, $500), then (after the couch insert) his stunned close-up
+    [0, K.o_bf, e6CT(rs, 0, K.o_bf, gf, {rel: .5, fov: 42}, .78), {stage: 'warm', fill: 6}],
+    [K.o_max, K.s2, e6CT(rs, K.o_max, K.s2, max, {type: 'cu', rel: -.55, fov: 44}, .9), {stage: 'warm', fill: 6}],
+    // S3: shot / reverse shot, the wallet, the cash insert, her eyes, the turn, his stare
+    [K.s3, K.gf_never_end + .12, e6CT(rs, K.s3, K.gf_never_end + .12, gf, {rel: .48, fov: 40, frame: 3.4}, .94), {stage: 'warm', fill: 6}],
+    [K.gf_never_end + .12, K.max_money_end + .1, e6CT(rs, K.gf_never_end + .12, K.max_money_end + .1, max, {rel: -.7}, .95), {stage: 'warm', fill: 6}],
+    [K.max_money_end + .1, K.wallet, e6CT(rs, K.max_money_end + .1, K.wallet, gf, {rel: .5}, .95), {stage: 'warm', fill: 6}],
+    [K.wallet, K.cash, e6CT(rs, K.wallet, K.cash, max, {type: 'ms', rel: -1.0, frame: 3.6, fov: 52}, .97), {stage: 'warm', fill: 6}],
+    [K.cash, K.eyes, (() => { const c0 = E6.cashAt.clone(); return [[K.cash, c0.clone().add(V(-1.05, .9, -.35)).toArray(), c0.clone().add(V(0, .04, 0)).toArray(), 40], [K.eyes, c0.clone().add(V(-.95, .8, -.32)).toArray(), c0.clone().add(V(0, .04, 0)).toArray(), 38]]; })(), {stage: 'warm', fill: 1.2, exposure: .55, qa: {insert: true}}],
+    [K.eyes, K.gf_what - .05, e6CT(rs, K.eyes, K.gf_what - .05, gf, {frame: 2.0, eye: .46, rel: .8, fov: 38}, .97), {stage: 'warm', fill: 6}],
+    [K.gf_what - .05, K.stare, e6CT(rs, K.gf_what - .05, K.stare, gf, {rel: .8, frame: 2.9}, .93), {stage: 'warm', fill: 6}],
+    [K.stare, K.s4, e6CT(rs, K.stare, K.s4, max, {type: 'cu', rel: -.6}, .9), {stage: 'warm', fill: 6}],
+  ];
+  E6.rs = rs;
+}
+// ======================= THE BEDROOM: S2 he wakes =======================
+function e6Bedroom(c) {
+  const B = SETS.bedroom, Sd = B.userData.seats, max = c.max, P = c.P, bd = e3Scene('bed', B);
+  e3Add(bd, max, e3A({...e6SeatA(Sd.A), seed: 3, energy: .25, yaw0: Sd.A.yaw, look: [[0, null, .15], [K.wake + .9, null, .5]], gesture: false, emotion: t => t < K.wake + .9 ? 'tired' : 'happy',
+    beats: [[K.wake + .1, 'sigh', .9, 1.2], [K.wake + 1.1, 'browUp', .5, .8]],
+    pose: (ch, t) => { const st = bump(K.wake + .05, K.wake + .45, K.wake + .75, K.wake + 1.05, t); if (st > 0) [0, 1].forEach(sd => e3Raise(ch, sd, st * .9)); const ph = sstep(K.wake + .85, K.wake + 1.15, t); if (ph > 0) holdPhone(ch, ph, 1); }}, {}));
+  bd.post = t => { e6HidePropsExcept([P.phone]); if (t > K.wake + .9) { e3Hold1(P.phone, max, 1, true, {fw: .06, dy: .02, rx: -.35}); } else P.phone.visible = false; };
+  bd.shots = [[K.wake, K.phone, e6CT(bd, K.wake, K.phone, max, {type: 'ms', rel: -.45, fov: 46}, .94), {stage: 'morning', fill: 5}],
+    e6UIshot(bd, K.phone, K.store, 'love', [CK(bd, K.phone, {type: 'ms', subj: max}), CK(bd, K.store, {type: 'ms', subj: max})], {stage: 'morning'})];
+}
+// ======================= THE STORE: S2 the cashier $2,500, the customer $750 =======================
+function e6Store(c) {
+  const M = SETS.market, max = c.max, cash = c.cash, cust = c.cust, st = e3Scene('store', M), named = {max, cash, cust}, S = 1.3;
+  const LANE = [-2.4 * S, 3.0 * S], CA = [LANE[0] + .55, LANE[1] + .95], MX = [LANE[0] + .25, LANE[1] - 1.15], CU = [1.4, 1.5];
+  E6.storeAt = {CA, MX, CU};
+  e3Add(st, cash, e3A({path: STAGE.stand(...CA), seed: 121, energy: .35, yaw0: E3PI, look: [[0, null, .45], [K.store + .25, 'max', .05], [K.max_what_end + .05, 'max', 0]], talk: [[K.cashier_good, K.cashier_good_end]], gesture: false,
+    emotion: t => t < K.max_what_end ? 'happy' : t < K.pov_cust ? 'worried' : 'neutral', beats: [[K.cashier_good - .15, 'tilt', .5, .8]],
+    pose: (ch, t) => { const k = 1 - sstep(K.store + .1, K.store + .35, t); if (k > 0) { ch.updateMatrixWorld(true); M2.reach(ch, 1, ch.position.clone().addScaledVector(e3Fwd(ch), .65).add(V(-.2, 1.25, 0)), k); } }}, named));
+  e3Add(st, max, e3A({path: STAGE.stand(...MX), seed: 3, energy: .35, yaw0: 0,
+    look: [[0, 'cash', .05], [K.store + .55, [CA[0], CA[1]], -.38], [K.max_what_end + .1, 'cash', .05], [K.pov_cust - .1, [CU[0], CU[1]], -.15], [K.realize, [CA[0], CA[1]], -.35], [K.realize + .5, [CU[0], CU[1]], -.2]],
+    talk: [[K.max_what, K.max_what_end]], gesture: false, emotion: t => t < K.store + .5 ? 'neutral' : t < K.pov_cust ? 'worried' : 'surprised',
+    beats: [[K.max_what - .2, 'browKnit', .7, 1.0], [K.realize + .05, 'browUp', .8, 1.2], [K.pov_cust + .3, 'swallow', .7]]}, named));
+  e3Add(st, cust, e3A({path: STAGE.stand(...CU), seed: 131, energy: .4, yaw0: E3PI * .9, turns: [{t: K.pov_cust + .05, to: 'max', dur: .5}],
+    look: [[0, null, .35], [K.pov_cust + .1, 'max', .05]], gesture: false, emotion: 'neutral', beats: [[K.pov_cust + .55, 'nod', .4]]}, named));
+  // a shopper walking the far aisle (background life)
+  { const p = c.ext[4], a = [3.2 * S, -4.5 * S], b = [3.2 * S, 1.0 * S]; e3Add(st, p, e3A({path: STAGE.path([[K.s2, ...a], [K.s3, ...b]], {acc: .3}), seed: 704, energy: .5, emotion: 'neutral', look: [[0, null, .2]]}, {})); }
+  st.post = t => e6HidePropsExcept([]);
+  E6.tags.push(e6Tag(cash, K.tag_cash, K.s3, () => E6.P.cash), e6Tag(cust, K.tag_cust, K.s3, () => E6.P.cust));
+  st.shots = [
+    [K.store, K.max_what - .1, e6CT(st, K.store, K.max_what - .1, cash, {type: 'mcu', rel: -.4, h: .4, eye: .46}, .98), {stage: 'store', fill: 5}],
+    [K.max_what - .1, K.cash_look, e6CT(st, K.max_what - .1, K.cash_look, max, {rel: window.T_SR2 ?? .95, h: window.T_SH2 ?? .3, eye: window.T_SE2 ?? .5}, .95), {stage: 'store', fill: 5}],
+    [K.cash_look, K.pov_cust, e6CT(st, K.cash_look, K.pov_cust, cash, {rel: window.T_CR ?? -.45, h: window.T_CH ?? .45, eye: window.T_CE ?? .46}, .95), {stage: 'store', fill: 5}],
+    [K.pov_cust, K.realize, [e6POV(st, K.pov_cust + .5, max, cust, {fov: 44}), Object.assign(e6POV(st, K.realize, max, cust, {fov: 41}), {0: K.realize})], {stage: 'store', fill: 4, qa: {subj: ['Customer']}}],
+    [K.realize, K.s3, e6CT(st, K.realize, K.s3, max, {rel: window.T_SR2 ?? .95, h: window.T_SH2 ?? .3, eye: window.T_SE2 ?? .5}, .92), {stage: 'store', fill: 5}],   // R3: the old two-shot from behind the cashier read as Max standing behind the till
+  ];
+}
+// ======================= THE COUCH: S1 (his $20 thumbs-up) and S4 (the best friend) =======================
+function e6Smile(ch, k) {   // upturned mouth corners for a real smile (the stock mouth is a flat bar)
+  const u = ch.userData; if (!u.smileC) { const m = u.mouth.material; u.smileC = [-1, 1].map(sd => { const b = box(.045, .045, .02, m, 0, 0, 0, u.head); b.visible = false; b.userData.sd = sd; return b; }); (E6.smileC = E6.smileC || []).push(...u.smileC); }
+  u.smileC.forEach(b => { b.visible = k > .05; if (!b.visible) return; const hw = .09 * u.mouth.scale.x, hh = .025 * u.mouth.scale.y; b.position.set(u.mouth.position.x + b.userData.sd * (hw + .006), u.mouth.position.y + hh + .012 * k, u.mouth.position.z); b.rotation.z = b.userData.sd * .55 * k; b.scale.setScalar(.4 + .6 * k); }); }
+function e6TVinsert(sc, a, b) {   // the paused screen, square on, from the sofa side
+  const tv = E6.tv; tv.updateMatrixWorld(true); const c = E6.tvScr.getWorldPosition(new THREE.Vector3()), n = new THREE.Vector3(0, 0, 1).applyQuaternion(tv.getWorldQuaternion(new THREE.Quaternion()));
+  const sd = new THREE.Vector3(0, 1, 0).cross(n).normalize(), p0 = c.clone().addScaledVector(n, window.T_TD ?? 1.5).addScaledVector(sd, window.T_TS ?? -.6).add(V(0, .3, 0)), p1 = c.clone().addScaledVector(n, (window.T_TD ?? 1.5) - .1).addScaledVector(sd, (window.T_TS ?? -.6) + .05).add(V(0, .28, 0));   /* beside and above the vase on the coffee table */ const F = window.T_TF ?? 54; return [[a, p0.toArray(), c.toArray(), F], [b, p1.toArray(), c.toArray(), F]]; }
+const e6BillEnd = () => K.ask ?? K.s5;   // he keeps the $20 in his hand through the whole reaction shot and swaps to the controller off screen (E6-38)
+function e6Couch(c) {
+  const F = SETS.flat, P = c.P, max = c.max, bf = c.bf, named = {max, bf}, co = e3Scene('couch', F);
+  co.set.userData.solids = co.set.userData.solids || STAGE.solids.filter(m => { let p = m; while (p.parent) p = p.parent; return p === F; }); co.set.userData.bounds = APT.bounds; co.navO = {bounds: APT.bounds, solids: co.set.userData.solids, cacheKey: 'e6couch'};
+  const fwdS = (q, d) => ({...q, x: q.x + Math.sin(q.yaw) * d, z: q.z + Math.cos(q.yaw) * d}), SA = fwdS(APT.seatA, .26), SB = fwdS(APT.seatB, .26);
+  // the TV facing the sofa (same spot as Ep003), screen shows the game until he pauses
+  if (!E6.tv) { const tv = new THREE.Group(); tv.position.set(-1.05, 0, -.45); tv.rotation.y = -E3PI / 2; F.add(tv); box(1.5, .45, .42, tex('wood', 0x4a3424), 0, .225, 0, tv); box(1.62, .95, .07, 0x111111, 0, 1.0, 0, tv);
+    E6.tvScr = screenMesh(tv, 1.5, .84, 0, 1.0, .04, (g, w, h, k) => { const paused = k === 1, off = k === 2; if (off) { g.fillStyle = '#050608'; g.fillRect(0, 0, w, h); return; } const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#3a6ad8'); gr.addColorStop(1, '#8ad0f0'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#3a9a4a'; g.fillRect(0, h * .72, w, h * .28); g.fillStyle = '#f2b81a'; g.fillRect(w * .2, h * .5, w * .08, h * .22); g.fillStyle = '#d84a3a'; g.fillRect(w * .66, h * .46, w * .1, h * .26); g.fillStyle = '#ffffff'; g.font = `900 ${h * .09}px ${FONT}`; g.textAlign = 'left'; g.fillText('P1 ▮▮▮▮▮▯', w * .04, h * .12); g.textAlign = 'right'; g.fillText('P2 ▮▮▮▮▯▯', w * .96, h * .12);
+      if (paused) { g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `900 ${h * .2}px ${FONT}`; g.fillText('PAUSED', w / 2, h * .58); } }, {res: 320});
+    E6.tvScr.userData.noFx = true; E6.tv = tv; STAGE.solid(tv.children[0], {name: 'tv console'}); }
+  const L = new THREE.PointLight(0x8ab8ff, 2.2, 5, 1.6); L.position.set(-1.4, 1.4, -.45); F.add(L); E6.tvLight = L;
+  const playing = t => t < K.pause1 + .15 || (t > K.o_bf - .05 && t < K.s2);
+  e3Add(co, bf, e3A({...e6SeatA(SA), seed: 71, energy: .3, yaw0: E3PI / 2,
+    look: [[0, 'max', .05], [K.s4, [-2.2, -.45], .15], [K.twenty + .1, 'max', .25], [K.fpause + .05, 'max', .2], [K.friend_who_end + .2, 'max', .05], ...(K.ask ? [[K.ask - .7, null, .08]] : [])],
+    talk: [[K.friend_never, K.friend_never_end], [K.friend_who, K.friend_who_end]], gesture: false,
+    emotion: t => t < K.s2 ? 'happy' : t < K.twenty + .1 ? 'happy' : t < K.fpause + .1 ? 'surprised' : 'sly',
+    beats: [[K.friend_never + .2, 'nod', .5], [K.twenty + .12, 'browUp', 1, .8], [K.fpause + .1, 'leanIn', .7, 1.6]],
+    pose: (ch, t) => { const thumbs = t < K.s2; if (thumbs) { ch.updateMatrixWorld(true); const f = e3Fwd(ch), r = e3Side(ch); M2.reach(ch, 0, ch.userData.chest.getWorldPosition(new THREE.Vector3()).addScaledVector(f, .58).addScaledVector(r, .42).add(V(0, -.14, 0)), sstep(K.o_bf - .3, K.o_bf + .1, t)); }
+      else e6Ctrl(ch, 1); }}, named));
+  e3Add(co, max, e3A({...e6SeatA(SB), seed: 3, energy: .3, yaw0: E3PI / 2,
+    look: [[0, [-2.2, -.45], .15], [K.tag_bf + .1, [SA.x, SA.z], -.35], [K.max_bro - .1, 'bf', .05], [K.fpause + .1, null, .25]],
+    talk: [[K.max_bro, K.max_bro_end]], gesture: false,
+    emotion: t => t < K.tag_bf ? 'happy' : t < K.max_bro ? 'surprised' : t < K.twenty ? 'neutral' : t < K.disap ? 'neutral' : 'hurt',
+    beats: [[K.tag_bf + .15, 'browUp', .9, 1.0], [K.disap + .1, 'sigh', .8, 1.2]],
+    pose: (ch, t) => { const up = bump(K.twenty - .15, K.twenty + .2, e6BillEnd() - .05, e6BillEnd(), t); e6Ctrl(ch, 1 - up); if (up > 0) { ch.updateMatrixWorld(true); const f = e3Fwd(ch), r = e3Side(ch); M2.reach(ch, 1, ch.userData.chest.getWorldPosition(new THREE.Vector3()).addScaledVector(f, .62).addScaledVector(r, -.35).add(V(0, t < K.fpause + .1 ? .12 : -.04, 0)), up); } }}, named));   /* the bill sits lower for the reaction shot so it clears his mouth; the change happens during the PAUSED insert */
+  co.post = t => { e6HidePropsExcept([P.pad, P.pad2, P.bill, P.thumb]); if (t < K.s2 && t > K.o_bf - .1) { const gp = STAGE.grip(bf, 0); if (P.thumb.parent !== F) F.add(P.thumb); P.thumb.visible = true; P.thumb.position.copy(gp).add(V(0, .1, 0)); P.thumb.rotation.set(0, bf.rotation.y, 0); } else P.thumb.visible = false; E6.tvScr.userData.set(t < K.fpause ? 0 : 1);
+    e3Hold2(P.pad, bf, t >= K.s2 || t < K.o_bf - .35); const mUp = bump(K.twenty - .15, K.twenty + .2, e6BillEnd() - .05, e6BillEnd(), t); e3Hold2(P.pad2, max, mUp < .3);
+    if (mUp > .3) { e3Hold1(P.bill, max, 1, true, {fw: .06, dy: .12, rx: 0, ry: E3PI / 2}); } else P.bill.visible = false; };
+  E6.tags.push(e6Tag(bf, K.tag_bf0, K.s2, () => E6.P.bf), e6Tag(bf, K.tag_bf, K.s5, () => E6.P.bf));
+  co.shots = [
+    [K.o_bf, K.o_max, e6CT(co, K.o_bf, K.o_max, bf, {rel: -.45}, .9), {stage: 'warm', fill: 6}],
+    [K.s4, K.pause1 + .35, e6TwoT(co, K.s4, K.pause1 + .35, max, bf, {abs: 1.05, frame: 4.6, fov: 46}), {stage: 'apt', fill: 6}],
+    [K.pause1 + .35, K.max_bro_end + .1, e6CT(co, K.pause1 + .35, K.max_bro_end + .1, max, {rel: .5}, .95), {stage: 'apt', fill: 6}],
+    [K.max_bro_end + .1, K.twenty, e6CT(co, K.max_bro_end + .1, K.twenty, bf, {rel: -.5}, .95), {stage: 'apt', fill: 6}],
+    [K.twenty, K.fpause, (() => { e3Pose(co, K.twenty + .25); const hnd = STAGE.grip(max, 1).clone(), hd = e6Eye(max); const at = hnd.clone().lerp(hd, window.T_BIL ?? .6); return e6CT(co, K.twenty, K.fpause, max, {at, frame: window.T_BIF ?? 2.3, rel: window.T_BIR ?? .7, h: .05, fov: 40}, .92); })(), {stage: 'apt', fill: 6}],   // R6: a clear look at the $20 in Max's hand (insert-style)
+    [K.fpause, K.friend_who - .05, e6TVinsert(co, K.fpause, K.friend_who - .05), {stage: 'apt', fill: 2, qa: {insert: true}}],
+    [K.friend_who - .05, K.disap, e6CT(co, K.friend_who - .05, K.disap, bf, {rel: -.4}, .92), {stage: 'apt', fill: 6}],
+    [K.disap, K.ask ?? K.s5, e6CT(co, K.disap, K.ask ?? K.s5, max, {type: 'cu', rel: window.T_DR ?? -.3, h: window.T_DH ?? .15}, .9), {stage: 'apt', fill: window.T_DF ?? 4, exposure: window.T_DE ?? .8}],
+    // Sebastian's comment hook (engagement test): back on Dre and his $20 while the narrator asks the viewer, then a held beat
+    ...(K.ask ? [[K.ask, K.s5, e6CT(co, K.ask, K.s5, bf, {rel: window.T_AS ?? 0, frame: 3.4}, .86), {stage: 'apt', fill: 6}]] : []),
+  ];
+}
+// ======================= S5: the montage (office: manager, coworker; street: cousin, former friend; Max stops smiling) =======================
+function e6Montage(c) {
+  const O = SETS.office, Sd = O.userData.seats, max = c.max, mgr = c.mgr, cowk = c.cowk, of = e3Scene('office6', O), named = {max, mgr, cowk};
+  const MG = [1.45, -3.2], MXo = [2.75, -3.2];
+  const shake = t => bump(K.mgr - .2, K.mgr + .15, K.cowk - .1, K.cowk + .2, t);
+  const hand = t => { const a = V(MG[0], 0, MG[1]), b = V(MXo[0], 0, MXo[1]); return a.lerp(b, .5).add(V(0, 1.12 + Math.sin(t * 14) * .05 * sstep(K.mgr, K.mgr + .2, t), .25)); };
+  e3Add(of, mgr, e3A({path: STAGE.stand(...MG), seed: 21, energy: .4, yaw0: E3PI / 2, look: [[0, 'max', .05]], talk: [[K.manager_family, K.manager_family_end]], gesture: false, emotion: 'happy', beats: [[K.manager_family + .1, 'nod', .5]],
+    pose: (ch, t) => M2.reach(ch, 1, hand(t), shake(t))}, named), {vis: [K.mgr - .1, K.cowk + .1]});
+  e3Add(of, max, e3A({path: STAGE.stand(...MXo), seed: 3, energy: .4, yaw0: -E3PI / 2, look: [[0, 'mgr', .05], [K.cowk, 'cowk', .1]], gesture: false, emotion: t => t < K.tag_mgr + .2 ? 'happy' : 'neutral',
+    beats: [[K.tag_mgr + .2, 'browUp', .6, .8]], pose: (ch, t) => M2.reach(ch, 1, hand(t), shake(t))}, named), {vis: [K.mgr - .1, K.cowk + .1]});
+  e3Add(of, cowk, e3A({...e6SeatA(Sd.d2), seed: 141, energy: .3, yaw0: Sd.d2.yaw, look: [[0, null, .3], [K.cowk - .05, [MXo[0], MXo[1]], -.15]], gesture: false, emotion: 'happy', beats: [[K.cowk + .1, 'nod', .4]]}, named), {vis: [K.cowk - .1, K.cous + .1]});
+  of.post = t => e6HidePropsExcept([]);
+  E6.tags.push(e6Tag(mgr, K.tag_mgr, K.cowk, () => E6.P.mgr), e6Tag(cowk, K.tag_cowk, K.cous, () => E6.P.cowk));
+  of.shots = [
+    [K.mgr, K.cowk, e6TwoT(of, K.mgr, K.cowk, mgr, max, {abs: window.T_MG ?? .5, frame: 4.6}), {stage: 'office', fill: 5}],
+    [K.cowk, K.cous, e6CT(of, K.cowk, K.cous, cowk, {rel: 1.05, fov: 42}, .94), {stage: 'office', fill: 5}],
+  ];
+  // the street: his cousin (arms open), a former friend across the street (a wave), Max's smile fades
+  const T2 = SETS.town2, sw = e3Scene('street6', T2), cous = c.cous, exf = c.exf, n2 = {max, cous, exf};
+  const MS = [0, -1.2], CS = [0, .65], XS = [-4.6, 3.6];
+  e3Add(sw, max, e3A({path: STAGE.stand(...MS), seed: 3, energy: .4, yaw0: 0, look: [[0, 'cous', .05], [K.exf, 'exf', .05], [K.stops + .25, null, .35]], gesture: false,
+    emotion: t => t < K.exf + .4 ? 'happy' : t < K.stops ? 'neutral' : 'hurt', beats: [[K.stops + .1, 'sigh', .9, 1.4]]}, n2), {vis: [K.cous - .1, K.alone]});
+  e3Add(sw, cous, e3A({path: STAGE.stand(...CS), seed: 151, energy: .5, yaw0: E3PI, look: [[0, 'max', .05]], gesture: false, emotion: 'happy', talk: [[K.cous + .05, K.cous + .5]],
+    pose: (ch, t) => { const k = sstep(K.cous - .1, K.cous + .2, t); [0, 1].forEach(sd => { ch.updateMatrixWorld(true); const r = e3Side(ch), f = e3Fwd(ch); M2.reach(ch, sd, ch.userData.chest.getWorldPosition(new THREE.Vector3()).addScaledVector(r, sd ? -.75 : .75).addScaledVector(f, .35).add(V(0, .35, 0)), k); }); }}, n2), {vis: [K.cous - .1, K.alone]});
+  e3Add(sw, exf, e3A({path: STAGE.stand(...XS), seed: 161, energy: .4, yaw0: E3PI * .8, look: [[0, 'max', .05]], gesture: false, emotion: 'happy',
+    pose: (ch, t) => { const k = sstep(K.exf - .1, K.exf + .15, t); if (k > 0) { ch.updateMatrixWorld(true); const r = e3Side(ch), f = e3Fwd(ch); M2.reach(ch, 1, ch.userData.chest.getWorldPosition(new THREE.Vector3()).addScaledVector(r, window.E6_WAVE_R ?? .45 + Math.sin(t * 9) * .18).addScaledVector(f, .25).add(V(0, .95, 0)), k); } }}, n2), {vis: [K.cous - .1, K.alone]});
+  [[3.5, -2.2, 2.4, 3.0], [-1.0, 7.2, -8.5, 7.2]].forEach(([x0, z0, x1, z1], i) => { const p = c.ext[5 + i]; e3Add(sw, p, e3A({path: STAGE.path([[K.cous - .5, x0, z0], [K.alone, x1, z1]], {acc: .3}), seed: 900 + i, energy: .5, emotion: 'neutral', look: [[0, null, .1]]}, {}), {vis: [K.cous - .1, K.alone]}); });
+  sw.post = t => e6HidePropsExcept([]);
+  E6.tags.push(e6Tag(cous, K.tag_cous, K.alone, () => E6.P.cous), e6Tag(exf, K.tag_exf, K.alone, () => E6.P.exf, 'red', {zero: true}));
+  sw.shots = [
+    [K.cous, K.exf, e6CT(sw, K.cous, K.exf, cous, {type: 'ms', rel: -.45}, .96), {stage: 'street', fill: 3, shadowAt: V(0, 0, 0), shadowSize: 16}],
+    [K.exf, K.stops, e6CT(sw, K.exf, K.stops, exf, {type: 'ms', rel: .15, fov: 40}, .97), {stage: 'street', fill: 3, shadowAt: V(-3, 0, 2), shadowSize: 18}],
+    [K.stops, K.alone, e6CT(sw, K.stops, K.alone, max, {rel: -.5}, .93), {stage: 'cool', fill: 4, shadowAt: V(0, 0, -1), shadowSize: 14}],
+  ];
+}
+// ======================= S5: alone on the sofa that evening; the messages; the phone face down =======================
+function e6Alone(c) {
+  const F = SETS.flat, P = c.P, max = c.max, al = e3Scene('alone', F); al.set.userData.solids = F.userData.solids || STAGE.solids.filter(m => { let p = m; while (p.parent) p = p.parent; return p === F; }); al.set.userData.bounds = APT.bounds;
+  const fwdS = (q, d) => ({...q, x: q.x + Math.sin(q.yaw) * d, z: q.z + Math.cos(q.yaw) * d}), SB = fwdS(APT.seatB, .26);
+  const TB = V(SB.x + .12, .44, SB.z - .58);   // the sofa cushion beside him (the coffee table is out of reach in this flat)
+  E6.phoneDown = TB;
+  const down = t => sstep(K.facedown - .35, K.facedown + .05, t) * (1 - sstep(K.facedown + .35, K.facedown + .65, t));
+  e3Add(al, max, e3A({...e6SeatA(SB), seed: 3, energy: .2, yaw0: E3PI / 2, look: [[0, null, .55], [K.facedown - .35, [TB.x, TB.z], .6], [K.facedown + .5, null, .3]], gesture: false, emotion: t => t < K.facedown ? 'tired' : 'hurt', posture: {hurt: .25},
+    beats: [[K.alone + .3, 'sigh', .8, 1.4]], pose: (ch, t) => { const d = down(t); holdPhone(ch, 1 - sstep(K.facedown - .4, K.facedown - .2, t), 1); if (d > 0) M2.reach(ch, 1, TB.clone().add(V(-.05, .12, 0)), d); }}, {}));
+  al.post = t => { e6HidePropsExcept([P.phone]); if (E6.tvScr) E6.tvScr.userData.set(2); E6.tvLight.intensity = 0;
+    if (t < K.facedown) { e3Hold1(P.phone, max, 1, true, {fw: .06, dy: .02, rx: -.35}); P.phone.userData.scr.material.emissiveIntensity = .9; }
+    else { if (P.phone.parent !== F) F.add(P.phone); P.phone.visible = true; P.phone.position.copy(TB).add(V(0, .03, 0)); P.phone.rotation.set(Math.PI / 2, 0, .3); P.phone.userData.scr.material.emissiveIntensity = .0; } };
+  const faceEnd = K.s6 - (K.facedown + .6) > .3 ? K.facedown + .6 : K.s6;   // no leftover shot of a few frames when the timing is tight (E6-30)
+  al.shots = [
+    [K.alone, K.msgs - .25, e6CT(al, K.alone, K.msgs - .25, max, {type: 'ms', rel: -.6, fov: 46}, .96), {stage: 'night', fill: 3}],
+    e6UIshot(al, K.msgs - .25, K.facedown, 'msgs', [CK(al, K.msgs - .25, {type: 'ms', subj: max}), CK(al, K.facedown, {type: 'ms', subj: max})], {stage: 'night'}),
+    [K.facedown, faceEnd, [[K.facedown, TB.clone().add(V(.85, .6, -.35)).toArray(), TB.clone().add(V(0, .05, 0)).toArray(), 40], [K.facedown + .6, TB.clone().add(V(.75, .55, -.3)).toArray(), TB.clone().add(V(0, .05, 0)).toArray(), 40]], {stage: 'night', fill: 2, qa: {insert: true}}],
+    ...(K.s6 - faceEnd > .3 ? [[faceEnd, K.s6, e6CT(al, faceEnd, K.s6, max, {type: 'ms', rel: -.95, frame: 4.0, eye: .34, fov: 46}, .97), {stage: 'night', fill: 3}]] : []),
+  ];
+}
+// ======================= S6: the diner (the stranger) =======================
+function e6Diner(c) {
+  const D = SETS.diner, Sd = D.userData.seats, P = c.P, max = c.max, wait = c.wait, dn = e3Scene('diner', D), named = {max, wait};
+  D.updateMatrixWorld(true); const TP = E6S.dinerTable.localToWorld(V(0, .8, 0)).add(V(0, .02, .1));   // table top (world)
+  const plateAt = TP.clone().add(V(0, 0, -.12)); E6.plateAt = plateAt;
+  const WS = [TP.x + .25, TP.z + 1.25];
+  const give = t => 1 - sstep(K.plate + .12, K.plate + .55, t);   // the scene opens with her hand still on the plate she has just set down, then she lets go (E6-39)
+  e3Add(dn, wait, e3A({path: STAGE.path([[K.s6 - .5, WS[0] + 1.6, WS[1] + .3], [K.plate - .6, WS[0], WS[1]]], {acc: .3}), seed: 171, energy: .35, yaw0: E3PI,
+    look: [[0, 'max', .1], [K.plate - .5, [plateAt.x, plateAt.z], .5], [K.plate + .3, 'max', .15]], talk: [[K.waitress_needed, K.waitress_needed_end]], gesture: false, emotion: 'joy',
+    beats: [[K.waitress_needed + .1, 'tilt', .5, 1.2], [K.waitress_needed_end + .1, 'nod', .4]],
+    pose: (ch, t) => { const k = give(t); if (k > 0) M2.reach(ch, window.T_WS ?? 0, plateAt.clone().add(V(.18, .1, .16)), k); }}, named));
+  e3Add(dn, max, e3A({...e6SeatA(Sd.max), seed: 3, energy: .2, yaw0: 0,
+    look: [[0, null, .45], [K.plate - .2, [plateAt.x, plateAt.z], .5], [K.max_order + .3, 'wait', .1], [K.pov_wait - .15, [WS[0], WS[1]], -.35], [K.freeze + .3, 'wait', .1], [K.smile - .5, [plateAt.x, plateAt.z], .5], [K.smile + .6, [plateAt.x, plateAt.z], .45]],
+    talk: [[K.max_order, K.max_order_end]], gesture: false,
+    emotion: t => t < K.pov_wait ? 'tired' : t < K.freeze + .2 ? 'surprised' : t < K.smile ? 'awe' : 'joy',
+    beats: [[K.pov_wait + .2, 'browUp', 1, 1.6], [K.smile + .2, 'nod', .3]],
+    pose: (ch, t) => { const w = bump(K.max_order - .55, K.max_order - .25, K.max_order_end, K.max_order_end + .3, t); if (w > 0) { ch.updateMatrixWorld(true); const f = e3Fwd(ch), hp = ch.userData.chest.getWorldPosition(new THREE.Vector3()).addScaledVector(f, .5).add(V(0, -.15, 0)); M2.reach(ch, 1, hp.clone().add(e3Side(ch).multiplyScalar(-.1)), w); M2.reach(ch, 0, hp.clone().add(e3Side(ch).multiplyScalar(.1)), w); }
+      if (t > K.smile) { const u = ch.userData, g2 = sstep(K.smile, K.smile + .5, t); u.mouth.scale.x = lerp(u.mouth.scale.x, 1.6, g2); u.mouth.scale.y = lerp(u.mouth.scale.y, 1.15, g2); e6Smile(ch, g2); } else e6Smile(ch, 0); }}, named));
+  // background: a regular at the counter, a couple at the far table
+  { const seat = Sd.stool; e3Add(dn, c.ext[0], e3A({...e6SeatA(seat, undefined, -.02), seed: 801, energy: .2, yaw0: seat.yaw, look: [[0, null, .3]], emotion: 'tired'}, {})); }
+  [Sd.d2, Sd.d3].forEach((seat, j) => e3Add(dn, c.ext[1 + j], e3A({...e6SeatA(seat), seed: 810 + j, energy: .3, yaw0: seat.yaw, look: [[0, null, .15]], emotion: 'neutral', talk: [[K.s6 + j * 1.6, K.s6 + 1.2 + j * 1.6], [K.s6 + 4 + j, K.s6 + 5.2 + j]]}, {})));
+  dn.post = t => { E6S.dinerFront.visible = CAM.position.z < 3.6; e6HidePropsExcept([P.plate, P.wallet]); 
+    { if (P.plate.parent !== D) D.add(P.plate); P.plate.visible = true; P.plate.position.copy(plateAt); P.plate.rotation.set(0, .4, 0); }
+    const w = bump(K.max_order - .55, K.max_order - .25, K.max_order_end, K.max_order_end + .3, t); if (w > .4) { e3Hold2(P.wallet, max, true); P.wallet.rotation.x = -.6; } else P.wallet.visible = false; };
+  E6.tags.push(e6Tag(wait, K.tag_wait, K.s7, () => E6.P.wait));
+  dn.shots = [
+    [K.s6, K.max_order - .05, e6TwoT(dn, K.s6, K.max_order - .05, max, wait, {abs: 1.15, frame: 4.6, fov: 52}), {stage: 'diner', fill: 4}],
+    [K.max_order - .05, K.max_order_end + .12, e6CT(dn, K.max_order - .05, K.max_order_end + .12, max, {rel: .55}, .95), {stage: 'diner', fill: 5}],
+    [K.max_order_end + .12, K.freeze, e6CT(dn, K.max_order_end + .12, K.freeze, wait, {abs: Math.PI - .3, eye: .55, frame: 3.3, h: .1}, .92), {stage: 'diner', fill: 4, qa: {subj: ['Waitress']}}],
+    [K.freeze, K.smile - .35, e6CT(dn, K.freeze, K.smile - .35, max, {type: 'cu', rel: .35}, .92), {stage: 'diner', fill: 5}],
+    [K.smile - .35, K.s7, e6CT(dn, K.smile - .35, K.s7, max, {type: 'cu', rel: .35, eye: .37}, .95), {stage: 'dinerW', fill: 5, warm: t => sstep(K.smile, K.s7, t) * .6}],
+  ];
+}
+// ======================= S7 + S8: his mother's kitchen =======================
+function e6Kitchen(c) {
+  const Kt = SETS.kitchen, Sd = Kt.userData.seats, max = c.max, mom = c.mom, P = c.P, kt = e3Scene('kitchen', Kt), named = {max, mom};
+  Kt.updateMatrixWorld(true); const TC = E6S.kitTable.localToWorld(V(0, .82, 0));   // table centre (world), cloth level
+  const HM = TC.clone().add(V(-.62, .08, -.22));   // where the hands meet
+  const hold = t => sstep(K.hand - .35, K.hand + .25, t);
+  e3Add(kt, mom, e3A({...e6SeatA(Sd.mom), seed: 61, energy: .25, yaw0: Sd.mom.yaw, look: [[0, 'max', .05]],
+    talk: [[K.mom_eaten, K.mom_eaten_end], [K.mom_wrong, K.mom_wrong_end], [K.mom_okay, K.mom_okay_end]], gesture: false,
+    emotion: t => t < K.max_weird ? 'joy' : t < K.green ? 'worried' : t < K.hand ? 'neutral' : t < K.msmile ? 'worried' : 'joy',
+    beats: [[K.mom_eaten + .1, 'tilt', .4, 1.0], [K.mom_wrong - .1, 'leanIn', .5, 1.6], [K.mom_okay + .1, 'tilt', .5, 1.2], [K.msmile + .1, 'nod', .3]],
+    pose: (ch, t) => { M2.reach(ch, 0, HM.clone().add(V(-.12, -.06, .1)), .5); }}, named));
+  e3Add(kt, max, e3A({...e6SeatA(Sd.max), seed: 3, energy: .25, yaw0: Sd.max.yaw,
+    look: [[0, 'mom', .05], [K.look1 + .05, [Sd.mom.x, Sd.mom.z], window.T_LP ?? -.22], [K.look1 + .55, 'mom', .05], [K.look2, [Sd.mom.x, Sd.mom.z], window.T_LP ?? -.22], [K.max_weird_end + .1, 'mom', .05], [K.green + .05, [Sd.mom.x, Sd.mom.z], window.T_LP ?? -.22], [K.s8 + .4, 'mom', .05]],
+    talk: [[K.max_yeahmom, K.max_yeahmom_end], [K.max_weird, K.max_weird_end], [K.max_now, K.max_now_end]], gesture: false,
+    emotion: t => t < K.look1 ? 'joy' : t < K.green ? 'neutral' : t < K.maxface ? 'surprised' : t < K.max_now ? 'awe' : 'joy',
+    beats: [[K.look2 + .1, 'browKnit', .6, 1.0], [K.maxface, 'browUp', .7, 1.4], [K.max_now + .1, 'swallow', .7], [K.msmile + .1, 'nod', .35]],
+    pose: (ch, t) => {       if (t > K.max_now - .2) { const u = ch.userData, g2 = sstep(K.max_now_end - .1, K.msmile + .3, t); u.mouth.scale.x = lerp(u.mouth.scale.x, 1.6, g2); u.mouth.scale.y = lerp(u.mouth.scale.y, 1.1, g2); e6Smile(ch, g2); } else e6Smile(ch, 0); }}, named));
+  kt.post = t => { e6HidePropsExcept([]); if (E6S.clockM) { E6S.clockM.rotation.z = -t * .02; E6S.clockH.rotation.z = -1.2 - t * .002; } };
+  // the number: nothing, then green, counting the other way; then EVERYTHING SHE HAS
+  E6.tags.push(e6Tag(mom, K.green, K.every + 9, t => { if (t < K.g1) return '-$25,000'; if (t < K.g2) return '-$100,000'; const x = t - K.g2; if (x < .55) return '-$1,000,000'; const v = Math.min(9999999, Math.floor(1e6 * Math.pow(9.99, Math.min(1, (x - .55) / 1.4)))); return '-$' + v.toLocaleString('en-US'); }, 'green', {every: true}));
+  const momMCU = (a, b, o = {}) => CINE.track(kt, a, b, {type: 'mcu', subj: mom, side: o.side ?? .35, angle: 'eye', ...o}, {step: .6, dolly: .95});
+  const maxMCU = (a, b, o = {}) => CINE.track(kt, a, b, {type: o.type || 'mcu', subj: max, side: o.side ?? -.35, ...o}, {step: .6, dolly: .94});
+  const pov = (a, b, f0 = 34, f1 = 31) => e6CT(kt, a, b, mom, {rel: window.T_PV ?? -.12, eye: .5, frame: 3.3, h: .25}, f1 / f0);   // Max's eye-line view of her: room above her head for the number (or its absence)
+  kt.shots = [
+    [K.s7, K.mom_eaten_end + .12, pov(K.s7, K.mom_eaten_end + .12, 48, 46), {stage: 'home', fill: 4, exposure: window.T_PE ?? 1.1, qa: {subj: ['Mom']}}],
+    [K.mom_eaten_end + .12, K.look1 + .3, e6TwoT(kt, K.mom_eaten_end + .12, K.look1 + .3, mom, max, {abs: .1, frame: 5.0, fov: 48, h: .15}, .95), {stage: 'home', fill: 4}],
+    [K.look1 + .3, K.look2 + .35, pov(K.look1 + .3, K.look2 + .35, 47, 46), {stage: 'home', fill: 4, exposure: window.T_PE ?? 1.1, qa: {subj: ['Mom']}}],
+    [K.look2 + .35, K.max_weird_end + .12, e6CT(kt, K.look2 + .35, K.max_weird_end + .12, max, {type: 'cu', rel: window.E6_WEIRD_REL ?? -.45, h: window.E6_WH ?? 0, fov: window.E6_WFOV ?? 58}, .96), {stage: 'home', fill: 5}],
+    [K.max_weird_end + .12, K.green, e6CT(kt, K.max_weird_end + .12, K.green, mom, {rel: -.35}, .94), {stage: 'home', fill: 5}],
+    [K.green, K.maxface, pov(K.green, K.maxface, 48, 44), {stage: 'home', fill: 4, exposure: window.T_PE ?? 1.1, qa: {subj: ['Mom']}}],
+    [K.maxface, K.s8, e6CT(kt, K.maxface, K.s8, max, {type: 'cu', rel: window.E6_MAXFACE_REL ?? -.45, fov: window.E6_KFOV ?? 56}, .9), {stage: 'home', fill: 5}],
+    [K.every, K.L10_end + .2, pov(K.every, K.L10_end + .2, 46, 43), {stage: 'home', fill: 4, exposure: window.T_PE ?? 1.1, qa: {subj: ['Mom']}}],
+    [K.L10_end + .2, K.hand - .45, e6CT(kt, K.L10_end + .2, K.hand - .45, max, {type: 'cu', rel: -.45}, .92), {stage: 'homeW', fill: 5}],
+    [K.hand - .45, K.mom_okay_end + .1, pov(K.hand - .45, K.mom_okay_end + .1, 46, 44), {stage: 'homeW', fill: 4, qa: {subj: ['Mom']}}],
+    [K.mom_okay_end + .1, K.msmile, e6CT(kt, K.mom_okay_end + .1, K.msmile, max, {rel: -.3}, .94), {stage: 'homeW', fill: 5}],
+    [K.msmile, K.black, e6CT(kt, K.msmile, K.black, max, {type: 'cu', rel: -.35, eye: .45}, 1), {stage: 'homeW', fill: 5, warm: .5}],   // brief's fallback: a held close-up of him smiling at her (the hand-hold did not read convincingly with block hands)
+    e6UIshot(kt, K.black, K.end, 'logo', [[K.black, [0, 2, 3], [0, 1.5, 0], 40], [K.end, [0, 2, 3], [0, 1.5, 0], 40]], {stage: 'home'}),
+  ];
+}

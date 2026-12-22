@@ -1,0 +1,1 @@
+cd __DIR__ && python3 engine/mix7.py && ffmpeg -y -loglevel error -i out/mix.wav -af "highpass=f=60,volume=5.8dB,alimiter=limit=0.76:attack=1:release=60:level=false,aresample=192000,alimiter=limit=0.76:attack=0.5:release=40:level=false,aresample=48000" out/mix_n.wav && ffmpeg -i out/mix_n.wav -af ebur128=peak=true:framelog=quiet -f null - 2>&1 | grep -E "I:|Peak:"
