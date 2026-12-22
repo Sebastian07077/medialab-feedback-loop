@@ -1,0 +1,64 @@
+{
+ "source": "What If Ep006 (Betrayal Price), 78.4 s cut, measured 2026-12-22. 'ep006' is the measured value, 'limit' leaves room for a different story.",
+ "technical": {
+  "loudness_lufs": {
+   "ep006": -14.0,
+   "min": -15.0,
+   "max": -13.0
+  },
+  "true_peak_db": {
+   "ep006": -2.1,
+   "max": -1.5
+  },
+  "frozen_run_s": {
+   "ep006": 0.0,
+   "max": 1.5,
+   "why": "no dead picture; the end card is excluded"
+  },
+  "shortest_shot_s": {
+   "ep006": 0.3,
+   "min": 0.2,
+   "why": "a shot under 6 frames reads as a glitch (E6-30)"
+  },
+  "number_hold_s": {
+   "ep006": 0.53,
+   "min": 0.4,
+   "why": "a story number the viewer never gets to read is a hidden beat (E6-31)"
+  }
+ },
+ "benchmark": {
+  "close_share_pct": {
+   "ep006": 95,
+   "min": 80,
+   "why": "head fills at least 25% of frame height"
+  },
+  "face_visible_pct": {
+   "ep006": 97,
+   "min": 90,
+   "why": "featured face turned to camera and unblocked"
+  },
+  "head_height_median": {
+   "ep006": 0.395,
+   "min": 0.33
+  },
+  "no_face_pct": {
+   "ep006": 0,
+   "max": 12,
+   "why": "wides and faceless shots, inserts excluded"
+  },
+  "camera_speed_p90": {
+   "ep006": 0.28,
+   "max": 1.0,
+   "why": "metres per second inside a shot; a slow push is about 0.15 to 0.3"
+  },
+  "longest_shot_s": {
+   "ep006": 3.41,
+   "max": 4.5
+  },
+  "median_shot_s": {
+   "ep006": 1.36,
+   "min": 0.9,
+   "max": 1.9
+  }
+ }
+}

@@ -1,0 +1,121 @@
+// ---------- Episode 006 overlays: the price display, phone graphics, cards, grade and render loop ----------
+// grade progression: warm comedy -> neutral -> cool and isolated -> warm refuge (the kitchen)
+const GRADE = {
+  warm: 'saturate(1.12) contrast(1.06) brightness(1.06)', morning: 'saturate(1.05) contrast(1.04) brightness(1.08)', store: 'saturate(1.0) contrast(1.05) brightness(1.05)',
+  apt: 'saturate(.98) contrast(1.05) brightness(1.05)', office: 'saturate(.9) contrast(1.05) brightness(1.03)', street: 'saturate(.88) contrast(1.05) brightness(1.02)', cool: 'saturate(.75) contrast(1.06) brightness(.98)',
+  night: 'saturate(.72) contrast(1.08) brightness(1.0)', diner: 'saturate(.85) contrast(1.06) brightness(1.03)', dinerW: 'saturate(.95) contrast(1.06) brightness(1.05)',
+  home: 'saturate(1.05) contrast(1.04) brightness(1.06)', homeW: 'saturate(1.08) contrast(1.03) brightness(1.08)', ui: 'saturate(.8) brightness(.7)'};
+const TINT = {warm: 'rgba(255,170,100,0.22)', morning: 'rgba(255,214,160,0.16)', store: 'rgba(220,240,230,0.10)', apt: 'rgba(200,190,170,0.10)', office: 'rgba(170,190,215,0.14)', street: 'rgba(160,180,210,0.16)',
+  cool: 'rgba(110,140,190,0.30)', night: 'rgba(80,110,170,0.34)', diner: 'rgba(120,150,200,0.22)', dinerW: 'rgba(255,190,120,0.16)', home: 'rgba(255,190,120,0.22)', homeW: 'rgba(255,180,110,0.26)', ui: 'rgba(0,0,0,0)'};
+const GRAIN = [0, 1, 2, 3].map(k => { const c = document.createElement('canvas'); c.width = 360; c.height = 640; const x = c.getContext('2d'), im = x.createImageData(360, 640), r = rnd(k * 31 + 7); for (let i = 0; i < im.data.length; i += 4) { const v = r() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } x.putImageData(im, 0, 0); return c; });
+function shotAt(t) { let i = SHOTS.findIndex(s => t >= s.a && t < s.b); if (i < 0) i = SHOTS.length - 1; return i; }
+const UI = {
+  rr(x, y, w, h, r, fill, stroke) { g.beginPath(); g.roundRect(x, y, w, h, r); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.stroke(); } },
+  txt(s, x, y, size, color, o = {}) { g.font = `${o.w || 800} ${size}px ${FONT}`; g.fillStyle = color; g.textAlign = o.align || 'center'; g.textBaseline = 'alphabetic'; if (o.ls) g.letterSpacing = o.ls + 'px'; if (o.max) { let fs = size; while (g.measureText(s).width > o.max && fs > 10) { fs -= 2; g.font = `${o.w || 800} ${fs}px ${FONT}`; } } g.fillText(s, x, y); g.letterSpacing = '0px'; },
+  heart(x, y, s, col) { g.save(); g.translate(x, y); g.scale(s / 100, s / 100); g.fillStyle = col; g.beginPath(); g.moveTo(0, 30); g.bezierCurveTo(-60, -10, -40, -60, 0, -30); g.bezierCurveTo(40, -60, 60, -10, 0, 30); g.fill(); g.restore(); },
+  phone(k = 1) { const w = 680, h = 1060, x = (W - w) / 2, y = 150 + (1 - k) * 260; g.save(); g.globalAlpha = Math.min(1, k * 1.5);
+    g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 60; UI.rr(x - 18, y - 18, w + 36, h + 36, 78, '#0e0f12'); g.shadowBlur = 0; UI.rr(x - 18, y - 18, w + 36, h + 36, 78, null, '#3a3c44'); UI.rr(x, y, w, h, 62, '#fff'); UI.rr(W / 2 - 80, y + 14, 160, 34, 17, '#0e0f12');
+    return {x, y, w, h}; },
+  end() { g.restore(); },
+};
+// ---------- the price display ----------
+// A hovering number anchored above the owner's head: projected every frame from the head's top, sized from the head's screen height,
+// popped in with a short overshoot and a ring pulse. Red = the price to betray him; green (negative) = what she would give up for him.
+const PAL = {red: {glow: 'rgba(255,40,40,', hi: '#ffd0c8', mid: '#ff3b30', lo: '#b3121a', edge: 'rgba(60,0,0,.75)', ring: '255,70,60'},
+  green: {glow: 'rgba(60,255,140,', hi: '#e4ffe8', mid: '#3be38a', lo: '#0f8a4a', edge: 'rgba(0,40,20,.7)', ring: '90,255,160'}};
+const _hb = new THREE.Box3(), _pv = new THREE.Vector3();
+function e6TagAnchor(ch) { const u = ch.userData; _hb.setFromObject(u.head); const top = V((_hb.min.x + _hb.max.x) / 2, _hb.max.y, (_hb.min.z + _hb.max.z) / 2), bot = V(top.x, _hb.min.y, top.z);
+  const pt = top.clone().project(CAM), pb = bot.clone().project(CAM); if (pt.z > 1 || pt.z < -1) return null;
+  return {x: (pt.x + 1) / 2 * W, y: (1 - pt.y) / 2 * H, hpx: Math.abs(pt.y - pb.y) / 2 * H}; }
+function e6DrawNumber(text, x, y, fs, pal, a, pulse = 0) {
+  g.save(); g.globalAlpha = a; g.font = `900 ${fs}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.letterSpacing = (fs * .02) + 'px';
+  const w = g.measureText(text).width;
+  // soft halo behind the number (keeps contrast on bright sets)
+  { const rx = w * .62 + fs * .3, ry = fs * .85; g.save(); g.translate(x, y); g.scale(1, ry / rx); const hg = g.createRadialGradient(0, 0, 0, 0, 0, rx); const ha = pal.halo ?? .16; hg.addColorStop(0, `rgba(0,0,0,${ha})`); hg.addColorStop(.6, `rgba(0,0,0,${ha * .45})`); hg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = hg; g.beginPath(); g.arc(0, 0, rx, 0, 7); g.fill(); g.restore(); }   // E6: elliptical falloff with no hard rim (review: halo read as a grey smudge)
+  // depth: a darker extrusion under the face
+  g.fillStyle = pal.lo; for (let d = 1; d <= 3; d++) g.fillText(text, x, y + fs * .025 * d);
+  // glow + face
+  g.shadowColor = pal.glow + (.75 + .25 * pulse) + ')'; g.shadowBlur = fs * (.35 + .25 * pulse); const gr = g.createLinearGradient(0, y - fs * .5, 0, y + fs * .5); gr.addColorStop(0, pal.hi); gr.addColorStop(.45, pal.mid); gr.addColorStop(1, pal.lo);
+  g.lineWidth = fs * .07; g.strokeStyle = pal.edge; g.lineJoin = 'round'; g.strokeText(text, x, y); g.fillStyle = gr; g.fillText(text, x, y); g.shadowBlur = 0;
+  g.letterSpacing = '0px'; g.restore(); return w; }
+function e6Tags(t, s) {
+  for (const tg of E6.tags) { if (t < tg.t0 || t >= tg.t1) continue; const ch = tg.ch; if (!ch.visible || ch.parent !== s) continue; ch.updateMatrixWorld(true);
+    const A = e6TagAnchor(ch); if (!A) continue; if (A.x < -80 || A.x > W + 80) continue;
+    const pal = PAL[tg.kind], x0 = t - tg.t0, pop = x0 < .32 ? (x0 < .2 ? .55 + .55 * mj(x0 / .2) : 1.1 - .1 * mj((x0 - .2) / .12)) : 1, a = clamp(x0 / .12);
+    let fs = clamp(A.hpx * .5, 84, 168); let text = typeof tg.text === 'function' ? tg.text(t) : tg.text;
+    // the last reveal: the counter gives way to EVERYTHING SHE HAS
+    let ev = 0; if (tg.every && t >= K.every) ev = clamp((t - K.every) / .7);
+    g.font = `900 ${fs}px ${FONT}`; const maxW = W * .72; let tw = g.measureText(text).width; if (tw > maxW) fs *= maxW / tw;
+    let y = A.y - Math.max(24, A.hpx * .16) - fs * .55; const minY = fs * .62 + 70; if (y < minY) y = minY;
+    const hw = Math.min(tw, maxW) / 2 + fs * .12, x = clamp(A.x, W * .04 + hw, W * .96 - hw);   // E6: keep the whole label (with its glow) on screen
+    // ring pulse on appearance
+    if (x0 < .25) { g.save(); const r = fs * (.6 + x0 * 6.4); g.strokeStyle = `rgba(${pal.ring},${.45 * (1 - x0 / .25)})`; g.lineWidth = 5 * (1 - x0 / .25); g.beginPath(); g.ellipse(x, y, r * 1.6, r * .7, 0, 0, 7); g.stroke(); g.restore(); }
+    const pulse = tg.zero ? .5 + .5 * Math.sin((t - tg.t0) * 7) : tg.kind === 'green' ? .5 + .5 * Math.sin((t - tg.t0) * 3) : 0;
+    g.save(); g.translate(x, y); g.scale(pop, pop);
+    if (ev < .45) e6DrawNumber(text, 0, 0, fs, pal, a * (1 - ev / .45), pulse);
+    if (ev > .35) { const k = mj(clamp((ev - .35) / .65)), f2 = clamp(A.hpx * .36, 70, 120); const gold = {halo: .4, glow: 'rgba(255,230,140,', hi: '#fffbe8', mid: '#ffe28a', lo: '#c89a2a', edge: 'rgba(60,40,0,.6)', ring: '255,230,140'};
+      e6DrawNumber('EVERYTHING', 0, -f2 * .1 - f2 * .55 + (1 - k) * 18, f2, gold, k, .5 + .5 * Math.sin(t * 2.4)); e6DrawNumber('SHE HAS', 0, f2 * .55 + (1 - k) * 18, f2 * .86, gold, k, .5 + .5 * Math.sin(t * 2.4)); }
+    g.restore(); }
+}
+// ---------- phone graphics ----------
+function e6Love(t, sh) { const k = clamp((t - sh.a) / .22), s = UI.phone(mj(k)); const {x, y, w, h} = s;
+  g.save(); g.beginPath(); g.roundRect(x, y, w, h, 62); g.clip(); const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, '#f4b49a'); gr.addColorStop(1, '#8a6ad8'); g.fillStyle = gr; g.fillRect(x, y, w, h);
+  UI.txt('7:42', W / 2, y + 250, 170, 'rgba(255,255,255,.95)', {w: 300}); UI.txt('Saturday, March 14', W / 2, y + 320, 34, 'rgba(255,255,255,.85)', {w: 600});
+  const nk = mj(clamp((t - sh.a - .3) / .25)); if (nk > 0) { g.save(); g.globalAlpha = nk; g.translate(0, (1 - nk) * -40); UI.rr(x + 30, y + 420, w - 60, 200, 34, 'rgba(255,255,255,.92)');
+    g.fillStyle = '#e0a52a'; g.beginPath(); g.arc(x + 100, y + 490, 40, 0, 7); g.fill(); UI.txt('J', x + 100, y + 506, 44, '#fff', {w: 900});
+    UI.txt('Jess', x + 160, y + 482, 38, '#16161a', {align: 'left', w: 800}); UI.heart(x + 270, y + 470, 30, '#e8344a'); UI.txt('now', x + w - 60, y + 482, 28, '#8a8a90', {align: 'right', w: 500});
+    UI.txt('Love you', x + 160, y + 552, 46, '#16161a', {align: 'left', w: 600}); UI.heart(x + 380, y + 538, 40, '#e8344a'); g.restore(); }
+  g.restore(); UI.end(); }
+function e6Msgs(t, sh) { const k = clamp((t - sh.a) / .2), s = UI.phone(mj(k)); const {x, y, w, h} = s;
+  g.save(); g.beginPath(); g.roundRect(x, y, w, h, 62); g.clip(); g.fillStyle = '#10141c'; g.fillRect(x, y, w, h);
+  UI.txt('Messages', x + 50, y + 130, 56, '#ffffff', {align: 'left', w: 900});
+  const M = [['Jess', '#e0a52a', 'Love you.', true], ['Dre', '#2f5fb8', "You're my brother.", false], ['Tasha', '#d86a2a', 'Always got your back.', false]];
+  const dt = .3;   // three messages land within ~1 s, then hold so the last one can be read
+  M.forEach(([n, col, msg, hrt], i) => { const a = mj(clamp((t - sh.a - .15 - i * dt) / .2)); if (a <= 0) return; const yy = y + 210 + i * 200; g.save(); g.globalAlpha = a; g.translate((1 - a) * 60, 0);
+    UI.rr(x + 30, yy, w - 60, 170, 30, 'rgba(255,255,255,.08)'); g.fillStyle = col; g.beginPath(); g.arc(x + 100, yy + 85, 44, 0, 7); g.fill(); UI.txt(n[0], x + 100, yy + 102, 46, '#fff', {w: 900});
+    UI.txt(n, x + 165, yy + 70, 38, '#ffffff', {align: 'left', w: 800}); UI.txt('now', x + w - 60, yy + 70, 26, 'rgba(255,255,255,.5)', {align: 'right', w: 500}); UI.txt(msg, x + 165, yy + 128, 40, 'rgba(255,255,255,.88)', {align: 'left', w: 600, max: w - 230});
+    g.restore(); });
+  g.restore(); UI.end(); }
+function e6Logo(t, sh) { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); if (t < K.logo) return; const a = clamp((t - K.logo) / .35);
+  g.save(); g.globalAlpha = a; UI.txt('MURKWELL', W / 2, 930, 120, '#f2efe8', {w: 900, ls: 22}); g.fillStyle = 'rgba(242,239,232,.7)'; g.fillRect(W / 2 - 150, 975, 300, 4); UI.txt('STUDIOS', W / 2, 1050, 52, 'rgba(242,239,232,.85)', {w: 700, ls: 30});
+  g.globalAlpha = a * .7; UI.txt('AI-assisted animation · AI voices', W / 2, 1300, 32, '#ffffff', {w: 600}); g.restore(); }
+function e6UI(t, sh) { const u = sh.ui; if (u === 'logo') return e6Logo(t, sh);
+  g.save(); g.fillStyle = 'rgba(4,6,10,.35)'; g.fillRect(0, 0, W, H); g.restore();
+  if (u === 'love') e6Love(t, sh); else if (u === 'msgs') e6Msgs(t, sh); }
+function e6Earlier(t) { if (t < K.wake || t > K.wake + 1.5) return; const a = clamp((t - K.wake) / .12) * clamp((K.wake + 1.5 - t) / .25);
+  g.save(); g.globalAlpha = a; UI.rr(W / 2 - 410, 150, 820, 120, 20, 'rgba(10,10,14,.72)'); UI.txt('EARLIER THAT MORNING', W / 2, 228, 50, '#ffffff', {w: 900, ls: 6}); g.restore(); }
+window.setPlan = p => { PLAN = p; loadTimeline(p.timeline); buildEp6(); Object.keys(SETS).forEach(k => SETS[k] && SETS[k].isScene && FX.prepare(SETS[k])); return SHOTS.length; };
+window.renderAt = (t, q = .9) => {
+  if (t >= K.end - 1e-6) { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); return out.toDataURL('image/jpeg', q); }
+  const i = shotAt(t), sh = SHOTS[i], s = SETS[sh.set];
+  if (sh.ui === 'logo') { e6Logo(t, sh); return out.toDataURL('image/jpeg', q); }
+  (E6.smileC || []).forEach(b => b.visible = false);   // smile corners exist only while a smile pose turns them on this frame
+  sh.f(t); if (window.__camHook) window.__camHook(t, CAM); s.updateMatrixWorld(true);
+  { const FL = window.__fill || (window.__fill = new THREE.PointLight(0xf4f4ff, 0, 9, 1.6)); if (FL.parent !== s) s.add(FL); FL.intensity = sh.fill || 0; FL.position.copy(CAM.position).add(new THREE.Vector3(0, .35, 0)); FL.castShadow = false; }
+  FX.cfg.ao = PS >= 1; gl.toneMappingExposure = sh.exposure || s.userData.exposure || 1.3; FX.cfg.rim = s.userData.cfgRim ?? .4; FX.cfg.rimColor = s.userData.rimColor ?? 0xffffff;
+  FX.render(s, CAM, sh.set === 'town2' ? {time: t, followShadow: sh.shadowAt || V(0, 0, -1), shadowSize: sh.shadowSize || 18} : {time: t, followShadow: sh.shadowAt, shadowSize: sh.shadowSize});
+  g.clearRect(0, 0, W, H); g.filter = (sh.ui ? 'blur(16px) ' : '') + (GRADE[sh.stage] || 'saturate(1.05) contrast(1.05)'); g.drawImage(gl.domElement, 0, 0, W, H); g.filter = 'none';
+  g.save(); g.globalCompositeOperation = 'soft-light'; g.fillStyle = TINT[sh.stage] || 'rgba(255,190,120,0.12)'; g.fillRect(0, 0, W, H); g.restore();
+  if (sh.warm) { const k = typeof sh.warm === 'function' ? sh.warm(t) : sh.warm; if (k > 0) { g.save(); g.globalCompositeOperation = 'soft-light'; const rg = g.createRadialGradient(W * .5, H * .42, 50, W * .5, H * .45, H * .55); rg.addColorStop(0, `rgba(255,190,90,${.6 * k})`); rg.addColorStop(1, 'rgba(255,190,90,0)'); g.fillStyle = rg; g.fillRect(0, 0, W, H); g.restore(); } }
+  const vk = sh.vig ?? (sh.stage === 'night' || sh.stage === 'cool' ? .5 : .38); const vg = g.createRadialGradient(W / 2, H / 2, H * .28, W / 2, H / 2, H * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(0,0,0,${vk})`); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  if (!sh.ui) e6Tags(t, s);
+  if (sh.ui) e6UI(t, sh);
+  if (sh.scene === 'bed') e6Earlier(t);
+  // the final shot: the room sound falls away and the picture softens a touch before the cut to black
+  if (t > K.black - .6 && t < K.black) { g.save(); g.globalAlpha = .25 * sstep(K.black - .6, K.black, t); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.restore(); }
+  g.save(); g.globalAlpha = .05; g.drawImage(GRAIN[Math.floor(t * 24) % GRAIN.length], 0, 0, W, H); g.restore();
+  if (PLAN && PLAN.label) { g.save(); g.fillStyle = '#ff0'; g.font = `900 40px ${FONT}`; g.textAlign = 'left'; g.fillText(`${PLAN.label} t=${t.toFixed(2)} #${i} ${sh.scene}`, 30, 1900); g.restore(); }
+  return out.toDataURL('image/jpeg', q);
+};
+window.qaStep = t => { if (t >= K.end) return; const i = shotAt(t), sh = SHOTS[i], s = SETS[sh.set]; if (sh.ui) return; sh.f(t); s.updateMatrixWorld(true); QA.frame(s, CAM, t, i, {floor: 0, solids: s.userData.solids || STAGE.solids}); };
+window.CINE = CINE;
+window.camStep = t => { if (t >= K.end) return null; const i = shotAt(t), sh = SHOTS[i], s = SETS[sh.set]; sh.f(t); s.updateMatrixWorld(true); CAM.updateMatrixWorld(true); const f = new THREE.Vector3(); CAM.getWorldDirection(f);
+  if (sh.ui) return {t, shot: i, scene: sh.scene, ui: sh.ui, subject: null, wide: false, issues: [], m: {}, cam: CAM.position.toArray(), dir: f.toArray(), fov: CAM.fov, intent: sh.qa || {}};
+  const q = sh.qa || {}, r = CINE.check(s, CAM, {allowBack: q.allowBack, insert: q.insert, subj: q.subj, type: q.type, target: q.target && (q.targetFrom == null || t >= q.targetFrom) ? q.target : undefined, captions: true});
+  return {t, shot: i, scene: sh.scene, subject: r.subject, wide: !!r.wide, issues: r.issues, m: r.m, cam: CAM.position.toArray(), dir: f.toArray(), fov: CAM.fov, intent: sh.qa || {}}; };
+// where is each tagged head on screen right now (for the price-display validator)
+window.tagStep = t => { if (t >= K.end) return []; const i = shotAt(t), sh = SHOTS[i], s = SETS[sh.set]; if (sh.ui) return []; sh.f(t); s.updateMatrixWorld(true); CAM.updateMatrixWorld(true);
+  return E6.tags.filter(tg => t >= tg.t0 && t < tg.t1 && tg.ch.visible && tg.ch.parent === s).map(tg => { const A = e6TagAnchor(tg.ch); return {name: tg.ch.name, a: A, text: typeof tg.text === 'function' ? tg.text(t) : tg.text}; }); };
+window.e3Pose = e3Pose; window.SHOTS = SHOTS; window.SETS = SETS; Object.defineProperty(window, "K", {get: () => K}); window.QA = QA; window.E6 = E6; window.E4 = E4; window.E3 = E3; window.M2 = M2; window.THREE = THREE; window.CAM = CAM; window.STAGE = STAGE;
+window.ready = true;
+</script></body></html>

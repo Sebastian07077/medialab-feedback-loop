@@ -1,0 +1,1644 @@
+{
+ "K": {
+  "s1": 0,
+  "tag_gf0": -0.4,
+  "L1": 0.25,
+  "L1_end": 3.086,
+  "o_bf": 3.186,
+  "tag_bf0": 3.336,
+  "L2": 3.436,
+  "L2_end": 5.44,
+  "o_max": 5.59,
+  "L3": 5.89,
+  "L3_end": 8.138,
+  "s2": 8.388,
+  "wake": 8.388,
+  "L4": 8.738,
+  "L4_end": 13.235,
+  "phone": 9.988,
+  "store": 11.288,
+  "tag_cash": 11.638,
+  "max_what": 13.385,
+  "max_what_end": 13.954,
+  "cash_look": 14.004,
+  "cashier_good": 14.104,
+  "cashier_good_end": 14.641,
+  "pov_cust": 14.741,
+  "tag_cust": 14.991,
+  "realize": 15.791,
+  "s3": 16.641,
+  "gf_never": 16.941,
+  "gf_never_end": 19.315,
+  "max_money": 19.515,
+  "max_money_end": 20.466,
+  "gf_absolutely": 20.616,
+  "gf_absolutely_end": 21.677,
+  "wallet": 21.777,
+  "cash": 22.577,
+  "eyes": 23.427,
+  "eyes_down": 23.627,
+  "gf_what": 24.177,
+  "gf_what_end": 25.97,
+  "stare": 26.07,
+  "L5": 26.42,
+  "L5_end": 27.838,
+  "s4": 28.138,
+  "tag_bf": 28.388,
+  "pause1": 28.888,
+  "max_bro": 29.088,
+  "max_bro_end": 30.973,
+  "friend_never": 31.173,
+  "friend_never_end": 32.736,
+  "twenty": 32.886,
+  "fpause": 33.436,
+  "friend_who": 33.986,
+  "friend_who_end": 34.592,
+  "disap": 34.742,
+  "L6": 34.992,
+  "L6_end": 37.24,
+  "ask": 37.49,
+  "L13": 37.69,
+  "L13_end": 39.792,
+  "ask_hold": 39.792,
+  "s5": 41.292,
+  "mgr": 41.292,
+  "tag_mgr": 41.492,
+  "manager_family": 41.592,
+  "manager_family_end": 42.857,
+  "cowk": 42.957,
+  "tag_cowk": 43.107,
+  "cous": 43.757,
+  "tag_cous": 43.907,
+  "exf": 44.557,
+  "tag_exf": 44.807,
+  "stops": 45.657,
+  "L7": 44.757,
+  "L7_end": 47.837,
+  "alone": 46.407,
+  "msgs": 46.957,
+  "facedown": 48.207,
+  "s6": 48.957,
+  "plate": 49.207,
+  "max_order": 50.007,
+  "max_order_end": 51.048,
+  "waitress_needed": 51.248,
+  "waitress_needed_end": 52.515,
+  "pov_wait": 52.615,
+  "tag_wait": 52.915,
+  "freeze": 53.865,
+  "L8": 53.565,
+  "L8_end": 57.573,
+  "smile": 56.273,
+  "s7": 58.023,
+  "mom_eaten": 58.473,
+  "mom_eaten_end": 59.461,
+  "max_yeahmom": 59.661,
+  "max_yeahmom_end": 60.342,
+  "look1": 60.492,
+  "look2": 61.242,
+  "max_weird": 61.742,
+  "max_weird_end": 62.428,
+  "mom_wrong": 62.628,
+  "mom_wrong_end": 64.065,
+  "green": 64.215,
+  "g1": 64.815,
+  "g2": 65.415,
+  "maxface": 66.165,
+  "L9": 65.115,
+  "L9_end": 67.266,
+  "s8": 67.566,
+  "every": 67.566,
+  "L10": 68.116,
+  "L10_end": 70.169,
+  "L11": 70.769,
+  "L11_end": 72.871,
+  "hand": 71.971,
+  "mom_okay": 73.221,
+  "mom_okay_end": 74.517,
+  "max_now": 74.817,
+  "max_now_end": 75.915,
+  "msmile": 76.015,
+  "L12": 76.815,
+  "L12_end": 78.624,
+  "black": 79.024,
+  "logo": 79.224,
+  "end": 80.624
+ },
+ "duration": 80.624,
+ "words": [
+  [
+   "Your",
+   0.25,
+   0.457,
+   "nar"
+  ],
+  [
+   "girlfriend",
+   0.518,
+   0.934,
+   "nar"
+  ],
+  [
+   "would",
+   0.984,
+   1.143,
+   "nar"
+  ],
+  [
+   "betray",
+   1.204,
+   1.533,
+   "nar"
+  ],
+  [
+   "you",
+   1.57,
+   1.644,
+   "nar"
+  ],
+  [
+   "for",
+   1.705,
+   1.802,
+   "nar"
+  ],
+  [
+   "five",
+   1.851,
+   2.058,
+   "nar"
+  ],
+  [
+   "hundred",
+   2.083,
+   2.291,
+   "nar"
+  ],
+  [
+   "dollars.",
+   2.315,
+   3.086,
+   "nar"
+  ],
+  [
+   "Your",
+   3.436,
+   3.643,
+   "nar"
+  ],
+  [
+   "best",
+   3.693,
+   3.876,
+   "nar"
+  ],
+  [
+   "friend",
+   3.924,
+   4.12,
+   "nar"
+  ],
+  [
+   "would",
+   4.157,
+   4.303,
+   "nar"
+  ],
+  [
+   "do",
+   4.34,
+   4.414,
+   "nar"
+  ],
+  [
+   "it",
+   4.475,
+   4.536,
+   "nar"
+  ],
+  [
+   "for",
+   4.573,
+   4.671,
+   "nar"
+  ],
+  [
+   "twenty.",
+   4.719,
+   5.44,
+   "nar"
+  ],
+  [
+   "What",
+   5.89,
+   6.086,
+   "nar"
+  ],
+  [
+   "if",
+   6.123,
+   6.195,
+   "nar"
+  ],
+  [
+   "you",
+   6.232,
+   6.306,
+   "nar"
+  ],
+  [
+   "could",
+   6.343,
+   6.489,
+   "nar"
+  ],
+  [
+   "see",
+   6.526,
+   6.733,
+   "nar"
+  ],
+  [
+   "everyone's",
+   6.807,
+   7.308,
+   "nar"
+  ],
+  [
+   "price?",
+   7.345,
+   8.138,
+   "nar"
+  ],
+  [
+   "One",
+   8.738,
+   8.91,
+   "nar"
+  ],
+  [
+   "morning,",
+   8.945,
+   9.202,
+   "nar"
+  ],
+  [
+   "you",
+   9.226,
+   9.3,
+   "nar"
+  ],
+  [
+   "gained",
+   9.361,
+   9.605,
+   "nar"
+  ],
+  [
+   "the",
+   9.642,
+   9.716,
+   "nar"
+  ],
+  [
+   "ability",
+   9.753,
+   10.07,
+   "nar"
+  ],
+  [
+   "to",
+   10.119,
+   10.167,
+   "nar"
+  ],
+  [
+   "see",
+   10.217,
+   10.339,
+   "nar"
+  ],
+  [
+   "exactly",
+   10.387,
+   10.975,
+   "nar"
+  ],
+  [
+   "how",
+   11.023,
+   11.134,
+   "nar"
+  ],
+  [
+   "much",
+   11.182,
+   11.354,
+   "nar"
+  ],
+  [
+   "someone",
+   11.39,
+   11.646,
+   "nar"
+  ],
+  [
+   "would",
+   11.671,
+   11.805,
+   "nar"
+  ],
+  [
+   "accept",
+   11.83,
+   12.233,
+   "nar"
+  ],
+  [
+   "to",
+   12.258,
+   12.319,
+   "nar"
+  ],
+  [
+   "betray",
+   12.38,
+   12.698,
+   "nar"
+  ],
+  [
+   "you.",
+   12.759,
+   13.235,
+   "nar"
+  ],
+  [
+   "What",
+   13.385,
+   13.556,
+   "dia:max_what"
+  ],
+  [
+   "is",
+   13.575,
+   13.745,
+   "dia:max_what"
+  ],
+  [
+   "that?",
+   13.764,
+   13.935,
+   "dia:max_what"
+  ],
+  [
+   "You",
+   14.104,
+   14.265,
+   "dia:cashier_good"
+  ],
+  [
+   "good,",
+   14.283,
+   14.444,
+   "dia:cashier_good"
+  ],
+  [
+   "man?",
+   14.462,
+   14.623,
+   "dia:cashier_good"
+  ],
+  [
+   "Babe,",
+   16.941,
+   17.135,
+   "dia:gf_never"
+  ],
+  [
+   "you",
+   17.157,
+   17.351,
+   "dia:gf_never"
+  ],
+  [
+   "know",
+   17.373,
+   17.567,
+   "dia:gf_never"
+  ],
+  [
+   "I'd",
+   17.588,
+   17.783,
+   "dia:gf_never"
+  ],
+  [
+   "never",
+   17.804,
+   17.999,
+   "dia:gf_never"
+  ],
+  [
+   "do",
+   18.02,
+   18.214,
+   "dia:gf_never"
+  ],
+  [
+   "anything",
+   18.236,
+   18.43,
+   "dia:gf_never"
+  ],
+  [
+   "to",
+   18.452,
+   18.646,
+   "dia:gf_never"
+  ],
+  [
+   "hurt",
+   18.668,
+   18.862,
+   "dia:gf_never"
+  ],
+  [
+   "you,",
+   18.883,
+   19.078,
+   "dia:gf_never"
+  ],
+  [
+   "right?",
+   19.099,
+   19.294,
+   "dia:gf_never"
+  ],
+  [
+   "Not",
+   19.515,
+   19.729,
+   "dia:max_money"
+  ],
+  [
+   "even",
+   19.753,
+   19.967,
+   "dia:max_money"
+  ],
+  [
+   "for",
+   19.991,
+   20.205,
+   "dia:max_money"
+  ],
+  [
+   "money?",
+   20.229,
+   20.443,
+   "dia:max_money"
+  ],
+  [
+   "Absolutely",
+   20.616,
+   21.093,
+   "dia:gf_absolutely"
+  ],
+  [
+   "not.",
+   21.147,
+   21.624,
+   "dia:gf_absolutely"
+  ],
+  [
+   "What",
+   24.177,
+   24.446,
+   "dia:gf_what"
+  ],
+  [
+   "exactly",
+   24.476,
+   24.745,
+   "dia:gf_what"
+  ],
+  [
+   "are",
+   24.775,
+   25.044,
+   "dia:gf_what"
+  ],
+  [
+   "we",
+   25.074,
+   25.343,
+   "dia:gf_what"
+  ],
+  [
+   "talking",
+   25.372,
+   25.641,
+   "dia:gf_what"
+  ],
+  [
+   "about?",
+   25.671,
+   25.94,
+   "dia:gf_what"
+  ],
+  [
+   "That",
+   26.42,
+   26.64,
+   "nar"
+  ],
+  [
+   "answered",
+   26.688,
+   26.908,
+   "nar"
+  ],
+  [
+   "that",
+   26.934,
+   27.043,
+   "nar"
+  ],
+  [
+   "question.",
+   27.104,
+   27.838,
+   "nar"
+  ],
+  [
+   "Bro,",
+   29.088,
+   29.33,
+   "dia:max_bro"
+  ],
+  [
+   "you'd",
+   29.357,
+   29.6,
+   "dia:max_bro"
+  ],
+  [
+   "never",
+   29.627,
+   29.869,
+   "dia:max_bro"
+  ],
+  [
+   "sell",
+   29.896,
+   30.138,
+   "dia:max_bro"
+  ],
+  [
+   "me",
+   30.165,
+   30.408,
+   "dia:max_bro"
+  ],
+  [
+   "out,",
+   30.434,
+   30.677,
+   "dia:max_bro"
+  ],
+  [
+   "right?",
+   30.704,
+   30.946,
+   "dia:max_bro"
+  ],
+  [
+   "Never,",
+   31.173,
+   31.525,
+   "dia:friend_never"
+  ],
+  [
+   "bro.",
+   31.564,
+   31.915,
+   "dia:friend_never"
+  ],
+  [
+   "We're",
+   31.954,
+   32.306,
+   "dia:friend_never"
+  ],
+  [
+   "family.",
+   32.345,
+   32.697,
+   "dia:friend_never"
+  ],
+  [
+   "Who's",
+   33.986,
+   34.259,
+   "dia:friend_who"
+  ],
+  [
+   "asking?",
+   34.289,
+   34.562,
+   "dia:friend_who"
+  ],
+  [
+   "Apparently,",
+   34.992,
+   35.493,
+   "nar"
+  ],
+  [
+   "friendship",
+   35.517,
+   35.848,
+   "nar"
+  ],
+  [
+   "had",
+   35.896,
+   35.994,
+   "nar"
+  ],
+  [
+   "a",
+   36.031,
+   36.068,
+   "nar"
+  ],
+  [
+   "clearance",
+   36.129,
+   36.532,
+   "nar"
+  ],
+  [
+   "sale.",
+   36.556,
+   37.24,
+   "nar"
+  ],
+  [
+   "What",
+   37.69,
+   37.886,
+   "nar"
+  ],
+  [
+   "would",
+   37.91,
+   38.056,
+   "nar"
+  ],
+  [
+   "YOUR",
+   38.117,
+   38.313,
+   "nar"
+  ],
+  [
+   "best",
+   38.387,
+   38.57,
+   "nar"
+  ],
+  [
+   "friend's",
+   38.618,
+   38.875,
+   "nar"
+  ],
+  [
+   "price",
+   38.925,
+   39.217,
+   "nar"
+  ],
+  [
+   "be?",
+   39.267,
+   39.792,
+   "nar"
+  ],
+  [
+   "You're",
+   41.592,
+   41.877,
+   "dia:manager_family"
+  ],
+  [
+   "like",
+   41.908,
+   42.193,
+   "dia:manager_family"
+  ],
+  [
+   "family",
+   42.225,
+   42.509,
+   "dia:manager_family"
+  ],
+  [
+   "here.",
+   42.541,
+   42.825,
+   "dia:manager_family"
+  ],
+  [
+   "The",
+   44.757,
+   44.916,
+   "nar"
+  ],
+  [
+   "more",
+   44.953,
+   45.075,
+   "nar"
+  ],
+  [
+   "people",
+   45.112,
+   45.319,
+   "nar"
+  ],
+  [
+   "you",
+   45.356,
+   45.441,
+   "nar"
+  ],
+  [
+   "saw,",
+   45.515,
+   45.979,
+   "nar"
+  ],
+  [
+   "the",
+   46.162,
+   46.26,
+   "nar"
+  ],
+  [
+   "more",
+   46.297,
+   46.419,
+   "nar"
+  ],
+  [
+   "you",
+   46.456,
+   46.541,
+   "nar"
+  ],
+  [
+   "wished",
+   46.602,
+   46.822,
+   "nar"
+  ],
+  [
+   "you",
+   46.846,
+   46.92,
+   "nar"
+  ],
+  [
+   "could",
+   46.957,
+   47.103,
+   "nar"
+  ],
+  [
+   "turn",
+   47.128,
+   47.311,
+   "nar"
+  ],
+  [
+   "it",
+   47.348,
+   47.421,
+   "nar"
+  ],
+  [
+   "off.",
+   47.482,
+   47.837,
+   "nar"
+  ],
+  [
+   "I",
+   50.007,
+   50.241,
+   "dia:max_order"
+  ],
+  [
+   "didn't",
+   50.267,
+   50.501,
+   "dia:max_order"
+  ],
+  [
+   "order",
+   50.527,
+   50.762,
+   "dia:max_order"
+  ],
+  [
+   "this.",
+   50.788,
+   51.022,
+   "dia:max_order"
+  ],
+  [
+   "You",
+   51.248,
+   51.438,
+   "dia:waitress_needed"
+  ],
+  [
+   "looked",
+   51.459,
+   51.649,
+   "dia:waitress_needed"
+  ],
+  [
+   "like",
+   51.67,
+   51.86,
+   "dia:waitress_needed"
+  ],
+  [
+   "you",
+   51.881,
+   52.071,
+   "dia:waitress_needed"
+  ],
+  [
+   "needed",
+   52.093,
+   52.283,
+   "dia:waitress_needed"
+  ],
+  [
+   "it.",
+   52.304,
+   52.494,
+   "dia:waitress_needed"
+  ],
+  [
+   "A",
+   53.565,
+   53.711,
+   "nar"
+  ],
+  [
+   "woman",
+   53.772,
+   53.981,
+   "nar"
+  ],
+  [
+   "who",
+   54.005,
+   54.09,
+   "nar"
+  ],
+  [
+   "barely",
+   54.151,
+   54.445,
+   "nar"
+  ],
+  [
+   "knew",
+   54.493,
+   54.652,
+   "nar"
+  ],
+  [
+   "you",
+   54.713,
+   54.811,
+   "nar"
+  ],
+  [
+   "valued",
+   54.897,
+   55.214,
+   "nar"
+  ],
+  [
+   "your",
+   55.24,
+   55.362,
+   "nar"
+  ],
+  [
+   "trust",
+   55.41,
+   55.667,
+   "nar"
+  ],
+  [
+   "more",
+   55.716,
+   55.838,
+   "nar"
+  ],
+  [
+   "than",
+   55.863,
+   55.972,
+   "nar"
+  ],
+  [
+   "the",
+   56.009,
+   56.083,
+   "nar"
+  ],
+  [
+   "people",
+   56.119,
+   56.364,
+   "nar"
+  ],
+  [
+   "you",
+   56.401,
+   56.473,
+   "nar"
+  ],
+  [
+   "called",
+   56.523,
+   56.754,
+   "nar"
+  ],
+  [
+   "family.",
+   56.791,
+   57.573,
+   "nar"
+  ],
+  [
+   "Have",
+   58.473,
+   58.695,
+   "dia:mom_eaten"
+  ],
+  [
+   "you",
+   58.72,
+   58.942,
+   "dia:mom_eaten"
+  ],
+  [
+   "eaten",
+   58.967,
+   59.189,
+   "dia:mom_eaten"
+  ],
+  [
+   "today?",
+   59.214,
+   59.436,
+   "dia:mom_eaten"
+  ],
+  [
+   "Yeah,",
+   59.661,
+   59.967,
+   "dia:max_yeahmom"
+  ],
+  [
+   "Mom.",
+   60.001,
+   60.308,
+   "dia:max_yeahmom"
+  ],
+  [
+   "That's",
+   61.742,
+   62.051,
+   "dia:max_weird"
+  ],
+  [
+   "weird.",
+   62.085,
+   62.394,
+   "dia:max_weird"
+  ],
+  [
+   "What's",
+   62.628,
+   63.059,
+   "dia:mom_wrong"
+  ],
+  [
+   "wrong,",
+   63.107,
+   63.538,
+   "dia:mom_wrong"
+  ],
+  [
+   "sweetheart?",
+   63.586,
+   64.017,
+   "dia:mom_wrong"
+  ],
+  [
+   "For",
+   65.115,
+   65.287,
+   "nar"
+  ],
+  [
+   "the",
+   65.322,
+   65.396,
+   "nar"
+  ],
+  [
+   "first",
+   65.433,
+   65.629,
+   "nar"
+  ],
+  [
+   "time,",
+   65.664,
+   65.971,
+   "nar"
+  ],
+  [
+   "the",
+   65.995,
+   66.069,
+   "nar"
+  ],
+  [
+   "number",
+   66.104,
+   66.313,
+   "nar"
+  ],
+  [
+   "wasn't",
+   66.361,
+   66.606,
+   "nar"
+  ],
+  [
+   "red.",
+   66.655,
+   67.266,
+   "nar"
+  ],
+  [
+   "Everyone",
+   68.116,
+   68.471,
+   "nar"
+  ],
+  [
+   "else",
+   68.495,
+   68.641,
+   "nar"
+  ],
+  [
+   "had",
+   68.678,
+   68.776,
+   "nar"
+  ],
+  [
+   "a",
+   68.813,
+   68.837,
+   "nar"
+  ],
+  [
+   "price",
+   68.898,
+   69.167,
+   "nar"
+  ],
+  [
+   "to",
+   69.203,
+   69.264,
+   "nar"
+  ],
+  [
+   "betray",
+   69.325,
+   69.656,
+   "nar"
+  ],
+  [
+   "you.",
+   69.717,
+   70.169,
+   "nar"
+  ],
+  [
+   "She",
+   70.769,
+   70.928,
+   "nar"
+  ],
+  [
+   "had",
+   70.964,
+   71.05,
+   "nar"
+  ],
+  [
+   "a",
+   71.087,
+   71.111,
+   "nar"
+  ],
+  [
+   "price",
+   71.148,
+   71.392,
+   "nar"
+  ],
+  [
+   "she'd",
+   71.416,
+   71.624,
+   "nar"
+  ],
+  [
+   "pay",
+   71.673,
+   71.832,
+   "nar"
+  ],
+  [
+   "to",
+   71.869,
+   71.93,
+   "nar"
+  ],
+  [
+   "protect",
+   71.967,
+   72.32,
+   "nar"
+  ],
+  [
+   "you.",
+   72.357,
+   72.871,
+   "nar"
+  ],
+  [
+   "Are",
+   73.221,
+   73.454,
+   "dia:mom_okay"
+  ],
+  [
+   "you",
+   73.48,
+   73.713,
+   "dia:mom_okay"
+  ],
+  [
+   "sure",
+   73.739,
+   73.973,
+   "dia:mom_okay"
+  ],
+  [
+   "you're",
+   73.999,
+   74.232,
+   "dia:mom_okay"
+  ],
+  [
+   "okay?",
+   74.258,
+   74.492,
+   "dia:mom_okay"
+  ],
+  [
+   "Yeah.",
+   74.817,
+   75.064,
+   "dia:max_now"
+  ],
+  [
+   "I",
+   75.092,
+   75.339,
+   "dia:max_now"
+  ],
+  [
+   "am",
+   75.366,
+   75.613,
+   "dia:max_now"
+  ],
+  [
+   "now.",
+   75.641,
+   75.888,
+   "dia:max_now"
+  ],
+  [
+   "Maybe",
+   76.815,
+   77.12,
+   "nar"
+  ],
+  [
+   "not",
+   77.181,
+   77.353,
+   "nar"
+  ],
+  [
+   "everyone",
+   77.414,
+   77.769,
+   "nar"
+  ],
+  [
+   "has",
+   77.793,
+   77.891,
+   "nar"
+  ],
+  [
+   "a",
+   77.928,
+   77.952,
+   "nar"
+  ],
+  [
+   "price.",
+   77.989,
+   78.624,
+   "nar"
+  ]
+ ],
+ "clips": [
+  {
+   "kind": "nar",
+   "line": "1",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/narration/line_1.mp3",
+   "at": 0.25,
+   "speech": [
+    0.25,
+    3.086
+   ],
+   "tempo": 0.95
+  },
+  {
+   "kind": "nar",
+   "line": "2",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/narration/line_2.mp3",
+   "at": 3.436,
+   "speech": [
+    3.436,
+    5.44
+   ],
+   "tempo": 0.95
+  },
+  {
+   "kind": "nar",
+   "line": "3",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/narration/line_3.mp3",
+   "at": 5.89,
+   "speech": [
+    5.89,
+    8.138
+   ],
+   "tempo": 0.95
+  },
+  {
+   "kind": "nar",
+   "line": "4",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/narration/line_4.mp3",
+   "at": 8.738,
+   "speech": [
+    8.738,
+    13.235
+   ],
+   "tempo": 0.95
+  },
+  {
+   "kind": "dia",
+   "line": "max_what",
+   "key": "max_what",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/dialogue/max_what_1.mp3",
+   "at": 13.273,
+   "speech": [
+    13.385,
+    13.954
+   ]
+  },
+  {
+   "kind": "dia",
+   "line": "cashier_good",
+   "key": "cashier_good",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/dialogue/cashier_good_1.mp3",
+   "at": 14.006,
+   "speech": [
+    14.104,
+    14.641
+   ]
+  },
+  {
+   "kind": "dia",
+   "line": "gf_never",
+   "key": "gf_never",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/dialogue/gf_never_1.mp3",
+   "at": 16.843,
+   "speech": [
+    16.941,
+    19.315
+   ]
+  },
+  {
+   "kind": "dia",
+   "line": "max_money",
+   "key": "max_money",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/dialogue/max_money_1.mp3",
+   "at": 19.515,
+   "speech": [
+    19.515,
+    20.466
+   ]
+  },
+  {
+   "kind": "dia",
+   "line": "gf_absolutely",
+   "key": "gf_absolutely",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/dialogue/gf_absolutely_1.mp3",
+   "at": 20.616,
+   "speech": [
+    20.616,
+    21.677
+   ]
+  },
+  {
+   "kind": "dia",
+   "line": "gf_what",
+   "key": "gf_what",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/dialogue/gf_what_1.mp3",
+   "at": 24.177,
+   "speech": [
+    24.177,
+    25.97
+   ]
+  },
+  {
+   "kind": "nar",
+   "line": "5",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/narration/line_5.mp3",
+   "at": 26.42,
+   "speech": [
+    26.42,
+    27.838
+   ],
+   "tempo": 0.95
+  },
+  {
+   "kind": "dia",
+   "line": "max_bro",
+   "key": "max_bro",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/dialogue/max_bro_1.mp3",
+   "at": 28.992,
+   "speech": [
+    29.088,
+    30.973
+   ]
+  },
+  {
+   "kind": "dia",
+   "line": "friend_never",
+   "key": "friend_never",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/dialogue/friend_never_1.mp3",
+   "at": 31.173,
+   "speech": [
+    31.173,
+    32.736
+   ]
+  },
+  {
+   "kind": "dia",
+   "line": "friend_who",
+   "key": "friend_who",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/dialogue/friend_who_1.mp3",
+   "at": 33.868,
+   "speech": [
+    33.986,
+    34.592
+   ]
+  },
+  {
+   "kind": "nar",
+   "line": "6",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/narration/line_6.mp3",
+   "at": 34.992,
+   "speech": [
+    34.992,
+    37.24
+   ],
+   "tempo": 0.95
+  },
+  {
+   "kind": "nar",
+   "line": "13",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/narration/line_13.mp3",
+   "at": 37.69,
+   "speech": [
+    37.69,
+    39.792
+   ],
+   "tempo": 0.95
+  },
+  {
+   "kind": "dia",
+   "line": "manager_family",
+   "key": "manager_family",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/dialogue/manager_family_1.mp3",
+   "at": 41.507,
+   "speech": [
+    41.592,
+    42.857
+   ]
+  },
+  {
+   "kind": "nar",
+   "line": "7",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/narration/line_7.mp3",
+   "at": 44.757,
+   "speech": [
+    44.757,
+    47.837
+   ],
+   "tempo": 0.95
+  },
+  {
+   "kind": "dia",
+   "line": "max_order",
+   "key": "max_order",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/dialogue/max_order_1.mp3",
+   "at": 50.007,
+   "speech": [
+    50.007,
+    51.048
+   ]
+  },
+  {
+   "kind": "dia",
+   "line": "waitress_needed",
+   "key": "waitress_needed",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/dialogue/waitress_needed_1.mp3",
+   "at": 51.167,
+   "speech": [
+    51.248,
+    52.515
+   ]
+  },
+  {
+   "kind": "nar",
+   "line": "8",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/narration/line_8.mp3",
+   "at": 53.565,
+   "speech": [
+    53.565,
+    57.573
+   ],
+   "tempo": 0.95
+  },
+  {
+   "kind": "dia",
+   "line": "mom_eaten",
+   "key": "mom_eaten",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/dialogue/mom_eaten_1.mp3",
+   "at": 58.473,
+   "speech": [
+    58.473,
+    59.461
+   ]
+  },
+  {
+   "kind": "dia",
+   "line": "max_yeahmom",
+   "key": "max_yeahmom",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/dialogue/max_yeahmom_1.mp3",
+   "at": 59.661,
+   "speech": [
+    59.661,
+    60.342
+   ]
+  },
+  {
+   "kind": "dia",
+   "line": "max_weird",
+   "key": "max_weird",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/dialogue/max_weird_1.mp3",
+   "at": 61.624,
+   "speech": [
+    61.742,
+    62.428
+   ]
+  },
+  {
+   "kind": "dia",
+   "line": "mom_wrong",
+   "key": "mom_wrong",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/dialogue/mom_wrong_1.mp3",
+   "at": 62.628,
+   "speech": [
+    62.628,
+    64.065
+   ]
+  },
+  {
+   "kind": "nar",
+   "line": "9",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/narration/line_9.mp3",
+   "at": 65.115,
+   "speech": [
+    65.115,
+    67.266
+   ],
+   "tempo": 0.95
+  },
+  {
+   "kind": "nar",
+   "line": "10",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/narration/line_10.mp3",
+   "at": 68.116,
+   "speech": [
+    68.116,
+    70.169
+   ],
+   "tempo": 0.95
+  },
+  {
+   "kind": "nar",
+   "line": "11",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/narration/line_11.mp3",
+   "at": 70.769,
+   "speech": [
+    70.769,
+    72.871
+   ],
+   "tempo": 0.95
+  },
+  {
+   "kind": "dia",
+   "line": "mom_okay",
+   "key": "mom_okay",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/dialogue/mom_okay_1.mp3",
+   "at": 73.221,
+   "speech": [
+    73.221,
+    74.517
+   ]
+  },
+  {
+   "kind": "dia",
+   "line": "max_now",
+   "key": "max_now",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/dialogue/max_now_1.mp3",
+   "at": 74.817,
+   "speech": [
+    74.817,
+    75.915
+   ]
+  },
+  {
+   "kind": "nar",
+   "line": "12",
+   "file": "/mnt/project-files/murkwell-shorts/ep006_price/audio_in/narration/line_12.mp3",
+   "at": 76.815,
+   "speech": [
+    76.815,
+    78.624
+   ],
+   "tempo": 0.95
+  }
+ ],
+ "estimated": []
+}

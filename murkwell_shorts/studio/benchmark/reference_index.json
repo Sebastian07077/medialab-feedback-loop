@@ -1,0 +1,140 @@
+{
+ "source": "ep006_price/tight_cut/ep006_tight_clean.mp4",
+ "picked": "2026-12-22, from the shots an independent reviewer named strongest, then checked at full size for stiff poses and tilted heads. Sebastian approved the episode; he has not approved each frame one by one.",
+ "frames": [
+  {
+   "id": "speaker_with_number",
+   "file": "speaker_with_number.jpg",
+   "time_s": 1.5,
+   "shot": "Medium close-up, speaker, on-screen number",
+   "judge": "Is the speaker's face readable at once and the number the brightest thing in frame?",
+   "why_it_works": "Shot over Max's shoulder so we feel we sit in his seat. Head about 40% of frame height, face to camera, number tied to the head and clear of it."
+  },
+  {
+   "id": "hurt_reaction",
+   "file": "hurt_reaction.jpg",
+   "time_s": 34.8,
+   "shot": "Close-up, held reaction plus story prop",
+   "judge": "Do the face and the prop tell the beat without the caption?",
+   "why_it_works": "Brows, eyes and mouth all say hurt. He is still holding the $20, below his chin and at readable size, so the joke works muted."
+  },
+  {
+   "id": "deadpan_reaction",
+   "file": "deadpan_reaction.jpg",
+   "time_s": 26.0,
+   "shot": "Close-up, deadpan reaction",
+   "judge": "Does the reaction land the joke by itself?",
+   "why_it_works": "Half-closed lids and a level head. Stillness after the reveal is the punchline."
+  },
+  {
+   "id": "stunned_reaction",
+   "file": "stunned_reaction.jpg",
+   "time_s": 53.0,
+   "shot": "Close-up, big reaction",
+   "judge": "Is this clearly a different emotion from the calm shots around it?",
+   "why_it_works": "Wide eyes, open mouth, eyeline to camera height. Cool window light separates the head from the wall."
+  },
+  {
+   "id": "speaker_frontal",
+   "file": "speaker_frontal.jpg",
+   "time_s": 38.0,
+   "shot": "Medium shot, speaker to audience",
+   "judge": "Is the pose clean, symmetrical and centred enough to hold for 3 seconds?",
+   "why_it_works": "Used for the comment question. Seated body, both hands doing something, number and face stacked in the centre."
+  },
+  {
+   "id": "prop_insert",
+   "file": "prop_insert.jpg",
+   "time_s": 22.0,
+   "shot": "Insert, story object",
+   "judge": "Can you name the object and what is happening to it in half a second?",
+   "why_it_works": "One bright object on a plain surface, lit from the side, with the hand entering frame as the reason for the cut."
+  },
+  {
+   "id": "cool_mood",
+   "file": "cool_mood.jpg",
+   "time_s": 44.2,
+   "shot": "Medium shot, low point",
+   "judge": "Does the colour alone say the mood has dropped?",
+   "why_it_works": "Cool, desaturated grade, tired lids, arms down. Same character, clearly worse day."
+  },
+  {
+   "id": "kind_speaker",
+   "file": "kind_speaker.jpg",
+   "time_s": 51.6,
+   "shot": "Medium close-up, minor character at a turning point",
+   "judge": "Does a character we have just met still get a full face, a clean wall and a readable number?",
+   "why_it_works": "Wide eyes, a real room behind her. The number has clear space above it."
+  },
+  {
+   "id": "interior_two_shot",
+   "file": "interior_two_shot.jpg",
+   "time_s": 57.8,
+   "shot": "Wide two-shot, interior and geography",
+   "judge": "Does the room look lived in, and do we know who sits where?",
+   "why_it_works": "Practical lamp, window glow, tablecloth, food, cabinets. One wide per scene, then in close. Use it for set and layout, not for Mom's pose."
+  },
+  {
+   "id": "caring_speaker",
+   "file": "caring_speaker.jpg",
+   "time_s": 61.0,
+   "shot": "Medium close-up, warm speaker",
+   "judge": "Is the concern visible in the face before the line is heard?",
+   "why_it_works": "Raised inner brows, body leaning in, family photos behind her say who she is."
+  },
+  {
+   "id": "number_payoff",
+   "file": "number_payoff.jpg",
+   "time_s": 63.55,
+   "shot": "Medium close-up, the reveal that breaks the pattern",
+   "judge": "Is it obvious this number is different from all the others?",
+   "why_it_works": "Green appears here for the first time, after a whole episode of red. The number holds still for half a second before it runs."
+  },
+  {
+   "id": "relief",
+   "file": "relief.jpg",
+   "time_s": 73.0,
+   "shot": "Medium close-up, emotional turn",
+   "judge": "Can you see the change from the low point?",
+   "why_it_works": "Warm key light, open face, shoulders down. Compare it with cool_mood: same rig, opposite feeling."
+  },
+  {
+   "id": "ending_smile",
+   "file": "ending_smile.jpg",
+   "time_s": 75.0,
+   "shot": "Close-up, final image",
+   "judge": "Would the story make sense if this was the only frame you remembered?",
+   "why_it_works": "The only full smile in the episode, saved for the end."
+  }
+ ],
+ "captioned_examples": [
+  "hurt_reaction_captioned.jpg",
+  "number_payoff_captioned.jpg"
+ ],
+ "do_not_copy": [
+  {
+   "time_s": 23.6,
+   "why": "Jess's head rolled about 15 degrees off her shoulders"
+  },
+  {
+   "time_s": 48.2,
+   "why": "Max's head pitched down, eyes lost"
+  },
+  {
+   "time_s": 39.9,
+   "why": "office two-shot: Max's face turned away"
+  },
+  {
+   "time_s": 12.6,
+   "why": "store: bare white wall, caption close to the mouth"
+  },
+  {
+   "time_s": 68.0,
+   "why": "gold EVERYTHING SHE HAS text on a beige wall, low contrast; Mom nearly neutral"
+  },
+  {
+   "time_s": 27.9,
+   "why": "Max faces away as he starts to speak"
+  }
+ ]
+}

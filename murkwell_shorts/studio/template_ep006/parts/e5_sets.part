@@ -1,0 +1,105 @@
+// ===================== Episode 005 sets: the supercar dealership (+ the lot outside), the restaurant; the supercar =====================
+// Room units, scaled 1.3 by e3Finish like the other interiors. Fictional brands only: the dealership is our own MURKWELL MOTORS.
+const E5S = {};
+// a low wedge supercar (no real make): extruded side profile for the body, a narrower glass canopy, big wheels, light strips
+function e5Supercar(parent, x, z, color, ry = 0, o = {}) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; parent.add(g);
+  const prof = (pts) => { const s = new THREE.Shape(); s.moveTo(pts[0][0], pts[0][1]); pts.slice(1).forEach(p => s.lineTo(p[0], p[1])); s.closePath(); return s; };
+  const ext = (shape, w, m) => { const geo = new THREE.ExtrudeGeometry(shape, {depth: w, bevelEnabled: true, bevelThickness: .05, bevelSize: .04, bevelSegments: 2, steps: 1}); geo.translate(0, 0, -w / 2); geo.rotateY(Math.PI / 2); const me = new THREE.Mesh(geo, m); g.add(me); return me; };
+  // profile in (z, y): +z is the nose. ExtrudeGeometry extrudes along local z; rotateY(+90deg) maps shape x -> -z, so negate z here
+  const body = prof([[-2.25, .24], [2.2, .24], [2.28, .34], [2.1, .46], [.55, .74], [-1.7, .84], [-2.25, .8]].map(([zz, y]) => [-zz, y]));
+  const canopy = prof([[.6, .7], [-.25, 1.1], [-1.0, 1.1], [-1.85, .82], [-1.6, .74]].map(([zz, y]) => [-zz, y]));
+  const paint = std(color, {map: null, roughness: .18, metalness: .65}); const glass = std(0x10161e, {map: null, roughness: .06, metalness: .5});
+  ext(body, 1.86, paint); ext(canopy, 1.5, glass);
+  const blk = std(0x111214, {map: null, roughness: .5});
+  [-1, 1].forEach(sd => { const it = box(.04, .22, .7, blk, sd * .95, .52, -.55, g); it.rotation.x = -.15; box(.04, .07, 3.6, blk, sd * .955, .3, 0, g); });
+  [[-.86, 1.45], [.86, 1.45], [-.86, -1.42], [.86, -1.42]].forEach(([wx, wz]) => { const w = cyl(.4, .4, .3, 0x141414, wx, .4, wz, g, 18); w.rotation.z = Math.PI / 2; const r = cyl(.26, .26, .32, std(o.rim || 0xb8bcc4, {map: null, metalness: .9, roughness: .25}), wx, .4, wz, g, 12); r.rotation.z = Math.PI / 2; });
+  [-1, 1].forEach(sd => { const hl = box(.42, .05, .1, std(0xffffff, {map: null, emissive: 0xfff4e0, emissiveIntensity: 1.2}), sd * .58, .5, 2.12, g); hl.rotation.x = .5; });
+  box(1.6, .06, .05, std(0xff2020, {map: null, emissive: 0xff1010, emissiveIntensity: 1.0}), 0, .68, -2.27, g);
+  if (o.wing !== false) { box(1.6, .05, .32, blk, 0, 1.02, -2.05, g); [-.6, .6].forEach(xx => box(.05, .2, .1, blk, xx, .92, -2.05, g)); }
+  g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); g.userData.paint = paint;
+  if (o.solid !== false) STAGE.solid(box(1.9, 1.0, 4.4, std(0xffffff, {map: null, transparent: true, opacity: 0}), 0, .55, 0, g), {name: 'car'});
+  return g;
+}
+E5S.CARC = [0x9ad420, 0xf07a10, 0xf2c814, 0x7a2ad8, 0xd81a24, 0xf2f2f2, 0x16161a, 0x1a6ae0, 0x18a878, 0xe84a9a];
+// ============================== THE DEALERSHIP ==============================
+// Showroom x -8..8, z -6..6 (glass front at z = 6); the lot outside z 7..18 holds the ten cars he buys (hidden until then).
+function e5BuildDealer() {
+  const b = e3Begin(0xdfe6ee, {exposure: 1.35, hemi: .5, envK: .7, key: [0xf4f8ff, 2.6, [.3, .8, .5]], rim: .6, rimColor: 0xdfe8ff}), s = b.s, W = (w, h, d, m, x, y, z) => box(w, h, d, m, x, y, z, s);
+  const floorT = e3Tiles('#e8e8ea', '#dcdce0', 8, [6, 6]);
+  W(16.4, .1, 12.4, std(0xffffff, {map: floorT, roughness: .12, metalness: .15}), 0, -.05, 0);
+  const wallM = tex('plaster', 0xeeeeec), dark = std(0x1e2026, {map: TX.grain, roughness: .4});
+  W(16.4, 4.4, .2, dark, 0, 2.2, -6.1); W(.2, 4.4, 12.4, wallM, -8.1, 2.2, 0); W(.2, 4.4, 12.4, wallM, 8.1, 2.2, 0); W(16.4, .1, 12.4, std(0xf4f4f2, {map: null}), 0, 4.45, 0);
+  // the brand wall
+  sign(s, 'MURKWELL MOTORS', 7.5, 1.0, '#1e2026', '#e8c46a', 0, 3.2, -5.98, {lit: true}); sign(s, 'EST. 2026 · FAST IS A FEELING', 4.5, .35, '#1e2026', '#9aa0aa', 0, 2.45, -5.98, {weight: 600});
+  // ceiling light panels
+  for (let i = -2; i <= 2; i++) for (let j = -1; j <= 1; j++) { const p = W(2.0, .04, .6, std(0xffffff, {map: null, emissive: 0xffffff, emissiveIntensity: 1.0}), i * 3.2, 4.38, j * 3.5); p.castShadow = false; }
+  [[-4, -2], [4, -2], [0, 2.5]].forEach(([x, z]) => { const l = new THREE.PointLight(0xf4f6ff, 7, 9, 1.4); l.position.set(x, 4.0, z); s.add(l); });
+  // the glass front: mullions, glass, doors
+  const glass = std(0xcfe4f0, {map: null, transparent: true, opacity: .12, roughness: .05, metalness: .2}); W(16.4, 4.4, .05, glass, 0, 2.2, 6.05).castShadow = false;
+  for (let x = -8; x <= 8; x += 2.7) W(.08, 4.4, .12, dark, x, 2.2, 6.05); W(16.4, .14, .14, dark, 0, 4.35, 6.05); W(16.4, .1, .14, dark, 0, .05, 6.05);
+  // display cars on turntable plinths (the hero car stands centre-back, angled to the camera)
+  E5S.plinths = []; [[-4.6, -2.6, .6, 4], [0, -3.0, -.35, 1], [4.6, -2.6, -.7, 0]].forEach(([x, z, ry, ci]) => { const pl = cyl(2.6, 2.6, .12, std(0x2a2c32, {map: null, roughness: .2, metalness: .4}), x, .06, z, s, 40); STAGE.solid(pl, {name: 'plinth'}); const c = e5Supercar(s, x, z, E5S.CARC[ci], ry); c.position.y = .12; E5S.plinths.push(c); });
+  // the price placard by the hero car (after the reset: the whole car costs three dollars)
+  { const pg = new THREE.Group(); pg.position.set(-1.7, 0, -.9); pg.rotation.y = .35; s.add(pg); cyl(.03, .03, 1.1, 0x9aa0aa, 0, .55, 0, pg, 8); cyl(.25, .25, .04, 0x2a2c32, 0, .02, 0, pg, 16);
+    // portrait price card: the old price struck through, the new one huge (the hook's price reveal reads without sound)
+    const pc = screenMesh(pg, .78, 1.0, 0, 1.45, .02, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = '#1e2026'; g.fillRect(0, 0, w, h * .16); g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = '#e8c46a'; g.font = `900 ${h * .075}px ${FONT}`; g.fillText('MURKWELL MOTORS', w / 2, h * .08); g.fillStyle = '#1e2026'; g.font = `900 ${h * .1}px ${FONT}`; g.fillText('SUPERCAR', w / 2, h * .26);
+      g.fillStyle = '#3a3e48'; g.font = `900 ${h * .13}px ${FONT}`; g.fillText('$248,000', w / 2, h * .42); const ow = g.measureText('$248,000').width; g.save(); g.translate(w / 2, h * .42); g.rotate(-.12); g.fillStyle = '#c4161c'; g.fillRect(-ow / 2 - 14, -h * .02, ow + 28, h * .04); g.restore();
+      g.font = `900 ${h * .25}px ${FONT}`; g.fillStyle = '#c4161c'; g.fillText('$3.00', w / 2, h * .66); }, {res: 600});
+    pc.material = new THREE.MeshStandardMaterial({map: pc.userData.tex, roughness: .5, emissive: 0xffffff, emissiveMap: pc.userData.tex, emissiveIntensity: .25}); box(.82, 1.04, .03, 0x2a2c32, 0, 1.45, 0, pg); E5S.placard = pg; }
+  // sales desk with a monitor and a key tray
+  const dk = new THREE.Group(); dk.position.set(5.6, 0, 2.6); dk.rotation.y = -.5; s.add(dk); STAGE.solid(box(2.2, .9, .8, std(0xf2f2f2, {map: null, roughness: .3}), 0, .45, 0, dk), {name: 'desk'}); box(2.3, .06, .9, dark, 0, .93, 0, dk);
+  box(.7, .45, .04, 0x111111, .4, 1.25, -.2, dk); box(.08, .2, .08, 0x222222, .4, 1.02, -.2, dk); [-1.2, 1.2].forEach(xx => { const ch = new THREE.Group(); ch.position.set(xx * .4, 0, .85); dk.add(ch); box(.5, .45, .5, 0x1e2026, 0, .45, 0, ch); box(.5, .55, .08, 0x1e2026, 0, .85, -.22, ch); });
+  e3Plant(s, -7.2, 4.8, 1.1); e3Plant(s, 7.2, -5.2, 1.1);
+  // the lot outside: asphalt, painted bays, a backdrop of city and sky, and the ten cars (hidden until he buys them)
+  W(40, .1, 16, std(0x3a3c40, {map: TX.grain, roughness: .9}), 0, -.06, 14); for (let i = -5; i <= 5; i++) W(.08, .02, 4.6, std(0xf2f2f2, {map: null}), i * 2.6, .0, 10.6);
+  W(40, .3, .5, std(0xb8b8b4, {map: null}), 0, .15, 6.6);
+  const view = e3CityView(55, false); const vp = W(70, 26, .02, std(0xffffff, {map: view, emissive: 0xffffff, emissiveMap: view, emissiveIntensity: .95}), 0, 10, 30); vp.castShadow = false; vp.userData.noFx = true; vp.rotation.y = Math.PI;
+  E5S.lot = new THREE.Group(); s.add(E5S.lot); E5S.lotCars = []; for (let i = 0; i < 10; i++) E5S.lotCars.push(e5Supercar(E5S.lot, (i - 4.5) * 2.6, 10.6, E5S.CARC[i], Math.PI, {solid: false}));
+  const sun = new THREE.DirectionalLight(0xfff2dc, 1.6); sun.position.set(6, 12, 18); s.add(sun);
+  return e3Finish(b, 'dealer', [-7.9, 7.9, -5.9, 17.5], {});
+}
+// ============================== THE RESTAURANT ==============================
+// Room x -5..5, z -4..4. The ex sits facing the room at the back table; the TV is on the back wall behind her right shoulder.
+function e5BuildRestaurant() {
+  const b = e3Begin(0x3a2a22, {exposure: 1.25, hemi: .3, envK: .35, key: [0xffc890, 1.6, [-.4, .7, .6]], rim: .6, rimColor: 0xffc08a, fog: [0x2a1c16, .02]}), s = b.s, W = (w, h, d, m, x, y, z) => box(w, h, d, m, x, y, z, s);
+  W(10.4, .1, 8.4, std(0xffffff, {map: e3Plank(77, [120, 80, 50]), roughness: .5}), 0, -.05, 0);
+  const paper = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#3a1e22'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(220,170,90,.22)'; g.lineWidth = 3; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { g.beginPath(); g.arc(i * 64 + 32, j * 64 + 32, 18, 0, 7); g.stroke(); } }, [4, 2]);
+  const wallM = std(0xffffff, {map: paper, roughness: .8}), wood = std(0xffffff, {map: e3Plank(78, [90, 55, 35]), roughness: .5});
+  W(10.4, 3.6, .2, wallM, 0, 1.8, -4.1); W(.2, 3.6, 8.4, wallM, -5.1, 1.8, 0); W(.2, 3.6, 8.4, wallM, 5.1, 1.8, 0); W(10.4, .1, 8.4, std(0x2a1a14, {map: null}), 0, 3.65, 0);
+  W(10.4, 1.0, .1, wood, 0, .5, -3.98); W(.1, 1.0, 8.4, wood, -4.98, .5, 0); W(.1, 1.0, 8.4, wood, 4.98, .5, 0);
+  // framed pictures and sconces
+  [[-3.2, 'GRAPE'], [3.4, 'OLIVE']].forEach(([x, t2]) => e3Poster(s, x, 2.1, -3.98, 0, .9, 1.1, (g, w, h) => { g.fillStyle = '#e8d8b8'; g.fillRect(0, 0, w, h); g.fillStyle = '#7a3a2a'; g.beginPath(); g.arc(w / 2, h * .45, w * .28, 0, 7); g.fill(); g.fillStyle = '#3a2a1a'; g.font = `700 ${w * .12}px ${FONT}`; g.textAlign = 'center'; g.fillText(t2, w / 2, h * .9); }));
+  const tables = [];
+  const table = (x, z, r = .55) => { const tg = new THREE.Group(); tg.position.set(x, 0, z); s.add(tg); const top = cyl(r, r, .05, tex('cloth', 0xf4efe6), 0, .78, 0, tg, 24); cyl(.06, .06, .76, 0x2a1a14, 0, .38, 0, tg, 8); STAGE.solid(top, {name: 'table'});
+    cyl(.035, .03, .09, std(0xfff2d0, {map: null, emissive: 0xffc070, emissiveIntensity: 1.2}), 0, .85, 0, tg, 8); const cl = new THREE.PointLight(0xffb060, 1.2, 2.5, 1.6); cl.position.set(x, 1.05, z); s.add(cl);
+    [-1, 1].forEach(sd => { cyl(.17, .17, .015, 0xf8f8f8, 0, .81, sd * .3, tg, 16); const gl = cyl(.04, .03, .14, std(0xe8f0f4, {map: null, transparent: true, opacity: .5}), .18, .88, sd * .25, tg, 8); gl.userData.noFx = true; }); tables.push(tg); return tg; };
+  const chair = (x, z, yaw) => { const cg = new THREE.Group(); cg.position.set(x, 0, z); cg.rotation.y = yaw; s.add(cg); const st = box(.5, .48, .5, std(0x5a2a1e, {map: TX.grain}), 0, .24, 0, cg); box(.5, .7, .07, std(0x5a2a1e, {map: TX.grain}), 0, .8, -.22, cg); STAGE.solid(st, {name: 'chair', seat: true}); };
+  // their table (back, centre-left): she sits facing +z, he sits opposite with his back to the room
+  const MD = window.E5_MAIN_D ?? .65; table(-.6, -2.3, .5); chair(-.6, -2.3 - MD, 0); chair(-.6, -2.3 + MD, Math.PI);
+  [[2.6, -1.8], [-3.4, .2], [2.4, 1.4], [-1.0, 2.2]].forEach(([x, z]) => table(x, z));
+  { const D = window.E5_CHAIR_D ?? .65; [[2.6, -1.8], [-3.4, .2], [2.4, 1.4]].forEach(([x, z]) => { chair(x, z - D, 0); chair(x, z + D, Math.PI); }); }   // v7: the diners sit on chairs, not on air
+  // the TV on the back wall behind her right shoulder (viewer's left in the reverse): breaking news
+  // the TV on the left wall, about 65 deg off her eyeline: she has to turn her head to see it, and her face stays to camera
+  const tv = new THREE.Group(); tv.position.set(-4.93, 2.35, -1.2); tv.rotation.y = Math.PI / 2; s.add(tv); E5S.tv = tv; box(1.75, 1.0, .06, 0x0c0c0c, 0, 0, 0, tv);
+  E5S.tvScr = screenMesh(tv, 1.62, .9, 0, 0, .035, (g, w, h, k) => e5DrawNews(g, w, h, k || 0), {res: 300}); E5S.tvScr.userData.set(0);
+  const tvL = new THREE.PointLight(0x9ab8ff, 1.6, 3, 1.6); tvL.position.set(-4.4, 2.3, -1.2); s.add(tvL);
+  // pendant lamps
+  [[2.6, -1.8], [-3.4, .2], [2.4, 1.4], [-1.0, 2.2]].forEach(([x, z]) => { cyl(.01, .01, 1.0, 0x111111, x, 3.1, z, s, 4); const sh = cyl(.12, .3, .26, std(0xb87a3a, {map: null, metalness: .7, roughness: .3, side: THREE.DoubleSide}), x, 2.5, z, s, 16); sh.castShadow = false; const l = new THREE.PointLight(0xffc080, 3.2, 4.5, 1.6); l.position.set(x, 2.3, z); s.add(l); });
+  e3Plant(s, 4.4, -3.4, 1.0); e3Plant(s, -4.4, 3.2, .9);
+  return e3Finish(b, 'restaurant', [-4.9, 4.9, -3.9, 4.6], {ex: {x: -.6, z: -2.3 - (window.E5_MAIN_D ?? .65) + .08, yaw: 0, h: .48 * 1.3}, bf: {x: -.6, z: -2.3 + (window.E5_MAIN_D ?? .65) - .06, yaw: Math.PI, h: .48 * 1.3}});
+}
+// the breaking-news screen (used on the restaurant TV and, full frame, in the hospital/phone inserts). k = 0 headline only, 1 with the anchor's lower third
+function e5DrawNews(g, w, h, k = 0, o = {}) {
+  const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#0d1b3a'); gr.addColorStop(1, '#1d3a6a'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  // the anchor: a simple studio figure (no real person)
+  g.fillStyle = '#2a3a5a'; g.fillRect(w * .62, h * .08, w * .34, h * .56); g.fillStyle = '#5a7ab0'; for (let i = 0; i < 6; i++) g.fillRect(w * .64 + i * w * .055, h * .12, w * .03, h * .48);
+  g.fillStyle = '#1a1a26'; g.beginPath(); g.ellipse(w * .32, h * .3, w * .085, h * .16, 0, 0, 7); g.fill(); g.fillStyle = '#e0a888'; g.fillRect(w * .265, h * .18, w * .11, h * .2); g.fillStyle = '#1a1a26'; g.fillRect(w * .255, h * .14, w * .13, h * .06);
+  g.fillStyle = '#7a1a2a'; g.fillRect(w * .2, h * .38, w * .24, h * .3); g.fillStyle = '#f2f2f2'; g.fillRect(w * .305, h * .38, w * .03, h * .1);
+  g.fillStyle = '#c4161c'; g.fillRect(0, h * .66, w * .36, h * .1); g.fillStyle = '#fff'; g.font = `900 ${h * .075}px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(o.tag || 'BREAKING NEWS', w * .02, h * .713);
+  g.fillStyle = '#f4f4f4'; g.fillRect(0, h * .76, w, h * .15); g.fillStyle = '#0d1b3a'; g.font = `900 ${h * .068}px ${FONT}`;
+  const head = o.head || "MYSTERY MAN BECOMES WORLD'S RICHEST PERSON"; let fs = h * .068; while (g.measureText(head).width > w * .96 && fs > 8) { fs -= 1; g.font = `900 ${fs}px ${FONT}`; } g.fillText(head, w * .02, h * .835);
+  g.fillStyle = '#0d1b3a'; g.fillRect(0, h * .91, w, h * .09); g.fillStyle = '#e8c46a'; g.font = `700 ${h * .045}px ${FONT}`; g.fillText(o.ticker || 'MARKETS: GLOBAL RESET DAY 365 · GAS $0.00004 · AVERAGE HOME $4.50', w * .02, h * .955);
+  g.fillStyle = '#fff'; g.font = `800 ${h * .05}px ${FONT}`; g.textAlign = 'right'; g.fillText('MNN', w * .97, h * .06); g.textAlign = 'left';
+}
