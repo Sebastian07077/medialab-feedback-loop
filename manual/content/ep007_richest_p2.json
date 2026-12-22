@@ -1,0 +1,16 @@
+{
+ "video_id": "ep007_richest_p2",
+ "created_at": "2026-12-22T14:51:06+00:00",
+ "series": "What If",
+ "title": "What If: Richest Man Alive, Part 2",
+ "duration_s": 74.7,
+ "caption": "She left while he was in a coma. Now he’s the richest man in human history, with $24,969.95. 💸\n\nA mansion costs $100. A private island is $250. What are you buying first? 👇\n\nPart 2 of the coma story. \n#whatif #animation #storytime #hypothetical #reels",
+ "source_dir": "/mnt/project-files/murkwell-shorts/ep007_richest_p2",
+ "register": {
+  "content_id": "ML-0027",
+  "visual_style": "blocky_3d_threejs",
+  "mechanism": "what_if_premise_reversal_cliffhanger",
+  "series_part": "2 of 2",
+  "note": "Minimal record made by analytics thread so the post links; production details live in source_dir"
+ }
+}
