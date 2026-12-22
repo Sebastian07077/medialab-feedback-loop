@@ -197,3 +197,6 @@ No new renders since 10:42 PM Dec 20. Engine freeze in force; nothing built.
 - ep008_final (restart, 75 s): overall 99, launch-grade 21/23, -14.9 LUFS, 62 cuts, longest 2.4 s. Contact sheet: clean; the 15.6 s frame is an abstract extreme close-up that reads unclearly as a still (low, check in motion).
 - ep009_final (75 s): overall 99, launch-grade 21/23, -14.6 LUFS, 55 cuts. Contact sheet clean, emotional payoff reads.
 - Music beds continuous in both. No blockers.
+
+## 2026-12-22 4:42 PM ET — review run
+- ep008_final and ep009_final re-rendered (old versions moved to final/v1/): both overall 99, launch-grade 21/23, -14.8 / -14.7 LUFS, longest shot 3.2 s. No blockers.
