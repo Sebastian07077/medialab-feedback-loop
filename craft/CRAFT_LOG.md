@@ -192,3 +192,8 @@ No new renders since 10:42 PM Dec 20. Engine freeze in force; nothing built.
 - ep007_final remixed: overall 99, audio 90, launch-grade 21/23, -14.5 LUFS. Music-bed gap fixed.
 - ep006_post_this (tight cut, 78.5 s): overall 99, launch-grade 20/23, -14.0 LUFS. Music-bed gap fixed.
 - gate_before_after.mp4 (studio demo) skipped: comparison reel, not an episode. No blockers.
+
+## 2026-12-22 1:42 PM ET — review run
+- ep008_final (restart, 75 s): overall 99, launch-grade 21/23, -14.9 LUFS, 62 cuts, longest 2.4 s. Contact sheet: clean; the 15.6 s frame is an abstract extreme close-up that reads unclearly as a still (low, check in motion).
+- ep009_final (75 s): overall 99, launch-grade 21/23, -14.6 LUFS, 55 cuts. Contact sheet clean, emotional payoff reads.
+- Music beds continuous in both. No blockers.
