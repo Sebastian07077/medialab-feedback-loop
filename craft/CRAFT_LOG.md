@@ -178,3 +178,7 @@ No new renders since 10:42 PM Dec 20. Engine freeze in force; nothing built.
 ## 2026-12-21 7:42 PM ET — review run
 - ep006_final (What If: everyone's price): overall 91, earshot launch-grade 20/23, -14.0 LUFS, 52 cuts, longest 3.8 s.
 - Hook / high: first 3 s are one static shot with no cut (hook motion 2.9 vs median 3.3). Frame 0 shows an empty red ring before "$500" pops in at 0.5 s. Proposed fix: open with $500 already on screen, add a push-in or a cut at 1.0-1.5 s. Low: thin bass, near-mono, harsh mids. Not a blocker; sent to the episode thread.
+
+## 2026-12-21 10:42 PM ET — review run
+- ep006_final (re-cut): overall 99, hook fixed (100). -14.0 LUFS, launch-grade 20/23.
+- ep006_tight_final (78.5 s): overall 98, hook 100, but music heard in only 56% of 5 s windows (none 0:00-0:05, 0:25-0:40, 0:45-1:00); earshot "close". Sent to the episode thread. No blocker.
