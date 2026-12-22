@@ -1,0 +1,14 @@
+{
+ "video_id": "ep006_price",
+ "created_at": "2026-12-22T19:11:44+00:00",
+ "series": "What If",
+ "title": "What If: Everyone's Price",
+ "caption": "What if you could see the exact amount someone would take to betray you? 💸\n\nMax’s girlfriend: $500. His best friend: twenty bucks. What would YOUR best friend’s be? 👀\n\n#whatif #animation #storytime #hypothetical #reels",
+ "source_dir": "/mnt/project-files/murkwell-shorts/ep006_price",
+ "register": {
+  "content_id": "ML-0028",
+  "visual_style": "blocky_3d_threejs",
+  "mechanism": "what_if_premise",
+  "note": "Minimal record made by analytics thread so the post links; production details live in source_dir"
+ }
+}
