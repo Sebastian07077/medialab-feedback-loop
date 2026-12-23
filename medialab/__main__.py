@@ -125,6 +125,14 @@ def tick(cur, ig, acct, out_dir=None, do_publish=False):
     collector.account_snapshot(cur, ig, acct["id"])
     res["collect"] = collector.collect_due(cur, ig)
     res["sweep"] = collector.daily_sweep(cur, ig)
+    if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
+        # a run started by hand is a request for fresh numbers: re-read every post under 72 h old
+        cur.execute("select id, platform_post_id, published_at from posts where platform_post_id not like 'manual:%%' "
+                    "and published_at > %s", (now() - timedelta(hours=72),))
+        rows = cur.fetchall()
+        for r in rows:
+            collector.snapshot(cur, ig, r["id"], r["platform_post_id"], r["published_at"])
+        res["on_demand"] = len(rows)
     res["reviews"] = [review.review_post(cur, r["post_id"], r["checkpoint"]) for r in review.pending_reviews(cur)]
     if out_dir:
         Path(out_dir).mkdir(parents=True, exist_ok=True)

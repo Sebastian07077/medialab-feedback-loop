@@ -1,0 +1,15 @@
+{
+ "video_id": "ep009_restart_p2",
+ "created_at": "2026-12-23T15:00:37+00:00",
+ "series": "What If",
+ "title": "What If: Restart Your Life, Part 2",
+ "caption": "You restarted your life. You became a billionaire. You avoided every mistake you ever made.\n\nBut the people you loved never became part of your life.\n\nWould you give everything up to get them back?\n\nPart 1 is on our page.\n\n#WhatIf #Animation #Life #SecondChance #MurkwellStudios",
+ "source_dir": "/mnt/project-files/murkwell-shorts/ep008_restart",
+ "register": {
+  "content_id": "ML-0030",
+  "visual_style": "blocky_3d_threejs",
+  "mechanism": "what_if_premise",
+  "series_part": "2",
+  "note": "Minimal record made by analytics thread so the post links; production details live with the episode files"
+ }
+}
