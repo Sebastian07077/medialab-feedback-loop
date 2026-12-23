@@ -1,0 +1,15 @@
+{
+ "video_id": "ep008_restart_p1",
+ "created_at": "2026-12-22T23:21:49+00:00",
+ "series": "What If",
+ "title": "What If: Restart Your Life, Part 1",
+ "caption": "Imagine restarting your life at five years old with everything you know today.\n\nEvery investment. Every opportunity. Every mistake.\n\nYou could change everything. But what if changing everything was the biggest mistake of all?\n\nPart 2 drops tomorrow. Follow so you don’t miss it.\n\n#WhatIf #Animation #SecondChance #Storytelling #MurkwellStudios",
+ "source_dir": "/mnt/project-files/murkwell-shorts/ep008_restart",
+ "register": {
+  "content_id": "ML-0029",
+  "visual_style": "blocky_3d_threejs",
+  "mechanism": "what_if_premise",
+  "series_part": "1",
+  "note": "Minimal record made by analytics thread so the post links; production details live in source_dir"
+ }
+}
