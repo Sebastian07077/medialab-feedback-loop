@@ -206,3 +206,8 @@ No new renders since 4:42 PM. Engine freeze in force; nothing built.
 
 ## 2026-12-22 10:42 PM ET — review run
 No new renders since 4:42 PM. Engine freeze in force; nothing built.
+
+## 2026-12-23 7:42 AM ET — review run
+- ep010_final (Only Man on Earth p1, 79.1 s): overall 100, launch-grade, -14.6 LUFS.
+- ep011_final (p2, 90.3 s): overall 99, launch-grade, -14.6 LUFS.
+- ep012_final (Mimic Apocalypse, horror, 75 s): overall 98, -14.4 LUFS, but music detected in only 20% of 5 s windows (none 0:00-0:40, 0:50-1:10) and one 6.5 s shot. May be deliberate horror ambience the detector does not count as music; flagged to the episode thread to confirm. Not a blocker.
