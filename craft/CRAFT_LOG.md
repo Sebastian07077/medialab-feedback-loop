@@ -233,3 +233,9 @@ No new renders since 10:42 AM. Engine freeze in force; nothing built.
 ## 2026-12-24 7:42 AM ET — review run
 - ep014_v2_final (No Filter, thought broadcast, 69.9 s): overall 97, -14.4 LUFS, 60 cuts. Contact sheet clean and readable. Earshot "close" with 2 majors: music in only 57% of 5 s windows (none 0:05-0:25, 0:50-0:55, 1:05-end) and too many salient hits (2.0/s vs refs up to 1.66/s). Sent to the episode thread. Not a blocker.
 - ep014 v1 superseded; assets/reactions clips are source assets, not reviewed.
+
+## 2026-12-24 10:42 AM ET — review run
+- ep014_v3_final: overall 99, -14.5 LUFS. Music-bed gap fixed; hit density still high (2.06/s vs refs up to 1.66/s), earshot "close". Already sent to the episode thread.
+- ep014_v2_new_sound_final: 98, same hit-density flag; superseded by v3.
+- clips/ep014_tiktok_buddy (10.2 s): 99; dense hits, no loudness peak for the payoff (0.6 LU over body).
+- clips/max_follow_ending (2.1 s end tag): hook flags not applicable to a tag. No blockers.
