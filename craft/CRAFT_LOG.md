@@ -223,3 +223,9 @@ No new renders since 10:42 AM. Engine freeze in force; nothing built.
 
 ## 2026-12-23 7:42 PM ET — review run
 No new renders since 10:42 AM. Engine freeze in force; nothing built.
+
+## 2026-12-23 10:42 PM ET — review run
+- ep013_final (attention, 70 s): overall 100, launch-grade, -14.5 LUFS, 62 cuts.
+- short_cuts: cut01_whos_asking (14.4 s) 97, voice monotone 50% (medium); cut02_what_boyfriend (19.3 s) 99, earshot "close"; cut03_gone_fishing (17.4 s) 100. All -14.0 to -14.3 LUFS.
+- *_noai.mp4 variants of ep003/005/006/007/009, name_growth and sneeze_money appeared (no notes found on what changed). Not re-reviewed. Note: if these drop the on-video AI disclosure, the platform AI label still has to be applied at posting.
+- ep010-012 finals touched again; already reviewed. No blockers.
