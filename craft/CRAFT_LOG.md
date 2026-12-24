@@ -229,3 +229,7 @@ No new renders since 10:42 AM. Engine freeze in force; nothing built.
 - short_cuts: cut01_whos_asking (14.4 s) 97, voice monotone 50% (medium); cut02_what_boyfriend (19.3 s) 99, earshot "close"; cut03_gone_fishing (17.4 s) 100. All -14.0 to -14.3 LUFS.
 - *_noai.mp4 variants of ep003/005/006/007/009, name_growth and sneeze_money appeared (no notes found on what changed). Not re-reviewed. Note: if these drop the on-video AI disclosure, the platform AI label still has to be applied at posting.
 - ep010-012 finals touched again; already reviewed. No blockers.
+
+## 2026-12-24 7:42 AM ET — review run
+- ep014_v2_final (No Filter, thought broadcast, 69.9 s): overall 97, -14.4 LUFS, 60 cuts. Contact sheet clean and readable. Earshot "close" with 2 majors: music in only 57% of 5 s windows (none 0:05-0:25, 0:50-0:55, 1:05-end) and too many salient hits (2.0/s vs refs up to 1.66/s). Sent to the episode thread. Not a blocker.
+- ep014 v1 superseded; assets/reactions clips are source assets, not reviewed.
