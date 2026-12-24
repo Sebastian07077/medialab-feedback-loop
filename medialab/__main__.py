@@ -368,6 +368,29 @@ def main(argv=None):
                     except Exception as e:
                         print("single", m_, "ERROR", str(e)[:300])
                 print("batch", ig._parse(ig._req("GET", f"{mid}/insights", metric=",".join(REEL_METRICS))))
+                old = media[-1]["id"]
+                ms = "reach,ig_reels_avg_watch_time,reels_skip_rate,total_interactions,views"
+                for ver in ("v21.0", "v22.0", "v23.0", "v24.0", "v25.0"):
+                    for extra in ({}, {"period": "lifetime"}, {"metric_type": "total_value"}):
+                        try:
+                            ig2 = Instagram(ig.token, base=ig.FB_BASE, version=ver)
+                            print("variant", ver, extra, ig2._parse(ig2._req("GET", f"{old}/insights", metric=ms, **extra)))
+                        except Exception as e:
+                            print("variant", ver, extra, "ERROR", str(e)[:160])
+                try:
+                    print("raw", json.dumps(ig._req("GET", f"{old}/insights", metric="reach,ig_reels_avg_watch_time"))[:900])
+                except Exception as e:
+                    print("raw ERROR", str(e)[:200])
+                try:
+                    print("media fields", json.dumps(ig._req("GET", old, fields="id,media_product_type,is_shared_to_feed,timestamp,owner")))
+                except Exception as e:
+                    print("media fields ERROR", str(e)[:200])
+                for path, kw in (("debug_token", {"input_token": ig.token}),
+                                 (f"{ig.ig_user_id}/insights", {"metric": "reach", "period": "day"})):
+                    try:
+                        print("acct", path, json.dumps(ig._req("GET", path, **kw))[:500].replace(ig.token, "[T]"))
+                    except Exception as e:
+                        print("acct", path, "ERROR", str(e)[:200])
         elif a.cmd == "review":
             for r in review.pending_reviews(cur):
                 print(review.review_post(cur, r["post_id"], r["checkpoint"]))
