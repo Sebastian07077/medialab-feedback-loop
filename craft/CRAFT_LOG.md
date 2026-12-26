@@ -286,3 +286,8 @@ No new renders since 7:42 AM. Engine freeze in force; nothing built.
 - ep020_final (fairy godparents, 50.4 s): overall 100, launch-grade, -14.8 LUFS. Contact sheet checked: fairy designs read as original (blue and lilac block characters, no franchise look-alike). B_dare opening identical score.
 - nofilter clips: clip2_lobster 99; clip1_meeting and clip3_dinner 95 with music missing in their second halves (critical on earshot) and dense hits.
 - *_no_subtitles variants not reviewed separately. No blockers.
+
+## 2026-12-26 4:42 PM ET — review run
+- ep019_opening_B (new full cut with opening B): overall 98, hook 100. Remaining: three silent holes in the ending (longest 2.0 s at 1:12.4-1:14.5), dead-air flag cleared.
+- ep019_final re-mixed: still opening A, hook 63, overall 87; ending holes reduced to three.
+- Not a blocker; already with the episode thread.
