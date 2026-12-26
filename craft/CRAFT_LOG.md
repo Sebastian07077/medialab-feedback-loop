@@ -279,3 +279,10 @@ No new renders since 7:42 PM Dec 24. Engine freeze in force; nothing built.
 
 ## 2026-12-26 10:42 AM ET — review run
 No new renders since 7:42 AM. Engine freeze in force; nothing built.
+
+## 2026-12-26 1:42 PM ET — review run
+- ep019_final (family replaced, 75 s): overall 87. Hook / high: first 3 s static with no cut (motion 2.5 vs median 4.1). Audio: 2 s silent holes in the last 13 s (1:01-1:14), dead air 1:12.5-1:14, 31/46 visual events without a sound onset; earshot "close".
+- ep019 openings: A_message_first hook 63 (likely what the final uses), B_voice_first hook 100 (overall 97), C_rehearsal_first hook 63 (overall 80). Recommend B. Sent to the episode thread.
+- ep020_final (fairy godparents, 50.4 s): overall 100, launch-grade, -14.8 LUFS. Contact sheet checked: fairy designs read as original (blue and lilac block characters, no franchise look-alike). B_dare opening identical score.
+- nofilter clips: clip2_lobster 99; clip1_meeting and clip3_dinner 95 with music missing in their second halves (critical on earshot) and dense hits.
+- *_no_subtitles variants not reviewed separately. No blockers.
