@@ -1,0 +1,27 @@
+// Choreography as a conversation. A fight is a list of beats. Each beat says who acts, what they want, what they expect the other to do,
+// what the other really does and what that leaves open. The next beat starts from the drawing and the place where the last one ended:
+// there is no pose called neutral, so nobody can wait for a turn.
+//   beat: { t, by, on, move, intent, expects, answer, result, opens, learns, at: { k: [x, z], n: [x, z] }, Y: { k, n }, y: { k, n }, pace, tweak: changes to the answering pose, keys: { k: [...], n: [...] }, touch }
+//   t is the moment of contact. a move brings its own six drawings (poses.js MOVES), the answer brings the defender's
+import { MOVES, PHASES, K } from './poses.js'; import { clamp } from './core.js';
+// seconds before (-) or after (+) contact at which each of the six drawings stands, and the timing profile that leads into it
+export const PACE = {
+  quick: { at: [-.20, null, -.055, 0, .13, null], d: [.12, 0, .05, .055, .12, .1], tm: ['gather', 'heavy', 'strike', 'strike', 'snap', 'settle'] },
+  full: { at: [-.34, -.18, -.065, 0, .17, null], d: [.18, .14, .09, .065, .15, .1], tm: ['gather', 'heavy', 'strike', 'strike', 'fall', 'settle'] },
+  told: { at: [-.46, -.14, -.065, 0, .20, null], d: [.20, .2, .07, .065, .18, .1], tm: ['gather', 'gather', 'strike', 'strike', 'fall', 'settle'] },     // shown to the opponent on purpose
+  spin: { at: [-.16, null, -.05, 0, .16, null], d: [.14, 0, .10, .05, .15, .1], tm: ['heavy', 'heavy', 'heavy', 'strike', 'heavy', 'settle'] } };
+// what a defender does with it: drawings around the contact
+export const ANSWERS = { take: [[-.02, 'r_take', .11, 'snap'], [.20, 'r_lead', .17, 'glide']], lean: [[-.01, 'r_lean', .12, 'snap']], hop: [[-.03, 'r_hop', .10, 'snap']], push: [[-.01, 'r_push', .10, 'snap']], throw: [[-.01, 'r_take', .10, 'snap'], [.12, 'r_throwA', .11, 'snap'], [.36, 'r_throw', .20, 'strike']], parryOut: [[-.01, '~r_parryOut', .10, 'snap']], parryIn: [[-.01, '~r_parryIn', .10, 'snap']], seized: [[.0, 'r_take', .11, 'snap']], struck: [[-.10, 'r_seized', .12, 'snap'], [.03, 'r_struck', .04, 'snap']] };
+export class Choreo {
+  constructor(beats, lead = {}, tail = {}) { this.beats = beats.sort((a, b) => a.t - b.t); this.k = [...(lead.k || [])]; this.n = [...(lead.n || [])]; for (const [i, b] of this.beats.entries()) { const P = PACE[b.pace || 'quick'], M = MOVES[b.move], a = b.by, o = b.on || (a === 'k' ? 'n' : 'k'), nx = this.beats[i + 1]; const prev = this.beats[i - 1];
+      if (M) PHASES.forEach((ph, j) => { if (P.at[j] === null) return; const t = b.t + P.at[j]; if (b.skip && b.skip.includes(ph)) return; if (nx && nx.by === a && MOVES[nx.move] && t > nx.t + (PACE[nx.pace || 'quick'].at[0]) - .03) return;  // the next wind-up replaces the recovery
+        const wh = b.path && b.path[ph], e = { d: P.d[j], tm: P.tm[j] }; const at = (wh && wh.o) || (j >= 3 || !prev ? b.at && b.at[a] : null); if (at) e.o = at; if (wh) Object.assign(e, wh); else if (b.Y && b.Y[a] !== undefined && j >= 2) e.Y = b.Y[a]; this[a].push([+t.toFixed(3), (b.swap && b.swap[ph]) || M[j], e]); });
+      for (const [dt, p, d, tm] of ANSWERS[b.answer] || []) { const e = { d, tm }; if (b.at && b.at[o]) e.o = b.at[o]; if (b.Y && b.Y[o] !== undefined) e.Y = b.Y[o]; if (b.y && b.y[o]) e.y = b.y[o]; this[o].push([+(b.t + dt).toFixed(3), b.tweak ? [p, b.tweak] : p, e]); }
+      for (const k in b.keys || {}) this[k].push(...b.keys[k]); }
+    for (const k of ['k', 'n']) { this[k].push(...(tail[k] || [])); this[k].sort((a, b) => a[0] - b[0]); this[k] = this[k].filter((e, i, L) => !i || e[0] - L[i - 1][0] > .03); let o = null; for (const e of this[k]) { if (e[2] && e[2].o) o = e[2].o; else if (o) e[2] = { ...(e[2] || {}), o }; } } }
+  // the plan in words, for the director and for the report
+  text() { return this.beats.map(b => ({ t: b.t, by: b.by, move: b.move, intent: b.intent, expects: b.expects, answer: b.answer, result: b.result, opens: b.opens, learns: b.learns })); }
+  // measured on the finished performance: time without action, returns to a neutral stance, and how much of a body's motion survives a change of move
+  audit(perf, a, b) { const A = this.beats.filter(q => q.t >= a && q.t <= b), gaps = A.slice(1).map((q, i) => +(q.t - A[i].t).toFixed(2)); let still = 0, worst = 0, run = 0; const n = Math.round((b - a) * 60); for (let i = 0; i < n; i++) { const t = a + i / 60; let m = 0; for (const k in perf) { const f = perf[k].pair(t)[0], g = perf[k].pair(t + 1 / 60)[0]; m = Math.max(m, f.p.distanceTo(g.p) * 60, f.c.angleTo(g.c) * 60 * .4, ...['faL', 'faR', 'shL', 'shR'].map(d => f.d[d].distanceTo(g.d[d]) * 60 * .3)); } if (m < .35) { still++; run++; worst = Math.max(worst, run); } else run = 0; }
+    let carry = 0, c = 0; for (const q of A.slice(1)) for (const k in perf) { const v = s => { const f = perf[k].pair(q.t + s)[0].p, g = perf[k].pair(q.t + s + .06)[0].p; return g.clone().sub(f).setY(0); }; const x = v(-.22), y = v(-.12); if (x.length() > .02 && y.length() > .01) { carry += clamp(x.normalize().dot(y.normalize()), -1, 1); c++; } } const neutral = ['k', 'n'].flatMap(k => this[k]).filter(e => e[0] > a && e[0] < b && ['k_ready', 'r_calm', 'r_wait', 'k_pant'].includes(e[1])).length;
+    return { beats: A.length, seconds: +(b - a).toFixed(2), longest_gap: Math.max(0, ...gaps), still_pct: +(100 * still / n).toFixed(1), longest_still: +(worst / 60).toFixed(2), neutral_resets: neutral, direction_carried: +(carry / Math.max(1, c)).toFixed(2) }; } }
