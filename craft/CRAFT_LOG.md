@@ -291,3 +291,8 @@ No new renders since 7:42 AM. Engine freeze in force; nothing built.
 - ep019_opening_B (new full cut with opening B): overall 98, hook 100. Remaining: three silent holes in the ending (longest 2.0 s at 1:12.4-1:14.5), dead-air flag cleared.
 - ep019_final re-mixed: still opening A, hook 63, overall 87; ending holes reduced to three.
 - Not a blocker; already with the episode thread.
+
+## 2026-12-26 7:42 PM ET — review run
+- ep021_final (wife, 28.5 s): overall 99, launch-grade, -14.4 LUFS. Openings B_ringing (26.5 s) 99 and C_kids (31.3 s) 99; the tool does not separate them, so the pick is a creative call.
+- ep020_final re-written: 100, unchanged. Openings B_dare, C_photo_first, D_330 all 100; same note.
+- No blockers.
