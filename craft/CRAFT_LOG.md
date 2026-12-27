@@ -310,3 +310,6 @@ No new renders since 7:42 PM Dec 26. Engine freeze in force; nothing built.
 ## 2026-12-27 1:42 PM ET — review run
 - New series folder hollow-mark/: only a fight test (ep01/tests/fight_test_01_kael_vs_ren.mp4), not an episode; not reviewed. Will review its episode renders when they land.
 - No other new renders. No blockers.
+
+## 2026-12-27 4:42 PM ET — review run
+- hollow-mark/: combat_v2 tests (A/B/C, before/after), combat_v3 previews and ep01/holding first cut. All work in progress or held, no final episode; not reviewed. No blockers.
