@@ -1,0 +1,7 @@
+import { THREE, V, scene, cam, L, U, POST, draw, gl, W, H, clamp, sat, lerp } from './core.js'; import * as C from './cast.js'; import { pose, PO } from './rig.js'; import { ex, EX } from './face.js';
+const chars = {}; const get = n => chars[n] || (chars[n] = (() => { const c = C[n](); scene.add(c.root); return c; })());
+L.key.color.set(0xfff0dc); L.key.intensity = 2.5; L.hemi.color.set(0xc4d4ff); L.hemi.groundColor.set(0x8a6a70); L.hemi.intensity = 1.25; U.fogC.value.set(.32, .38, .52); U.fogD.value = .01; U.rimC.value.set(.8, .9, 1.2); U.rimK.value = .55;
+const fl = new THREE.Mesh(new THREE.CircleGeometry(8, 40), new THREE.MeshToonMaterial({ color: 0x59607a })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; scene.add(fl);
+// lab(spec): {who, pose, ex, yaw, cam:[x,y,z], at:[x,y,z], fov}
+window.lab = s => { for (const k in chars) chars[k].root.visible = false; for (const q of s.list) { const c = get(q.who); c.set({ x: q.x || 0, z: q.z || 0, yaw: q.yaw || 0, pose: pose(q.pose || 'stand'), face: ex(q.ex || 'neutral', q.over), t: 1, noBlink: 1, breathK: 0 }); }
+  cam.fov = s.fov || 22; cam.aspect = s.aspect || W / H; cam.position.set(...s.cam); cam.lookAt(...s.at); cam.updateProjectionMatrix(); L.key.position.set(-3, 6, 5); Object.assign(L.key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 }); L.key.shadow.camera.updateProjectionMatrix(); draw(); return gl.domElement.toDataURL('image/jpeg', .92); }; window.ready = true;
