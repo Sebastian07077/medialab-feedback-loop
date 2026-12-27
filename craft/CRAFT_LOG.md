@@ -302,3 +302,7 @@ No new renders since 7:42 PM. Engine freeze in force; nothing built.
 
 ## 2026-12-27 7:42 AM ET — review run
 No new renders since 7:42 PM Dec 26. Engine freeze in force; nothing built.
+
+## 2026-12-27 10:42 AM ET — review run
+- ep021_v2_final (wife, 46.8 s): overall 99, launch-grade, -14.6 LUFS.
+- dance_german_flow (2 files, 14.4 s and 12.4 s): visuals hook 100 and motion 100. Audio flags (silence after 2.0 s, -inf LUFS) are expected: per README the song is added inside TikTok from its licensed library, not baked in. Re-check the mix in the TikTok draft before posting. Choreography follows a public trend reel; the song is used only through the platform library. No blockers.
