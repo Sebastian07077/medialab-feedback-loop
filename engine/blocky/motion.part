@@ -1,0 +1,152 @@
+// =====================================================================
+// MOTION — makes block characters less stiff. Stateless: every pose is a pure function of t,
+// so any frame renders the same in stills, previews and the final render.
+//   articulate(ch)  split legs/arms into thigh+shin / upper arm+forearm, add a chest joint (waist twist)
+//   gait(ch, t, {kind, speed, phase})   walk | run | sprint (Fresh) | shamble (Drifter): knees, elbows, bob, lean, twist, head stabilisation
+//   idle(ch, t, {seed, talking, energy}) breathing, weight shift, look-around, eye darts, talk gestures on speech beats
+//   blendPoses(ch, w, fA, fB)            cross-fade two pose functions (no snapping between run and stop)
+//   handheld(cam, t, amp)                subtle camera drift after lookAt
+// =====================================================================
+const n1 = (t, s = 0) => (Math.sin(t * 1.13 + s) * .5 + Math.sin(t * 2.71 + s * 1.7) * .3 + Math.sin(t * 4.37 + s * 2.3) * .2);   // smooth noise, -1..1
+const smooth01 = x => x * x * (3 - 2 * x);
+
+function articulate(ch) {
+  const u = ch.userData; if (u.chest) return ch;
+  // chest: everything above the waist moves together, so the torso can twist against the legs
+  const chest = new THREE.Group(); chest.position.y = .95; u.hips.add(chest);
+  [...u.hips.children].forEach(c => { if (c === chest || u.legs.includes(c)) return; c.position.y -= .95; chest.add(c); });
+  const seg = (grp, upLen, w, d, matA, matB, lowW, lowD, endBox) => {
+    grp.children.forEach(c => c.visible = false);
+    box(w, upLen, d, matA, 0, -upLen / 2, 0, grp);
+    const j = new THREE.Group(); j.position.y = -upLen; grp.add(j);
+    box(lowW, .36, lowD, matA, 0, -.17, 0, j);
+    endBox(j, matB);
+    return j;
+  };
+  u.knees = u.legs.map(l => { const [leg, shoe] = l.children; return seg(l, .36, .26, .3, leg.material, shoe.material, .25, .28, (j, m) => box(.28, .14, .38, m, 0, -.32, .04, j)); });
+  u.elbows = u.arms.map(a => {
+    const [sl, hand, ...extra] = a.children;
+    const j = seg(a, .36, .22, .28, sl.material, hand.material, .21, .27, (jj, m) => box(.2, .18, .22, m, 0, -.4, 0, jj));
+    extra.forEach(c => { if (c.position.y < -.45) { a.remove(c); c.position.y += .36; j.add(c); } });   // props held in the hand follow the forearm
+    return j;
+  });
+  u.chest = chest; u.rest = {eyeX: u.eyes.map(e => e.position.x)};
+  return ch;
+}
+
+function rest(ch) {
+  const u = ch.userData;
+  [...u.legs, ...u.arms, ...(u.knees || []), ...(u.elbows || [])].forEach(p => p.rotation.set(0, 0, 0));
+  u.hips.rotation.set(0, 0, 0); u.hips.position.set(0, 0, 0); u.head.rotation.set(0, 0, 0);
+  if (u.chest) { u.chest.rotation.set(0, 0, 0); u.chest.scale.set(1, 1, 1); }
+}
+
+function faceAnim(ch, t, talking, seed = 0) {
+  const u = ch.userData;
+  u.mouth.scale.y = talking ? 1 + 3.2 * Math.abs(Math.sin(t * 17) * Math.sin(t * 7.3)) : 1;
+  const blink = (t + 1.5 + seed) % 3.1 < .12; u.eyes.forEach(e => e.scale.y = blink ? .15 : (u.kind ? .7 : 1));
+  if (u.rest) { const dart = Math.floor(t / 1.3 + seed) % 3 - 1; u.eyes.forEach((e, i) => e.position.x = u.rest.eyeX[i] + dart * .018); }
+  if (u.brows && !u.kind) u.brows.forEach((b, i) => b.position.y = .52 + (talking ? Math.max(0, Math.sin(t * 4.3 + seed)) * .03 : 0));
+}
+
+// speech beat: 0..1 pulses roughly on stressed syllables
+const beat = (t, s = 0) => Math.pow(Math.max(0, Math.sin(t * 4.3 + s) * Math.sin(t * 1.7 + s)), .6);
+
+function idle(ch, t, o = {}) {
+  const u = ch.userData, s = o.seed || 0, e = o.energy ?? 1; rest(ch);
+  const shift = Math.sin(t * .55 + s);                          // weight moves slowly from foot to foot
+  u.hips.position.x = shift * .035 * e; u.hips.rotation.z = -shift * .03 * e;
+  u.legs.forEach((l, i) => { const loaded = (i ? -shift : shift) > 0; l.rotation.z = (i ? -1 : 1) * .02 * e; if (u.knees) u.knees[i].rotation.x = loaded ? 0 : .14 * e; l.rotation.x = loaded ? 0 : -.06 * e; });
+  if (u.chest) { u.chest.scale.y = 1 + .014 * Math.sin(t * 1.7 + s); u.chest.rotation.z = shift * .025 * e; u.chest.rotation.y = n1(t * .3, s) * .06; }
+  u.arms.forEach((a, i) => { a.rotation.x = .04 + n1(t * .5, s + i) * .04; a.rotation.z = (i ? 1 : -1) * (.06 + .02 * Math.sin(t * 1.7 + s)); });
+  if (u.elbows) u.elbows.forEach(el => el.rotation.x = -.14);
+  u.head.rotation.y = n1(t * .35, s + 3) * .22 * e; u.head.rotation.x = n1(t * .4, s + 5) * .05; u.head.rotation.z = -shift * .03;
+  if (o.talking) {                                              // talk with the hands: one arm lifts and beats, head nods on the beat
+    const b = beat(t, s), side = o.hand ?? 1, a = u.arms[side];
+    a.rotation.x = -.55 - .35 * b; a.rotation.z = (side ? 1 : -1) * .25;
+    if (u.elbows) u.elbows[side].rotation.x = -1.05 - .25 * b;
+    u.head.rotation.x = -.04 + b * .07; u.head.rotation.y *= .4;
+    if (u.chest) u.chest.rotation.x = -.03 + b * .03;
+  }
+  faceAnim(ch, t, o.talking, s);
+}
+
+function gait(ch, t, o = {}) {
+  const u = ch.userData, kind = o.kind || 'walk', sp = o.speed || 1; rest(ch);
+  const W = {walk: 7, run: 12, sprint: 13.5, shamble: 3.4}[kind] * sp, ph = t * W + (o.phase || 0) + (u.seed || 0);
+  const s = Math.sin(ph), c = Math.cos(ph);
+  const P = {walk: {th: .5, kn: .75, sh: .45, el: -.35, bob: .05, lean: .04, tw: .12},
+             run: {th: .85, kn: 1.35, sh: .85, el: -1.25, bob: .1, lean: .16, tw: .2},
+             sprint: {th: .95, kn: 1.5, sh: .35, el: -.5, bob: .09, lean: .3, tw: .1},
+             shamble: {th: .32, kn: .45, sh: .1, el: -.25, bob: .04, lean: .1, tw: .14}}[kind];
+  // legs: thigh swings, knee bends through the swing phase (no straight-leg pendulums)
+  u.legs[0].rotation.x = s * P.th; u.legs[1].rotation.x = -s * P.th;
+  if (u.knees) { u.knees[0].rotation.x = Math.max(0, -c) * P.kn + .08; u.knees[1].rotation.x = Math.max(0, c) * P.kn + .08; }
+  if (kind === 'shamble' && u.knees) { u.knees[1].rotation.x = .05; u.legs[1].rotation.x *= .5; u.legs[1].rotation.z = -.06; }   // one stiff dragging leg
+  // body: double bob per stride, forward lean, hips and chest counter-rotate, side sway
+  u.hips.position.y = Math.abs(c) * P.bob - P.bob * .3; u.hips.rotation.x = P.lean;
+  u.hips.rotation.y = -s * P.tw * .5; u.hips.rotation.z = (kind === 'shamble' ? .1 : .03) * Math.sin(ph);
+  if (u.chest) { u.chest.rotation.y = s * P.tw; u.chest.rotation.x = kind === 'sprint' ? .25 : kind === 'shamble' ? .12 : 0; u.chest.scale.y = 1 + .02 * Math.abs(c); }
+  // arms: opposite to legs, elbows bent; infected reach forward
+  if (kind === 'sprint' || kind === 'shamble') {
+    const reach = kind === 'sprint' ? -1.45 : -1.3;
+    u.arms[0].rotation.x = reach + s * P.sh; u.arms[1].rotation.x = reach - s * P.sh + (kind === 'shamble' ? .15 : 0);
+    u.arms.forEach((a, i) => a.rotation.z = (i ? 1 : -1) * (kind === 'shamble' ? .05 + .05 * Math.sin(t * 1.3 + i) : .12));
+    if (u.elbows) u.elbows.forEach((e, i) => e.rotation.x = P.el + (i ? .1 : -.1) * Math.sin(ph * .5));
+  } else {
+    u.arms[0].rotation.x = -s * P.sh; u.arms[1].rotation.x = s * P.sh;
+    u.arms.forEach((a, i) => a.rotation.z = (i ? 1 : -1) * .08);
+    if (u.elbows) { u.elbows[0].rotation.x = P.el - Math.max(0, s) * .35; u.elbows[1].rotation.x = P.el - Math.max(0, -s) * .35; }
+  }
+  // head: stays level and looking ahead while the body moves under it
+  u.head.rotation.y = -(u.chest ? u.chest.rotation.y : 0) * .8 + (o.look || 0);
+  u.head.rotation.x = kind === 'sprint' ? -.35 : kind === 'shamble' ? .18 : -P.lean * .6 + c * .03;
+  u.head.rotation.z = kind === 'shamble' ? .22 + .08 * Math.sin(ph * .5) + (Math.sin(t * 2.1 + (u.seed || 0)) > .97 ? .3 : 0) : 0;   // Drifter head lolls and twitches
+  faceAnim(ch, t, o.talking, u.seed || 0);
+}
+
+// capture/blend: run poseA and poseB, then mix joint rotations by w (0 = A, 1 = B)
+function jointsOf(ch) { const u = ch.userData; return [u.hips, u.chest, u.head, ...u.legs, ...u.arms, ...(u.knees || []), ...(u.elbows || [])].filter(Boolean); }
+function blendPoses(ch, w, fA, fB) {
+  w = smooth01(clamp(w)); const J = jointsOf(ch);
+  fA(); const A = J.map(j => [j.rotation.x, j.rotation.y, j.rotation.z, j.position.x, j.position.y]);
+  if (w <= 0) return; fB(); if (w >= 1) return;
+  J.forEach((j, k) => { const a = A[k]; j.rotation.set(lerp(a[0], j.rotation.x, w), lerp(a[1], j.rotation.y, w), lerp(a[2], j.rotation.z, w)); });
+  const h = ch.userData.hips; h.position.x = lerp(A[0][3], h.position.x, w); h.position.y = lerp(A[0][4], h.position.y, w);
+}
+
+function handheld(cam, t, amp = 1) { cam.rotation.x += n1(t * .7, 1) * .006 * amp; cam.rotation.y += n1(t * .6, 4) * .008 * amp; cam.rotation.z += n1(t * .5, 7) * .004 * amp; }
+
+// ---- unsettling infected behaviours (background set dressing) and the stranger's walk ----
+function yawTo(ch, x, z) { let a = Math.atan2(x - ch.position.x, z - ch.position.z) - ch.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); return a; }
+function lookAtPoint(ch, x, z, w = 1) { const u = ch.userData, a = clamp(yawTo(ch, x, z), -1.35, 1.35); u.head.rotation.y = lerp(u.head.rotation.y, a, w); if (u.chest) u.chest.rotation.y = lerp(u.chest.rotation.y, a * .3, w); }
+function lurk(ch, t, seed = 0) {          // stands dead still facing nothing; head drifts, then twitches
+  const u = ch.userData; rest(ch);
+  u.arms.forEach((a, i) => { a.rotation.x = -.25 + n1(t * .3, seed + i) * .08; a.rotation.z = (i ? 1 : -1) * .05; });
+  if (u.elbows) u.elbows.forEach(e => e.rotation.x = -.3);
+  if (u.chest) u.chest.rotation.x = .18;
+  u.head.rotation.z = .35 + n1(t * .2, seed) * .15 + (Math.sin(t * 1.7 + seed * 3) > .96 ? .35 : 0);
+  u.head.rotation.x = .25; u.hips.rotation.z = n1(t * .25, seed) * .04;
+  faceAnim(ch, t, false, seed);
+}
+function bang(ch, t, seed = 0) {          // pounding on a window with both fists, out of rhythm
+  const u = ch.userData; rest(ch); const p1 = Math.pow(Math.max(0, Math.sin(t * 6.3 + seed)), 4), p2 = Math.pow(Math.max(0, Math.sin(t * 5.1 + seed + 2)), 4);
+  u.arms[0].rotation.x = -2.1 + p1 * .5; u.arms[1].rotation.x = -2.0 + p2 * .5;
+  if (u.elbows) { u.elbows[0].rotation.x = -.6 - p1 * .4; u.elbows[1].rotation.x = -.6 - p2 * .4; }
+  if (u.chest) u.chest.rotation.x = .1 + (p1 + p2) * .05; u.head.rotation.x = .1 + (p1 + p2) * .08; u.head.rotation.z = .15;
+  faceAnim(ch, t, true, seed);
+}
+function crouch(ch, t, seed = 0) {        // hunched low over something behind a car; shoulders working (never shown)
+  const u = ch.userData; rest(ch);
+  u.legs.forEach(l => l.rotation.x = -1.5); if (u.knees) u.knees.forEach(k => k.rotation.x = 2.2);
+  u.hips.position.y = -.52; if (u.chest) u.chest.rotation.x = .75 + .06 * Math.sin(t * 3 + seed);
+  u.arms.forEach((a, i) => { a.rotation.x = -.9 + .25 * Math.sin(t * 4 + i * 2 + seed); }); if (u.elbows) u.elbows.forEach(e => e.rotation.x = -.8);
+  u.head.rotation.x = .5 + .1 * Math.sin(t * 4 + seed);
+  faceAnim(ch, t, false, seed);
+}
+function strangerWalk(ch, t, sp = .55) {  // Ansel: unhurried, no bob, no arm swing, head perfectly level: it reads as wrong
+  gait(ch, t, {kind: 'walk', speed: sp}); const u = ch.userData;
+  u.hips.position.y = 0; u.hips.rotation.set(0, 0, 0); if (u.chest) { u.chest.rotation.set(0, 0, 0); u.chest.scale.y = 1; }
+  u.arms.forEach(a => { a.rotation.x *= .15; a.rotation.z = 0; }); if (u.elbows) u.elbows.forEach(e => e.rotation.x = -.1);
+  u.legs.forEach(l => l.rotation.x *= .7); u.head.rotation.set(0, 0, 0);
+}

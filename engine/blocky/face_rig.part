@@ -1,0 +1,126 @@
+// =====================================================================
+// FACIAL PERFORMANCE ENGINE 1/3 : the face rig.
+// Adds a controllable face to ANY character made by makeChar / cubeling (it measures the eyes, brows, mouth and skin that are already there).
+// The old single-bar mouth, dot eyes and brow bars stay in the scene graph (cameras aim at them) but are no longer drawn.
+// Every shape is a "strip": an upper and a lower edge sampled at a few points, extruded a little, so faces stay chunky and blocky.
+//
+// CONTROLS (FACE.C). 0 is always neutral. A trailing 0 or 1 = one side only (0 = screen left when the character faces us).
+//   brows   bi inner raise(+)/lower(-)   bo outer raise/lower   ba arch   kn knit / compress (0..1)
+//   lids    ul upper lid lowered 0..1    wd widened 0..1        ll lower lid raised / tense 0..1    sl slant: + sad outer droop, - angry inner droop
+//   eyes    gx gy gaze (-1..1, + right, + down)   vg vergence   pu pupil size (-1..1)
+//   mouth   op open 0..1   wi wide(+)/pucker(-)   co corner raise(+)/lower(-)   pr lips pressed 0..1   up upper lip raised (teeth) 0..1
+//           lo lower lip pulled down 0..1   po lower lip pushed up (pout) 0..1   te teeth together 0..1   tg tongue 0..1   jx jaw / mouth sideways -1..1   tr tremble 0..1   jw jaw clenched 0..1 (Phase 2)
+//   skin    bl blush 0..1   tear 0..1   sw sweat 0..1
+//   head    yaw pitch(+ down) roll fwd(- recoil)   body  sh shoulders up   slump
+// =====================================================================
+const FACE = {on: !(typeof window !== 'undefined' && window.FACE_OFF), rigs: [], tracks: {}, vis: {}, version: '1.0'};
+FACE.SIDED = ['bi', 'bo', 'ba', 'ul', 'wd', 'll', 'sl', 'co', 'up'];
+FACE.MONO = ['kn', 'gx', 'gy', 'vg', 'pu', 'op', 'wi', 'pr', 'lo', 'po', 'te', 'tg', 'jx', 'tr', 'jw', 'bl', 'tear', 'sw', 'yaw', 'pitch', 'roll', 'fwd', 'sh', 'slump'];
+FACE.C = [...FACE.SIDED.flatMap(k => [k + '0', k + '1']), ...FACE.MONO];
+FACE.REGION = {brow: ['bi', 'bo', 'ba', 'kn'], lid: ['ul', 'wd', 'll', 'sl', 'pu'], eye: ['gx', 'gy', 'vg'], mouth: ['op', 'wi', 'co', 'pr', 'up', 'lo', 'po', 'te', 'tg', 'jx', 'tr', 'jw'], skin: ['bl', 'tear', 'sw'], head: ['yaw', 'pitch', 'roll', 'fwd'], body: ['sh', 'slump']};
+FACE.regionOf = {}; for (const r in FACE.REGION) FACE.REGION[r].forEach(k => { if (FACE.SIDED.includes(k)) FACE.regionOf[k + '0'] = FACE.regionOf[k + '1'] = r; else FACE.regionOf[k] = r; });
+FACE.BIPOLAR = new Set(['bi0', 'bi1', 'bo0', 'bo1', 'ba0', 'ba1', 'sl0', 'sl1', 'co0', 'co1', 'gx', 'gy', 'vg', 'pu', 'wi', 'jx', 'yaw', 'pitch', 'roll', 'fwd', 'sh', 'slump']);
+FACE.zero = () => { const v = {}; for (const k of FACE.C) v[k] = 0; return v; };
+
+FACE.Strip = class {      // n sample columns, extruded from zb to zf
+  constructor(n, mat, parent) {
+    this.n = n; const q = (n - 1) * 3 + 2;   // front, top wall, bottom wall, two end caps
+    this.pos = new Float32Array(q * 6 * 3); const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(q * 18), 3)); geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(q * 12).fill(.5), 2));
+    this.mesh = new THREE.Mesh(geo, mat); this.mesh.castShadow = false; this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.userData.face = true; parent.add(this.mesh);
+  }
+  set(xs, up, lo, zb, zf, min = .0025) { if (this.flat) zb = zf;
+    let thick = 0; for (let i = 0; i < this.n; i++) thick = Math.max(thick, up[i] - lo[i]);
+    this.mesh.visible = thick > min; if (!this.mesh.visible) return;
+    const p = this.pos; let o = 0; const v = (x, y, z) => { p[o++] = x; p[o++] = y; p[o++] = z; };
+    const quad = (a, b, c, d) => { v(...a); v(...b); v(...c); v(...a); v(...c); v(...d); };
+    const L = i => Math.min(lo[i], up[i]);
+    for (let i = 0; i < this.n - 1; i++) { const j = i + 1;
+      quad([xs[i], L(i), zf], [xs[j], L(j), zf], [xs[j], up[j], zf], [xs[i], up[i], zf]);
+      quad([xs[i], up[i], zf], [xs[j], up[j], zf], [xs[j], up[j], zb], [xs[i], up[i], zb]);
+      quad([xs[i], L(i), zb], [xs[j], L(j), zb], [xs[j], L(j), zf], [xs[i], L(i), zf]); }
+    const e = this.n - 1; quad([xs[0], L(0), zb], [xs[0], L(0), zf], [xs[0], up[0], zf], [xs[0], up[0], zb]); quad([xs[e], L(e), zf], [xs[e], L(e), zb], [xs[e], up[e], zb], [xs[e], up[e], zf]);
+    const a = this.mesh.geometry; a.attributes.position.needsUpdate = true; a.computeVertexNormals(); a.attributes.normal.needsUpdate = true;
+  }
+  hide() { this.mesh.visible = false; }
+};
+
+FACE.soft = () => { if (FACE._soft) return FACE._soft; const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 6, 32, 32, 31); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.55, 'rgba(255,255,255,.75)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); return FACE._soft = new THREE.CanvasTexture(c); };
+FACE.canRig = ch => { const u = ch && ch.userData; return !!(u && !u.kind && !u.noFace && u.eyes && u.eyes.length === 2 && u.brows && u.brows.length === 2 && u.mouth && u.head); };
+FACE.rig = (ch, o = {}) => {
+  const u = ch.userData; if (u.face) return u.face; if (!FACE.canRig(ch)) return null;
+  const H = u.head, col = m => m && m.color ? m.color.clone() : new THREE.Color(0xf0c39c), skinM = H.children.find(c => c.isMesh && c.material && c.material.color).material, skin = col(skinM), nov = u.nov = u.nov || new THREE.MeshBasicMaterial({visible: false});
+  const flat = (c, x = {}) => new THREE.MeshStandardMaterial({color: c, roughness: .82, metalness: 0, ...x}), sh = k => skin.clone().multiplyScalar(k);
+  // measure the face that is there
+  const ex = u.eyes.map((e, i) => (u.rest ? u.rest.eyeX[i] : e.position.x) - .01), ey = .392, browC = col(u.brows[0].material), browT = Math.max(.036, u.brows[0].scale.y * .035), browW = .08 * (u.brows[0].scale.x || 1);
+  const size = c => { if (!c.isMesh || !c.geometry) return null; if (!c.geometry.boundingBox) c.geometry.computeBoundingBox(); const q = c.geometry.boundingBox; return {w: (q.max.x - q.min.x) * c.scale.x, h: (q.max.y - q.min.y) * c.scale.y, d: (q.max.z - q.min.z) * c.scale.z}; }, whites = H.children.filter(c => { const q = size(c); return q && Math.abs(q.w - .17) < .004 && Math.abs(q.h - .17) < .004 && Math.abs(c.position.z - .312) < .004; });
+  // iris colour is optional; default is the house black pupil
+  const M = {skin: flat(skin), lid: flat(sh(.97)), fold: flat(sh(.62)), white: flat(0xffffff, {roughness: .4}), pupil: flat(0x0c0c0e, {roughness: 1, envMapIntensity: 0}), glint: new THREE.MeshBasicMaterial({color: 0xe8e8ea}),
+    brow: flat(browC), lash: flat(new THREE.Color(0x3a2418)), lip: flat(new THREE.Color(o.lip ?? (skin.r + skin.g + skin.b < .6 ? 0xd08478 : 0x7a2f2c))), dark: flat(0x2a0d10, {roughness: 1}), teeth: flat(0xf6f1e6, {roughness: .5, emissive: 0xf6f1e6, emissiveIntensity: .12}), tongue: flat(0xc4565a), gap: flat(0x8d8478),
+    blush: new THREE.MeshBasicMaterial({color: 0xf0524a, map: FACE.soft(), transparent: true, opacity: 0, depthWrite: false}), tear: flat(0xc9ecff, {roughness: .08, emissive: 0x7fbce8, emissiveIntensity: .3})};
+  const bp = () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), M.blush); m.visible = false; m.userData.face = true; m.raycast = () => {}; m.scale.set(.2, .115, 1); m.position.set(0, .25, .3128); H.add(m); return m; }, S = (n, m) => new FACE.Strip(n, m, H), N = 11, E = 7;
+  const f = u.face = {ch, M, ex, ey, browT, browW, browY: .516, mx: 0, my: o.mouthY ?? .165, faceW: .33, N, E, whites, v: FACE.zero(), seed: u.seed || 0,
+    white: [S(E, M.white), S(E, M.white)], pup: [S(5, M.pupil), S(5, M.pupil)], gl: [S(2, M.glint), S(2, M.glint)], lidU: [S(E, M.lid), S(E, M.lid)], lidL: [S(E, M.lid), S(E, M.lid)], lash: [S(E, M.lash), S(E, M.lash)], well: [S(E, M.tear), S(E, M.tear)], drop: [S(3, M.tear), S(3, M.tear)],
+    brow: [S(4, M.brow), S(4, M.brow)], fur: [S(2, M.fold), S(2, M.fold)], lip: S(N, M.lip), dark: S(N, M.dark), teeth: S(N, M.teeth), teethL: S(N, M.teeth), tongue: S(N, M.tongue), line: S(N, M.gap), blush: [bp(), bp()], sweat: S(3, M.tear), jaw: [S(3, M.fold), S(3, M.fold)]};
+  [...f.white, ...f.pup, ...f.gl].forEach(s => { s.flat = true; }); f.hideOld = () => { whites.forEach(w => w.material = nov); u.eyes.forEach(e => { e.material = nov; e.children.forEach(c => c.material = nov); }); u.brows.forEach(b => b.material = nov); u.mouth.material = nov;
+    [u.lids, u.lash, u.e4lash, u.smileC].forEach(a => a && a.forEach(x => x.material = nov)); (u.e4lids || []).forEach(p => p.children.forEach(x => x.material = nov)); };
+  // a fringe or hat brim that hangs over the brows is lifted to the hairline, otherwise raised brows (fear, surprise) are invisible
+  f.hair = []; H.children.forEach(c => { const g = size(c); if (!g || g.w < .2 || Math.abs(c.rotation.z) > .4 || c === u.nose || c.userData.face) return; const y0 = c.position.y - g.h / 2, y1 = c.position.y + g.h / 2, zf = c.position.z + g.d / 2; if (zf < .3 || y0 < .5 || y0 > .637 || y1 < .665) return; c.scale.y *= (y1 - .64) / (y1 - y0); c.position.y = (y1 + .64) / 2; f.hair.push(c); });
+  f.hideOld(); FACE.rigs.push(f); return f;
+};
+
+// Draw the face for a finished control vector. b = blink closure 0..1 per side. t only feeds the tremble.
+FACE.draw = (f, v, b = [0, 0], t = 0) => {
+  f.hideOld(); f.last = v; f.lastBlink = b; const lin = (a, c, n) => Array.from({length: n}, (_, i) => a + (c - a) * i / (n - 1)), Z = .311;
+  [0, 1].forEach(i => { const inn = i ? -1 : 1, g = k => v[k + i];     // u = +1 toward the nose
+    // ---- eye opening
+    const hw = .086 + .005 * g('wd'), xs = lin(f.ex[i] - hw, f.ex[i] + hw, f.E), base = .085, cl = clamp(b[i]);
+    const sockT = f.ey + .092 + .03 * g('wd'), sockB = f.ey - .09 - .012 * g('wd'), shut = f.ey - .038 + .02 * g('ll');
+    const up = [], lo = [];
+    xs.forEach(x => { const q = (x - f.ex[i]) / hw, w = q * inn, a = 1 - q * q;
+      let T = f.ey + base + .03 * g('wd') - .165 * clamp(g('ul') + .06) + .03 * g('sl') * w + .012 * a * g('wd'), B = f.ey - base - .012 * g('wd') + .075 * g('ll') + .018 * a * g('ll') - .008 * Math.max(0, g('sl')) * -w;
+      T = Math.min(T, sockT); const m = shut - .012 * a * (1 - 2 * clamp(g('ll') * 1.4)); if (T < B + .012 * (1 - cl)) { const c = (T + B) / 2; T = c + .006 * (1 - cl); B = c - .006 * (1 - cl); }
+      T = lerp(T, m, cl); B = lerp(B, m, cl); up.push(T); lo.push(Math.min(T, B)); });
+    f.white[i].set(xs, up, lo, Z, .322); const at = (A, x) => { const q = clamp((x - xs[0]) / (xs[f.E - 1] - xs[0])) * (f.E - 1), k = Math.min(f.E - 2, Math.floor(q)); return lerp(A[k], A[k + 1], q - k); };
+    // ---- pupil, clipped by the lids: the direction is real, not a nudge
+    const ps = 1 + .28 * clamp(v.pu, -1, 1), pw = .046 * ps, ph = .056 * ps, px = f.ex[i] + clamp(Math.sign(v.gx) * Math.pow(Math.abs(v.gx), .7) + inn * .5 * v.vg, -1.1, 1.1) * (hw - pw + .004), py = f.ey - .008 - Math.sign(v.gy) * Math.pow(Math.min(1, Math.abs(v.gy)), .8) * .038, pxs = lin(px - pw, px + pw, 5).map(x => clamp(x, xs[0] + .002, xs[f.E - 1] - .002));
+    f.pup[i].set(pxs, pxs.map(x => Math.min(py + ph, at(up, x) - .002)), pxs.map(x => Math.max(py - ph, at(lo, x) + .002)), Z, .328, .006);
+    const gx0 = px + .004, gxs = [gx0, gx0 + .028].map(x => clamp(x, pxs[0], pxs[4])); f.gl[i].set(gxs, gxs.map(x => Math.min(py + .034, at(up, x) - .008)), gxs.map(x => Math.max(Math.min(py + .034, at(up, x) - .008) - .026, at(lo, x) + .004)), Z, .331, .006); if (gxs[1] - gxs[0] < .008) f.gl[i].hide();
+    // ---- lids: skin that comes down and up in front of the eye, with a lash line on the edge
+    const op = Math.max(...up.map((y, k) => y - lo[k]));
+    f.lidU[i].set(xs.map(x => f.ex[i] + (x - f.ex[i]) * 1.06), up.map(() => sockT + .004), up.map(y => y), .3185, .319, .012); f.lidL[i].set(xs.map(x => f.ex[i] + (x - f.ex[i]) * 1.06), lo, lo.map(() => sockB - .004), .318, .3185, .016);
+    const th = .008 + .010 * cl + .006 * clamp(g('ul')); f.lash[i].set(xs.map(x => f.ex[i] + (x - f.ex[i]) * 1.08), up.map(y => y + th), up.map(y => y - th * (.2 + .6 * cl)), Z, .334);
+    // ---- tears
+    const te = clamp(v.tear); if (te > .02 && op > .03) f.well[i].set(xs, lo.map((y, k) => Math.min(up[k], y - .003 + .026 * te * Math.pow(i ? k / (f.E - 1) : 1 - k / (f.E - 1), 1.3))), lo.map(y => y - .004), Z, .3295); else f.well[i].hide();
+    if (te > .75) { const q = clamp((te - .75) * 4), yy = sockB - .02 - ((t * .16 + i * .4) % 1) * .16 * q, dx = f.ex[i] - inn * .03; f.drop[i].set([dx - .01, dx, dx + .01], [yy, yy + .03, yy], [yy - .016, yy - .022, yy - .016], Z, .325); } else f.drop[i].hide();
+    // ---- brow: three joints (inner, middle, outer), so it can bend and tilt, not only slide
+    const bw = f.browW, kn = v.kn, by = f.browY, inX = f.ex[i] + inn * (bw + .024 * kn), outX = f.ex[i] - inn * bw, yi = by + .062 * g('bi') + .003 - .018 * kn * (g('bi') > .15 ? .2 : 1), yo = by + .055 * g('bo'), ym = (yi + yo) / 2 + .03 * g('ba') + .006;
+    const bx = [outX, lerp(outX, inX, .34), lerp(outX, inX, .7), inX], yc = [yo, lerp(yo, ym, .72), lerp(ym, yi, .45), yi], tt = [.36, .5, .54, .52].map(k => k * f.browT * (1 + .12 * kn));
+    const ord = i ? [3, 2, 1, 0] : [0, 1, 2, 3]; f.brow[i].set(ord.map(k => bx[k]), ord.map(k => yc[k] + tt[k]), ord.map(k => yc[k] - tt[k]), Z, .347); f.browPts = f.browPts || []; f.browPts[i] = {top: Math.max(...yc.map((y, k) => y + tt[k])), inX};
+    const fu = clamp((kn - .5) * 2) * clamp(-g('bi') * 3); if (fu > .05) f.fur[i].set([inn * -.016 - .0045, inn * -.016 + .0045], [f.ey + .10 + .03 * fu, f.ey + .10 + .03 * fu], [f.ey + .075 - .01 * fu, f.ey + .075 - .01 * fu], Z, .318); else f.fur[i].hide();
+    // ---- skin
+    const bl = clamp(v.bl); f.blush[i].visible = bl > .03; if (bl > .03) { f.blush[i].position.set(f.ex[i] - inn * .035, .25, .3128); f.blush[i].scale.set(.2, .115, 1); }
+  });
+  f.M.blush.opacity = .36 * clamp(v.bl);
+  if (v.sw > .05) { const s = clamp(v.sw), y = .5 - ((t * .22) % 1) * .14 * s; f.sweat.set([.272, .29, .308], [y, y + .05 * s, y], [y - .018, y - .028, y - .018].map(q => q), Z, .33); } else f.sweat.hide();
+  // ---- jaw: the muscle in front of the ear shows as a short crease on each side when the teeth are clenched
+  [0, 1].forEach(i => { const j = FACE.JAW_LINES ? clamp(v.jw || 0) - .15 : 0; if (j < .05) { f.jaw[i].hide(); return; } const q = i ? 1 : -1, w = .0045 + .0035 * j, h = .03 + .045 * j, X = q * .262; f.jaw[i].set([X - w, X, X + w], [.125 + h * .7, .125 + h, .125 + h * .7], [.125 - h * .7, .125 - h, .125 - h * .7], Z, .3165); });
+  // ---- mouth
+  const pk = Math.max(0, -v.wi), hw = Math.min(.172, .096 + .062 * Math.max(0, v.wi) - .052 * pk), tr = v.tr, wob = (a, h) => tr * (.0065 * Math.sin(t * h + a) + .004 * Math.sin(t * h * 1.63 + a * 2.1));
+  const mx = f.mx + .034 * v.jx, op = clamp(v.op), N = f.N, xs = lin(mx - hw, mx + hw, N), oU = .048 * op, oL = .125 * op * (1 - .18 * pk), lt = .0165 * (1 - .5 * v.pr) * (1 + .35 * pk), pw = lerp(5, 2.4, pk);
+  const mid = [], U = [], Lw = [], gU = [], gL = [];
+  xs.forEach((x, k) => { const s = (x - mx) / hw, side = clamp(.5 + s * 1.4), a = Math.pow(Math.abs(s), 1.6), env = 1 - Math.pow(Math.abs(s), pw), bump = q => Math.exp(-Math.pow((s - q) / .45, 2));
+    const c = lerp(v.co0, v.co1, side), base = f.my + .012 * op + .058 * c * a - .016 * c * (1 - a) + .014 * v.po * (1 - a) + wob(k * 1.3, 31) * (.4 + a);
+    const ru = oU * env + .026 * (v.up0 * bump(-.5) + v.up1 * bump(.5)) * env, rl = oL * env + .024 * v.lo * env; mid.push(base); gU.push(base + ru); gL.push(base - rl + wob(k * 2.2 + 3, 37) * env); });
+  xs.forEach((x, k) => { const s = Math.abs((x - mx) / hw), e = lerp(1, .72, s * s); U.push(gU[k] + lt * e); Lw.push(gL[k] - lt * e * (1 + .25 * v.po)); });
+  const low = Math.min(...Lw), sq = low < .018 ? .018 - low : 0; if (sq) { [U, Lw, gU, gL].forEach(A => A.forEach((y, k) => A[k] = y + sq * .6)); }     // never off the chin
+  const under = () => Math.max(...U.filter((y, k) => Math.abs(xs[k]) < .075), -1), hi = under() - .232; if (hi > 0) [U, Lw, gU, gL].forEach((A, q) => A.forEach((y, k) => A[k] = y - hi * (q % 2 ? .25 : 1)));      // the upper lip stops at the nose
+  f.mouthBox = {x0: xs[0], x1: xs[N - 1], y0: Math.min(...Lw), y1: Math.max(...U), nose: under()};
+  f.lip.set(xs, U, Lw, Z, .3235); const gap = Math.max(...gU.map((y, k) => y - gL[k])), ix = xs.map(x => mx + (x - mx) * .93); f.gap = gap;
+  if (gap > .008) { f.dark.set(ix, gU, gL, Z, .3265); const tx = xs.map(x => mx + (x - mx) * .84), tk = Math.min(.034, gap * lerp(.36, .6, clamp(v.up0 + v.up1 - .2))), te = clamp(v.te);
+    if (gap > .02 || te > .3) f.teeth.set(tx, gU, gU.map((y, k) => Math.max(gL[k], y - lerp(tk, gap, te))), Z, .329, .005); else f.teeth.hide();
+    if (te > .4 && gap > .022) f.line.set(tx, gU.map((y, k) => (y + gL[k]) / 2 + .0028), gU.map((y, k) => (y + gL[k]) / 2 - .0028), Z, .3305, .002); else f.line.hide();
+    if (v.lo > .45 && te < .4 && gap > .05) f.teethL.set(tx, gL.map((y, k) => Math.min(gU[k], y + .02 * v.lo)), gL, Z, .3285, .005); else f.teethL.hide();
+    const tg = Math.max(v.tg, clamp((op - .42) * 1.5)); if (tg > .05 && te < .4) { const h = gap * .42 * Math.min(1, .4 + tg * .6); f.tongue.set(xs.map(x => mx + (x - mx) * .66), gL.map((y, k) => Math.min(gU[k] - .004, y + h * (1 - Math.pow(Math.abs((xs[k] - mx) / hw), 3)))), gL, Z, .328, .005); } else f.tongue.hide();
+  } else [f.dark, f.teeth, f.teethL, f.line, f.tongue].forEach(s => s.hide());
+};

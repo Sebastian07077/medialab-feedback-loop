@@ -1,0 +1,120 @@
+// =====================================================================
+// FACIAL PERFORMANCE ENGINE 3/3 : performance over time.
+// Everything is a pure function of the clock, like the rest of the engine: a still at 12.4 s is the frame at 12.4 s.
+// A TRACK belongs to a character id for the whole episode, not to a shot, so feelings carry across cuts and outfit changes.
+//   FACE.track('max', {genre, person, beats: [...], gaze: [...], say: [...], listen: [...], refs: {partner, phone}})
+// Characters without a track still get the new face: their old preset names, brow beats and smiles are translated and eased.
+// =====================================================================
+FACE.h = (n, s = 0) => { const v = Math.sin(n * 91.17 + s * 47.93 + 3.1) * 43758.5453; return v - Math.floor(v); };
+FACE.DELAY = {eye: 0, lid: .02, brow: .06, mouth: .16, head: .1, body: .2, skin: .35};      // eyes first, then brows, then mouth: a face never moves as one block
+FACE.ARTIC = {anger: 1.2, excitement: 1.25, panic: 1.2, happiness: 1.1, surprise: 1.1, sadness: .68, grief: .75, exhaustion: .55, shame: .62, guilt: .75, loneliness: .65, hidden_anger: .7, fear: .85, emotional_withdrawal: .6, holding_back_tears: .65, contempt: .8, embarrassment: .85};
+FACE.DIR = {front: [0, 0], partner: [0, 0], camera: [0, 0], down: [.08, .42], down_left: [-.42, .36], down_right: [.42, .36], left: [-.62, .02], right: [.62, .02], up: [.1, -.34], up_left: [-.4, -.3], up_right: [.4, -.3], away: [.55, .16], side: [.52, .05], behind_left: [-1.15, 0], behind_right: [1.15, 0]};
+FACE.PERSON = {expressive: 1, nod: .55, blink: 1, avert: 1, asym: .1, flip: false, rest: {}};
+const fEase = (x, d) => { const u = clamp(x / Math.max(.02, d)); return u * u * u * (10 - 15 * u + 6 * u * u); };
+const fBell = (x, a, h, r) => x <= 0 || x >= a + h + r ? 0 : x < a ? fEase(x, a) : x < a + h ? 1 : 1 - fEase(x - a - h, r);
+
+FACE.track = (id, T) => {
+  const G = T.G = {...FACE.GENRE.neutral, ...(FACE.GENRE[T.genre] || {}), ...(T.tune || {})}, P = T.P = {...FACE.PERSON, ...(T.person || {})}, sd = T.seed = T.seed ?? [...id].reduce((a, c) => a + c.charCodeAt(0), 0) % 97;
+  T.id = id; T.beats = (T.beats || []).slice().sort((a, b) => a.t - b.t); T.gaze = (T.gaze || []).slice(); T.say = T.say || []; T.listen = T.listen || []; T.refs = T.refs || {}; T.micro = (T.micro || []).slice();
+  T.t0 = T.t0 ?? (T.beats.length ? T.beats[0].t - .01 : 0); T.t1 = T.t1 ?? 1e9;
+  T.beats.forEach((b, i) => { const nx = T.beats[i + 1], m = FACE.meta(b.x); b.k = b.k ?? 60; b.d = (b.d ?? .45) * (b.fixed || b.d <= .06 ? 1 : G.time); b.end = b.end ?? (nx ? nx.t : b.t + 4);
+    b.hold = b.hold ?? (m.hold ?? 2.2) * G.hold; b.res = b.res ?? m.res ?? .62; b.rec = b.rec ?? m.rec ?? .22; if (b.mask) b.leak = clamp((b.leak ?? .4) * G.leak, 0, .85);
+    const span = b.end - b.t, far = T.listen.some(l => b.t >= l.a && b.t < l.b);
+    if (b.gaze) T.gaze.push({t: b.t + (b.gazeAt ?? 0), to: b.gaze, share: b.gazeHead, cut: b.d <= .06});
+    else if (m.av && b.avert !== false && P.avert * m.av * (b.k / 100) > .28 && span > .8) {        // shame, guilt, nerves: the eyes leave, come back to check, leave again
+      let q = b.t + .15 + .3 * FACE.h(i, sd), n = 0; const back = b.back || 'partner', w = m.av; while (q < b.end - .35) { T.gaze.push({t: q, to: b.away || m.dir || 'down', share: .3, auto: 1}); const off = .7 + 1.5 * w * FACE.h(i * 7 + n, sd); if (q + off > b.end - .3) break; T.gaze.push({t: q + off, to: back, auto: 1}); q += off + (.4 + 1.1 * (1 - w) + .5 * FACE.h(i * 5 + n, sd + 2)); n++; }
+      if (nx && !nx.gaze) T.gaze.push({t: b.end, to: back, auto: 1}); }
+    if (b.mask && b.micro !== false && span > .9) T.micro.push({t: b.t + b.d + (span - b.d) * (.35 + .3 * FACE.h(i, sd + 5)), x: b.x, k: Math.min(100, b.k * 1.05), d: .24, w: .75 * G.micro});     // the real feeling shows for a quarter of a second, once per hidden beat
+  });
+  T.gaze.sort((a, b) => a.t - b.t); T.gaze.forEach((g, i) => { g.a = Array.isArray(g.to) ? g.to : (FACE.DIR[g.to] || [0, 0]); });
+  T.phr = []; T.say.forEach(s => { const V = FACE.vis[s.id]; (V ? V.phr : [[0, s.d || 1]]).forEach(([a, b]) => T.phr.push([s.t + a, s.t + b])); });
+  // blinks are planned from what the character feels, where they look and when they stop talking
+  const B = [], end = Math.max(T.t1 < 1e8 ? T.t1 : 0, ...T.beats.map(b => b.end), ...T.say.map(s => s.t + 4), 6) + 4; let q = T.t0 - .8 + FACE.h(1, sd), n = 0;
+  const rate = t => { const b = T.beats.filter(x => x.t <= t).pop(); if (!b) return 1; const m = FACE.meta(b.mask ? b.mask : b.x).bk ?? 1, m2 = FACE.meta(b.x).bk ?? 1, k = b.k / 100; return (1 + ((b.mask ? (m + m2) / 2 : m) - 1) * Math.min(1, k * 1.3)) * G.blink * P.blink; };
+  while (q < end) { const r = rate(q); B.push([q, r < .5 ? .26 : FACE.h(n, sd + 7) < .1 ? .16 : .2, FACE.h(n, sd + 8) < .12 ? .55 : 1]); q += clamp((1.9 + 2.9 * FACE.h(n, sd)) / r, .42, 9); if (r > 1.7 && FACE.h(n, sd + 3) > .72) { B.push([q - .1, .16, 1]); } n++; }
+  const pri = []; T.gaze.forEach((g, i) => { const p = i ? T.gaze[i - 1].a : [0, 0]; if (Math.hypot(g.a[0] - p[0], g.a[1] - p[1]) > .34 && FACE.h(i, sd + 9) < .62) pri.push([g.t - .03, .19, 1]); }); T.phr.forEach(([a, b], i) => { if (FACE.h(i, sd + 11) < .45) pri.push([b + .08 + .1 * FACE.h(i, sd), .2, 1]); }); (T.blinks || []).forEach(t => pri.push([t, .2, 1]));
+  const hush = T.noBlink || []; T.bl = [...pri, ...B.filter(b => !pri.some(p => Math.abs(p[0] - b[0]) < .45))].filter(b => !hush.some(([a, z]) => b[0] > a - .2 && b[0] < z)).sort((a, b) => a[0] - b[0]);
+  FACE.tracks[id] = T; return T; };
+
+FACE.blinkVal = (T, t) => { let m = 0; for (const [s, d, a] of T.bl) { if (s > t) break; const x = t - s; if (x < d + .06) { const c = d * .36, h = d * .16; m = Math.max(m, a * (x < c ? fEase(x, c) : x < c + h ? 1 : 1 - fEase(x - c - h, d + .06 - c - h))); } } return m; };
+FACE.target = (T, b, t) => { const x = t - b.t - b.d - b.hold, k = b.k * (x > 0 ? b.res + (1 - b.res) * Math.exp(-x * b.rec) : 1) * T.P.expressive * T.G.gain, fl = b.flip ?? T.P.flip; let v = FACE.vec(b.x, k, {flip: fl}); if (b.sec) v = FACE.blend(v, FACE.vec(b.sec[0], b.sec[1] ?? 40, {flip: fl}), b.sec[2] ?? .5);
+  if (b.mask) { const [mx, mk] = Array.isArray(b.mask) ? b.mask : [b.mask, 60]; v = FACE.conceal(v, FACE.vec(mx, mk, {flip: fl}), b.leak); } if (b.add) { v = {...v}; for (const q in b.add) (FACE.SIDED.includes(q) ? [q + '0', q + '1'] : [q]).forEach(z => v[z] += b.add[q]); v = FACE.limit(v); } return FACE.genre(v, T.G); };
+FACE.state = (T, t) => {          // the persistent emotional state: every past beat contributes through its own eased step, so nothing resets at a cut
+  const v = FACE.zero(); for (const k in T.P.rest) (FACE.SIDED.includes(k) ? [k + '0', k + '1'] : [k]).forEach(q => v[q] = T.P.rest[k]); let prev = {...v}, cur = null;
+  for (const b of T.beats) { if (b.t > t) break; const tg = FACE.target(T, b, t), W = {}; for (const r in FACE.DELAY) { const dl = Math.min(FACE.DELAY[r], b.d * .5), x = t - b.t - dl; W[r] = b.d <= .06 ? 1 : fEase(x, b.d * (r === 'body' ? 1.5 : r === 'head' ? 1.2 : r === 'mouth' ? (b.sudden ? 1.25 : 1.35 + .75 * clamp(Math.abs(tg.co0 + tg.co1 - prev.co0 - prev.co1) / 2)) : 1)) ; if (b.d > .06 && r !== 'eye' && r !== 'skin' && x > b.d) W[r] *= 1 + (b.sudden ? .12 : r === 'mouth' ? .06 : .09) * Math.exp(-(x - b.d) * 5) * clamp((x - b.d) * 20); }
+    for (const k of FACE.C) { const r = FACE.regionOf[k]; v[k] += (tg[k] - prev[k]) * (r === 'skin' && tg[k] < prev[k] ? Math.max(W.skin, fEase(t - b.t, Math.min(.3, b.d))) : W[r]); } prev = tg; cur = b; }
+  return {v, beat: cur}; };
+
+// ---------- speech
+// Lips that close late must not swallow the vowel after them: the neighbours give way, and every vowel keeps at least .07 s.
+FACE.settle = V => { if (V.ok || !V.p) return V; const p = V.p.map(q => q.slice()); p.forEach((q, i) => { if (q[1] !== 'M') return; const a = p[i - 1], b = p[i + 1], need = c => c && 'AaEIiOU'.includes(c[1]) ? .07 : .03, d = Math.min(.06, q[2]); let s = q[0];
+    if (b) { const end = b[0] + b[2]; s = Math.min(s, end - need(b) - d); } if (a) s = Math.max(s, Math.min(a[0] + need(a), b ? b[0] + b[2] - .05 - d : 9e9)); q[0] = s; q[2] = d; if (a) a[2] = Math.max(.02, s - a[0]); if (b) { const end = b[0] + b[2]; b[0] = s + d; b[2] = Math.max(.04, end - b[0]); } }); return {...V, p, ok: 1}; };
+FACE.V = {_: {}, A: {op: .8, wi: .08, tg: .1}, a: {op: .56, wi: .06}, E: {op: .62, wi: .34, lo: .15}, I: {op: .24, wi: .62, lo: .25, te: .15}, i: {op: .28, wi: .3}, O: {op: .66, wi: -.75, po: .15}, U: {op: .3, wi: -1, po: .15}, R: {op: .22, wi: -.6}, W: {op: .12, wi: -1}, M: {op: 0, pr: .75}, F: {op: .1, up: .4, po: .2, te: .2}, S: {op: .1, wi: .4, te: 1, lo: .1}, C: {op: .22, wi: -.6, te: .8, up: .2}, T: {op: .13, wi: .15, te: .5, tg: .3}, L: {op: .32, wi: .05, tg: .75}, K: {op: .3, wi: .06}, H: {op: .34}, D: {op: .17, wi: .05, tg: .8}};
+FACE.speech = (list, t) => {
+  for (const s of list) { const V = FACE.vis[s.id], x = t - s.t + .03; if (!V) continue; if (x < -.14 || x > V.d + .2) continue;
+    const o = {op: 0, wi: 0, pr: 0, up: 0, lo: 0, te: 0, tg: 0, po: 0, w: 0, shut: 0, acc: 0, loud: 0}; let tot = 1e-4;
+    for (const [a, c, d] of V.p) { if (a > x + .16) break; if (a + d < x - .14) continue; const pre = c === 'M' || c === 'F' ? .045 : .055, post = c === 'M' ? .035 : .055, w0 = x < a ? 1 - (a - x) / pre : x > a + d ? 1 - (x - a - d) / post : 1; if (w0 <= 0) continue; const w = w0 * w0 * (3 - 2 * w0) * (c === 'M' ? 2.8 : 'FWUSCO'.includes(c) ? 1.8 : 'AE'.includes(c) ? 1.6 : c === 'T' ? 1.2 : 1), q = FACE.V[c] || FACE.V.a; for (const k of ['op', 'wi', 'pr', 'up', 'lo', 'te', 'tg', 'po']) o[k] += (q[k] || 0) * w; if (c === 'M') o.shut = Math.max(o.shut, w0); tot += w; }
+    for (const k of ['op', 'wi', 'pr', 'up', 'lo', 'te', 'tg', 'po']) o[k] /= tot;
+    const e = i => (V.e.charCodeAt(clamp(i, 0, V.e.length - 1)) - 48) / 40, j = x * 50, i0 = Math.floor(j); o.loud = lerp(e(i0), e(i0 + 1), j - i0); o.op *= .34 + .98 * o.loud; o.op *= 1 - o.shut;     // the jaw follows how loud the voice really is
+    for (const [a, b] of V.phr) o.w = Math.max(o.w, clamp((x - a + .12) / .12) * clamp((b + .15 - x) / .15)); for (const [a, k] of V.acc) o.acc = Math.max(o.acc, k * fBell(x - a + .1, .1, .07, .24)); o.id = s.id; return o; }
+  return null; };
+FACE.speak = (v, s, art) => { const w = s.w, L = (k, to) => v[k] = lerp(v[k], to, w), sm = Math.max(0, (v.co0 + v.co1) / 2);
+  L('op', Math.max(s.op * art * (1 - .15 * sm), v.op * .3 * (1 - s.shut) * (s.op > .05 ? 1 : 0))); L('wi', clamp(v.wi * .5 * (1 - Math.max(0, -s.wi)) + s.wi * (s.wi < 0 ? .95 : .75), -1, .9)); L('pr', s.pr); L('po', s.po); L('tg', s.tg); L('te', v.te > .6 ? Math.max(s.te, .35 * (1 - s.shut)) : s.te); L('up0', Math.max(v.up0 * .7, s.up)); L('up1', Math.max(v.up1 * .7, s.up)); L('lo', Math.max(v.lo * .6, s.lo)); const rd = .85 - .45 * Math.max(0, -s.wi); L('co0', v.co0 * rd); L('co1', v.co1 * rd); L('jx', v.jx * .7); if (s.shut > 0) { v.op *= 1 - s.shut; v.te *= 1 - s.shut; v.up0 *= 1 - .8 * s.shut; v.up1 *= 1 - .8 * s.shut; v.lo *= 1 - s.shut; } return v; };
+
+// ---------- gaze: the eyes jump, the head follows, the eyes settle back to centre as it arrives
+// Eye lines use where people stand or sit, never their moving heads: two people looking at each other must not chase each other's nods.
+FACE.eyePoint = ch => { const s = ch.scale.y || 1; return new THREE.Vector3(ch.position.x, ch.position.y + (2.0 + (ch.userData.hips ? ch.userData.hips.position.y : 0)) * s, ch.position.z); };
+FACE.toward = (ch, P) => { const h = FACE.eyePoint(ch), q = P && P.userData && P.userData.head ? FACE.eyePoint(P) : typeof P === 'function' ? P() : P.isObject3D ? P.getWorldPosition(new THREE.Vector3()) : Array.isArray(P) ? new THREE.Vector3(...P) : P;
+  const d = q.clone().sub(h), by = ch.rotation.y, yaw = Math.atan2(d.x, d.z) - by; return [Math.atan2(Math.sin(yaw), Math.cos(yaw)), -Math.atan2(d.y, Math.hypot(d.x, d.z))]; };
+FACE.gazeAt = (T, ch, t, base) => { let ey = 0, ep = 0, hy = 0, hp = 0, py = 0, pp = 0, psy = 0, psp = 0, exp = 0;
+  const c0 = T.v === 2 ? T.gaze.reduce((m, g) => g.cut && g.t <= t + .001 ? g.t : m, -1e9) : -1e9;      // a cut starts the eyes afresh: nothing left over from the last scene (Phase 2 tracks)
+  T.gaze.forEach(g => { if (g.t > t + .001 || g.t < c0) return; let a; const R = T.refs[g.to]; if (R) { const w = FACE.toward(ch, R); a = g.off ? [w[0] + g.off[0], w[1] + g.off[1]] : [w[0], w[1]]; } else a = [base[0] + g.a[0], base[1] + g.a[1]];
+    const n = Math.abs(a[0] - py) + Math.abs(a[1] - pp), sh = g.share ?? (R ? (T.v === 2 ? .6 : .8) : Math.abs(a[0]) > .5 ? .55 : .3), x = t - g.t, eS = g.cut ? 1 : fEase(x, .05 + .03 * Math.min(1, n)), hS = g.cut ? 1 : fEase(x - .08, .28 + .35 * Math.min(1.2, n)); ey += (a[0] - py) * eS; ep += (a[1] - pp) * eS; const sy = (a[0] - base[0]) * sh, sp = (a[1] - base[1]) * sh; hy += (sy - psy) * hS; hp += (sp - psp) * hS; py = a[0]; pp = a[1]; psy = sy; psp = sp; exp = 1; });
+  return {ey, ep, hy, hp, any: exp}; };
+
+FACE.nodAt = (L, t, P, sd) => { const o = {pitch: 0, bi: 0, co: 0, roll: 0}; L.forEach((l, li) => { if (t < l.a || t > l.b + 1) return; (l.phr || []).forEach(([s, e], i) => { const r = FACE.h(i + li * 13, sd + 21), r2 = FACE.h(i + li * 13, sd + 22); if (r < P.nod * (l.nod ?? 1)) { const x = t - (e - .22 + .5 * r2), n = r2 > .6 ? 2 : 1, d = .34; if (x > 0 && x < d * n) o.pitch += (.32 + .25 * r2) * Math.sin(Math.PI * x / d) * (n === 2 ? (x < d ? 1 : .6 * Math.sign(Math.sin(Math.PI * x / d) || 1)) : 1); } else if (r > .8) o.bi += .3 * fBell(t - (s + .3 + .4 * r2), .15, .35, .4); else if (r > .68) o.roll += .16 * fBell(t - (s + .2), .4, 1.1, .6); }); }); return o; };
+
+FACE.body = (ch, v, k = 1) => { const u = ch.userData, H = u.head; H.rotation.y += v.yaw * .5 * k; H.rotation.x += v.pitch * .55 * k; H.rotation.z += v.roll * .55 * k; if (u._hz === undefined) u._hz = H.position.z; H.position.z = u._hz + v.fwd * .045 * k; if (u.chest) u.chest.rotation.x += (v.slump * .10 + v.fwd * .03) * k; H.rotation.x -= v.slump * .05 * k; u.arms.forEach(a => a.position.y += (v.sh * .035 - Math.max(0, v.slump) * .012) * k); };
+
+// ---------- per-frame driver, called at the end of STAGE.act for every rigged character
+FACE.load = tl => { if (FACE._tl === tl) return; FACE._tl = tl; for (const k in tl.visemes || {}) FACE.vis[k] = FACE.settle(tl.visemes[k]); FACE.clip = {}; (tl.clips || []).forEach(c => { if (c.kind === "nar") return; const s = c.a ?? c.t ?? c.start ?? (Array.isArray(c.speech) ? c.speech[0] : null); if (s != null) FACE.clip[Math.round(s * 20)] = c.line || c.id || c.name; }); if (tl.face) for (const id in tl.face.tracks || {}) FACE.track(id, {genre: tl.face.genre, ...tl.face.tracks[id]}); };
+FACE.sayFrom = (ch, talk) => (talk || []).map(([s, e]) => { let id = null; for (const d of [0, 1, -1, 2, -2]) { id = FACE.clip && FACE.clip[Math.round(s * 20) + d]; if (id && FACE.vis[id]) break; id = null; } return {t: s, d: e - s, id: id || FACE.fakeVis(s, e)}; });
+FACE.fakeVis = (s, e) => { const id = '_f' + s.toFixed(2); if (FACE.vis[id]) return id; const p = [], L = 'aTEMAKiSOLaMIRUTEK', d = e - s; let x = .02, n = 0, E = ''; while (x < d - .06) { const q = .07 + .07 * FACE.h(n, s); p.push([x, L[Math.floor(FACE.h(n, s + 3) * L.length)], q]); x += q; n++; } for (let i = 0; i < d * 50; i++) E += String.fromCharCode(48 + Math.round(22 + 14 * Math.sin(i * .5 + s) * FACE.h(Math.floor(i / 9), s))); FACE.vis[id] = {d, p, e: E, phr: [[0, d]], acc: []}; return id; };   // no audio analysis available: mouth shapes still vary, timed to the window
+FACE.idOf = ch => ch.userData.perfId || (ch.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+FACE.drive = (ch, t, A = {}) => {
+  if (!FACE.on || !FACE.canRig(ch)) return; const u = ch.userData, f = FACE.rig(ch); if (!f) return; if (typeof PLAN !== 'undefined' && PLAN && PLAN.timeline) FACE.load(PLAN.timeline);
+  const id = FACE.idOf(ch), T0 = FACE.tracks[id], T = T0 && t >= T0.t0 && t <= T0.t1 ? T0 : null, sd = T ? T.seed : (A.seed || u.seed || 0) + (ch.name || 'x').length * 3; f.scripted = [u.head.rotation.y, u.head.rotation.x, u.head.rotation.z]; let v, blink, art = 1, bk = 1, scan = 0, base = [u.head.rotation.y + (u.chest ? u.chest.rotation.y : 0), 0];
+  const talk = T && T.say.length ? T.say : FACE.sayFrom(ch, A.talk);
+  if (T) {
+    const S = FACE.state(T, t), b = S.beat; v = S.v; for (const m of T.micro) { const w = fBell(t - m.t, .07, m.d ?? .22, .16) * (m.w ?? .75); if (w > 0) { const q = FACE.vec(m.x, m.k ?? 70, {flip: T.P.flip}); v = FACE.lerpV(v, q, {brow: w, lid: w, mouth: w * .45, eye: 0, head: w * .3, skin: 0, body: 0}); } }
+    if (b) { const m = FACE.meta(b.x); art = 1 + ((FACE.ARTIC[b.mask ? (Array.isArray(b.mask) ? b.mask[0] : b.mask) : b.x] ?? 1) - 1) * Math.min(1, b.k / 70); scan = (m.scan || 0) * b.k / 100; }
+    const n = FACE.nodAt(T.listen, t, T.P, sd); v.pitch += n.pitch; v.roll += n.roll; ['bi0', 'bi1', 'bo0', 'bo1'].forEach(k => v[k] += n.bi); blink = u.noBlink && u.noBlink(t) ? 0 : FACE.blinkVal(T, t);
+  } else {
+    // translate the old preset names: sampled over the last third of a second, so a change of preset becomes a movement
+    v = FACE.zero(); const em = q => typeof A.emotion === 'function' ? A.emotion(q) : (A.emotion || 'neutral'), n = 7, c = {}; for (let i = 0; i < n; i++) { const e = em(t - i * .055) || 'neutral'; c[e] = (c[e] || 0) + 1 / n; } for (const e in c) { const q = FACE.vec(e in FACE.LIB || e in FACE.ALIAS ? e : 'neutral', FACE.ALIAS[e] ? FACE.ALIAS[e][1] : 60, {flip: sd % 2 > 1}); for (const k of FACE.C) v[k] += q[k] * c[e]; } ['yaw', 'pitch', 'roll', 'fwd', 'sh', 'slump'].forEach(k => v[k] *= .45); v.gx *= .4; v.gy *= .5;
+    const w0 = v.op; if (!(u.gasp && u.gasp(t))) v.op *= .45; else v.op = Math.max(w0, .5);
+    if (u._bf) u.brows.forEach((q, i) => { const w = c[em(t) || 'neutral'] ** 2, dy = (q.position.y - u._bf[i][0]) / .06 * w, dz = (q.rotation.z - u._bf[i][1]) * (i ? -1 : 1) * w; v['bi' + i] += dy + dz * 1.3; v['bo' + i] += dy - dz * .9; }); const sq = A.squint || 0; v.ul0 += sq; v.ul1 += sq;
+    blink = Math.max(u.noBlink && u.noBlink(t) ? 0 : M2.blinkAt(t, A.seed || 0), u._saccBlink ? 1 : 0); }
+  // held faces keep living: a slow drift, different for every control and never repeating in a shot
+  const nz = (a, r) => Math.sin(t * r + sd * 1.7 + a) * .6 + Math.sin(t * r * 1.71 + a * 2.3 + sd) * .4, lf = .13; v.bi0 += lf * nz(1, .9); v.bi1 += lf * nz(1.4, .93); v.bo0 += lf * nz(3, .7); v.bo1 += lf * nz(4, .77); v.co0 += lf * .8 * nz(5, .6); v.co1 += lf * .8 * nz(6, .66); v.ul0 += lf * .6 * nz(7, .8); v.ul1 += lf * .6 * nz(7.2, .8); const as = T ? T.P.asym : .08; v.bo1 += as * Math.abs(v.bo1); v.co0 -= as * Math.abs(v.co0) * .6;
+  { const br = Math.sin(t * 1.55 + sd), se = T ? 1 : .5; v.sh += .07 * br * se; v.pitch += (.03 * nz(8, .55) - .012 * br) * se; v.yaw += .045 * nz(9, .43) * se; v.roll += .035 * nz(10, .37) * se; v.pr += .06 * Math.max(0, nz(11, .8)); v.jx += .05 * nz(12, .5); }      // breath and small weight shifts
+  { const P0 = 1.35, n = Math.floor((t + sd * .53) / P0), x = t + sd * .53 - n * P0 - .5 * FACE.h(n, sd + 31), w = fBell(x, .12, .22, .35) * (T ? 1 : .5), a = FACE.h(n, sd + 32), s1 = FACE.h(n, sd + 33) > .5 ? 1 : 0; if (w > 0) { if (a < .4) { v['bo' + s1] += .28 * w; v['bi' + s1] += .15 * w; } else if (a < .7) { v.ll0 += .25 * w; v.ll1 += .25 * w; v.ul0 += .13 * w; v.ul1 += .13 * w; } else { v['co' + s1] += (v.co0 + v.co1 >= 0 ? .22 : -.22) * w; v.pr += .22 * w * (v.op < .05 ? 1 : 0); } } }      // a held face has second thoughts: one small move somewhere, about every second and a third
+  const s = FACE.speech(talk, t); if (s) { if (T && T.jaw) s.op *= T.jaw; FACE.speak(v, s, art * (T ? T.P.expressive : 1)); if (T && T.jawMax) v.op = Math.min(v.op, typeof T.jawMax === 'function' ? T.jawMax(t) : T.jawMax); const ac = s.acc * (T ? 1 : .8); v.bi0 += .22 * ac; v.bi1 += .26 * ac; v.bo0 += .2 * ac; v.bo1 += .3 * ac; v.pitch += .28 * ac; }
+  f.speech = s;
+  f.tracked = !!T; if (u._sm > 0 && !T) { const k = u._sm; v.co0 = Math.max(v.co0, .72 * k); v.co1 = Math.max(v.co1, .86 * k); v.wi = Math.max(v.wi, .55 * k); v.ll0 = Math.max(v.ll0, .4 * k); v.ll1 = Math.max(v.ll1, .4 * k); }
+  // gaze
+  let gy = 0, gp = 0; if (T) { const hasLook = A.look && A.look.some(q => q[1] != null), g = FACE.gazeAt(T, ch, t, hasLook ? base : [0, 0]); if (g.any) { const k = hasLook ? .6 : 1; u.head.rotation.y += g.hy * k; u.head.rotation.x += g.hp * k; gy = g.ey - (hasLook ? base[0] : 0) - g.hy * k; gp = g.ep - g.hp * k; v.gx *= .35; v.gy *= .35; } }
+  if (u.rest) { const e = u.eyes[0].position.x - u.rest.eyeX[0]; gy += e / .05 * .34 * (T ? .6 : 1); }
+  const per = scan > .1 ? .42 : .62 + .5 * FACE.h(sd, 3), kq = Math.floor((t + sd * .37) / per), fr = clamp((t + sd * .37 - kq * per) / .05), am = .3 + .34 * scan, jx = lerp(FACE.h(kq - 1, sd) - .5, FACE.h(kq, sd) - .5, fr) * am * 2, jy = lerp(FACE.h(kq - 1, sd + 4) - .5, FACE.h(kq, sd + 4) - .5, fr) * am;
+  v.gx += gy / .5 + jx; v.gy += gp / .42 + jy; if (v.gy > .25) { const d = clamp((v.gy - .3) * .4, 0, .28); v.ul0 += d; v.ul1 += d; }    // lids follow the eyes down
+  ['ul0', 'ul1'].forEach(k => v[k] = Math.min(v[k], .74)); if (A.faceAdd) A.faceAdd(v, t); FACE.limit(v); if (T && T.shut && T.shut(t)) { v.op = v.up0 = v.up1 = v.lo = v.te = 0; v.pr = Math.max(v.pr || 0, .2); } else if (T && typeof T.jawMax === 'function' && T.jawMax(t) < .3) { v.op = Math.min(v.op, .2); v.up0 *= .4; v.up1 *= .4; v.lo *= .4; } f.v = v; f.blink = [blink, blink]; f.t = t; FACE.body(ch, v, T ? (A.look && A.look.some(q => q[1] != null) ? .75 : 1) : .6); FACE.redraw(ch); };
+FACE.redraw = ch => { const f = ch.userData.face; if (!f || !f.v) return; const u = ch.userData; let cl = 0; if (u.e4lids && u.e4lids[0].visible) cl = u.e4lids[0].scale.y; f.shut = cl; const b = Math.max(cl, f.blink[0]); FACE.draw(f, f.v, [b, clamp(b * (f.blink[0] > .02 && f.blink[0] < .98 ? .96 : 1))], f.t); };
+
+// ---------- hooks: one place where the old engine hands over to the new face
+if (FACE.on) {
+  const act0 = STAGE.act, face0 = M2.face; M2.face = (ch, t, o) => { const r = face0(ch, t, o), u = ch.userData; if (u.brows) u._bf = u.brows.map(b => [b.position.y, b.rotation.z]); return r; };
+  STAGE.act = (ch, t, A) => { const u = ch.userData; u._sm = 0; if (u.head && u._hz !== undefined) u.head.position.z = u._hz; if (u.head && u._hy !== undefined) u.head.position.y = u._hy; const r = act0(ch, t, A); FACE.drive(ch, t, A || {}); return r; };
+  if (typeof e6Smile === 'function') { const s0 = e6Smile; e6Smile = (ch, k) => { const u = ch.userData; if (!FACE.canRig(ch)) return s0(ch, k); u._sm = k; u.smileC = u.smileC || []; const f = u.face; if (f && f.v && !f.tracked) { const v = f.v, m = FACE.vec('happiness', 45 * k); ['co0', 'co1', 'wi', 'll0', 'll1'].forEach(q => v[q] = Math.max(v[q], m[q])); FACE.limit(v); FACE.redraw(ch); } }; }
+  if (typeof e4SetLids === 'function') { const l0 = e4SetLids; e4SetLids = (ch, k) => { l0(ch, k); if (ch.userData.face) { ch.userData.eyes.forEach(e => e.visible = true); FACE.redraw(ch); } }; }
+  window.FACE = FACE;
+}

@@ -1,0 +1,116 @@
+// =====================================================================
+// FACIAL PERFORMANCE ENGINE 2/3 : expression library, intensity, blending, limits, genre profiles.
+// An expression is a list of control targets at intensity 100. A plain number rises with a soft curve (a 30 already reads as a quiet version).
+// A list [[intensity, value], ...] gives a control its own path, so "extreme" is a different face and not the same face scaled up.
+// Keys without 0/1 set both sides. Meta: av = how much the eyes avoid people, dir = where they go, bk = blink rate multiplier, scan = restless eyes, fam = family.
+// =====================================================================
+const FX_ = (fam, use, blend, c, m = {}) => ({fam, use, blend, c, ...m});
+FACE.LIB = {
+  neutral: FX_('base', 'At rest, listening politely', 'everything', {}),
+  // ---------- positive
+  happiness: FX_('positive', 'Good news, seeing a friend', 'pride, relief, affection, nervousness', {bo: .3, bi: .42, ba: .45, ll: [[30, .25], [100, .75]], co: [[30, .55], [100, 1]], wi: [[30, .3], [100, .85]], op: [[45, 0], [75, .3], [100, .52]], up: [[45, 0], [100, .35]], roll: .05, pitch: -.03}),
+  excitement: FX_('positive', 'A win, a big idea, a payday', 'happiness, disbelief, nervousness', {bi: .75, bo: .85, ba: .5, wd: [[30, .3], [100, .95]], ll: .25, pu: .25, co: [[30, .5], [100, .95]], wi: [[30, .3], [100, .8]], op: [[30, .1], [60, .5], [100, .95]], up: .4, pitch: -.1, sh: .5}, {bk: 1.3}),
+  relief: FX_('positive', 'The danger has passed', 'happiness, exhaustion, gratitude', {bi: .45, bo: -.15, ul: [[30, .3], [100, .62]], ll: .2, sl: .25, co: .5, wi: .2, op: [[30, .1], [100, .3]], pitch: [[40, -.02], [100, -.12]], sh: -.6, slump: .35}, {bk: 1.4}),
+  pride: FX_('positive', 'Showing what they did', 'happiness, confidence, arrogance', {bo: .35, bi: .05, ul: .28, ll: .3, co: .72, wi: .35, pr: .35, pitch: -.13, slump: -.6, sh: -.2}),
+  confidence: FX_('positive', 'Knows how this goes', 'amusement, pride, sarcasm', {bi: -.18, bo0: .1, bo1: .5, ul: .3, ll: .28, co0: .3, co1: .78, wi: .22, jx: .25, pr: .15, pitch: -.07, roll: -.05, slump: -.4}),
+  amusement: FX_('positive', 'Something is funny, privately', 'affection, disbelief, sarcasm', {bi: .1, bo: .4, ul: .15, ll: [[30, .35], [100, .85]], co0: .7, co1: .95, wi: .5, op: [[60, 0], [100, .35]], up: [[60, 0], [100, .4]], roll: .08}),
+  affection: FX_('positive', 'Looking at someone they love', 'happiness, sadness, gratitude', {bi: .5, bo: .02, ul: .26, ll: .38, sl: .2, pu: .7, co: .6, wi: .12, roll: .13, pitch: .02}, {bk: .85}),
+  gratitude: FX_('positive', 'A real thank you', 'relief, affection, sadness', {bi: .7, bo: 0, ul: .18, ll: .32, sl: .32, co: .55, wi: .15, pr: .4, tear: [[70, 0], [100, .4]], pitch: .1, roll: .06}),
+  hope: FX_('positive', 'It might just work', 'anxiety, happiness, uncertainty', {bi: .75, bo: .35, wd: .4, pu: .35, sl: .1, co: .35, wi: .05, op: .1, pitch: -.06, fwd: .4}),
+  satisfaction: FX_('positive', 'That is exactly right', 'pride, amusement', {bo: .12, ul: [[30, .3], [100, .6]], ll: .4, co: .7, wi: .25, pr: .55, pitch: .06, slump: .1}, {bk: .8}),
+  tenderness: FX_('positive', 'Gentle, protective', 'sadness, affection', {bi: .6, ul: .22, ll: .25, sl: .25, pu: .45, co: .42, roll: .12, pitch: .06}),
+  awe: FX_('positive', 'Something enormous', 'fear, happiness', {bi: .85, bo: .95, ba: .6, wd: .85, pu: .3, op: [[30, .15], [100, .6]], wi: -.15, pitch: -.1}, {bk: .3}),
+  // ---------- negative
+  sadness: FX_('negative', 'A loss that is sinking in', 'hope, guilt, affection, loneliness', {bi: [[30, .5], [100, 1]], bo: -.55, kn: .3, ul: [[30, .22], [100, .42]], sl: [[30, .5], [100, 1]], ll: .12, gy: .5, co: [[30, -.45], [100, -.85]], wi: .12, po: .5, tear: [[60, 0], [100, .75]], pitch: .17, roll: .05, slump: .7, sh: -.3}, {av: .5, dir: 'down', bk: .7}),
+  grief: FX_('negative', 'It is gone and it is real', 'anger, sadness, disbelief', {bi: 1, bo: -.6, kn: .8, ul: [[30, .3], [100, .6]], sl: 1, ll: .5, co: -1, wi: .3, op: [[30, .05], [60, .2], [100, .6]], lo: .6, tr: [[40, .1], [100, 1]], tear: [[30, .4], [100, 1]], pitch: .16, slump: 1, sh: .3}, {av: .4, dir: 'down', bk: 1.2}),
+  disappointment: FX_('negative', 'The good thing did not happen', 'sadness, resentment, forced_politeness', {bi: .5, bo: -.25, ul: .34, sl: .5, gy: .35, co: -.65, wi: -.1, pr: .55, po: .45, pitch: .11, slump: .5, sh: -.4}, {av: .4, dir: 'down'}),
+  irritation: FX_('negative', 'Mild anger: small, tight, controlled', 'sarcasm, impatience', {bi: -.55, bo0: .1, bo1: .3, kn: .55, ul: .24, ll: .3, sl: -.3, co0: -.15, co1: -.4, pr: .7, jx: .2}, {bk: .7}),
+  frustration: FX_('negative', 'Tried everything, still stuck', 'anger, exhaustion, sadness', {bi: [[30, -.3], [100, -.75]], bo: .15, kn: [[30, .6], [100, 1]], ul: .28, ll: .5, sl: -.15, gy: -.45, co0: -.8, co1: -.35, jx: -.3, wi: .35, pr: [[30, .7], [70, .8], [100, .2]], te: [[60, 0], [80, 1]], op: [[60, 0], [100, .24]], pitch: .05, sh: .5}, {bk: 1.3}),
+  anger: FX_('negative', 'A line was crossed', 'grief, contempt, fear', {bi: [[30, -.6], [100, -1]], bo: [[30, .05], [100, .55]], kn: [[30, .5], [100, 1]], ul: [[30, .26], [100, .12]], wd: [[60, 0], [100, .4]], ll: [[30, .4], [100, .6]], sl: [[30, -.45], [100, -1]], pu: -.3, co: [[30, -.35], [100, -.5]], wi: [[30, .05], [100, .92]], pr: [[30, .7], [60, .9], [75, 0]], op: [[62, 0], [100, .5]], te: [[62, 0], [70, 1], [100, .85]], up: [[62, 0], [100, .7]], lo: [[62, 0], [100, .8]], tr: [[80, 0], [100, .2]], pitch: .1, fwd: .7, sh: .5}, {bk: .4}),
+  concern: FX_('negative', 'Mild worry about someone or something', 'affection, curiosity', {bi: .6, bo: .02, kn: .45, wd: .1, sl: .2, co: -.25, pr: .25, pitch: .04, roll: .07}),
+  anxiety: FX_('negative', 'Something is about to go wrong', 'hope, forced_politeness, guilt', {bi: [[30, .5], [100, .95]], bo: .1, kn: .75, wd: [[30, .15], [100, .6]], ll: .4, sl: .3, pu: -.2, co: [[30, -.25], [100, -.45]], wi: .3, pr: [[30, .5], [100, .15]], op: [[60, 0], [100, .16]], te: [[60, 0], [90, .8]], sw: [[65, 0], [100, .7]], sh: .75, pitch: .04, fwd: -.2}, {av: .35, dir: 'side', bk: 1.9, scan: .6}),
+  fear: FX_('negative', 'The threat is real', 'curiosity, disbelief, composure', {bi: [[30, .65], [100, 1]], bo: [[30, .1], [100, .12]], kn: .75, wd: [[30, .45], [100, 1]], ll: .3, sl: .12, pu: -.5, co: [[30, -.25], [100, -.5]], wi: [[30, .1], [100, .5]], op: [[30, .04], [60, .22], [100, .52]], lo: [[40, 0], [100, .95]], tr: [[50, 0], [100, .4]], sh: 1, fwd: -1, pitch: -.03}, {bk: .25}),
+  frozen_fear: FX_('negative', 'Do not move. Do not breathe', 'fear, holding_back_tears', {bi: [[30, .6], [100, 1]], bo: .05, kn: .8, wd: [[30, .5], [100, 1]], ll: .35, sl: .2, pu: -.7, co: -.4, wi: -.3, pr: [[30, .6], [100, .78]], po: .35, tr: [[50, 0], [100, .35]], sw: [[60, 0], [100, .8]], sh: 1, fwd: -.7, pitch: -.02}, {bk: .1}),
+  panic: FX_('negative', 'No plan, no air', 'fear, grief', {bi: 1, bo: .2, kn: 1, wd: 1, ll: .1, pu: -.85, sl: .2, co: -.35, wi: .2, op: [[30, .3], [100, 1]], up: .3, lo: .9, tr: .7, sw: 1, sh: 1, fwd: -.8, pitch: -.06}, {bk: 1.6, scan: 1}),
+  shame: FX_('negative', 'Wants to disappear', 'guilt, sadness', {bi: .8, bo: -.35, kn: .4, ul: [[30, .3], [100, .58]], sl: .6, gy: .95, gx: -.25, co: -.5, pr: .7, wi: -.2, bl: .8, pitch: .3, roll: .08, slump: .9, sh: .4}, {av: .95, dir: 'down', bk: 1.2}),
+  guilt: FX_('negative', 'It was them, and they know it', 'fear, affection, forced_politeness', {bi: .85, bo: -.1, kn: .55, ul: .24, sl: .45, gx: .7, gy: .45, co0: -.5, co1: -.25, pr: .8, pitch: .15, yaw: -.12, slump: .4, sh: .4}, {av: .8, dir: 'down', bk: 1.5}),
+  embarrassment: FX_('negative', 'Everybody saw that', 'amusement, shame, forced_politeness', {bi: 1, bo: .2, kn: .3, ll: .4, ul: .12, sl: .35, gx: .75, gy: .25, co0: -.2, co1: .28, wi: .7, lo: .3, pr: [[30, .5], [100, .1]], op: [[40, 0], [100, .24]], te: [[40, 0], [70, 1]], bl: [[30, .5], [100, 1]], sw: [[70, 0], [100, .5]], pitch: .1, yaw: -.1, sh: .9}, {av: .75, dir: 'side', bk: 1.8}),
+  disgust: FX_('negative', 'A smell, a taste, a man', 'contempt, disbelief', {bi: -.22, bo: .1, kn: .7, ul: .35, ll: .65, up0: .75, up1: 1, co: -.65, op: [[30, .06], [100, .26]], wi: -.05, po: .4, jx: -.2, tg: [[85, 0], [100, .8]], fwd: -.8, yaw: -.12, pitch: -.03}),
+  jealousy: FX_('negative', 'They have what I want', 'forced_politeness, sadness, contempt', {bi: -.4, bo0: -.1, bo1: .25, kn: .5, ul: .3, ll: .42, sl: -.2, gx: .5, co0: -.45, co1: -.1, pr: .8, jx: .35, pitch: .07, yaw: -.08}, {bk: .5}),
+  regret: FX_('negative', 'Would give anything to undo it', 'sadness, guilt', {bi: .8, bo: -.4, kn: .55, ul: .5, sl: .6, gy: .6, co: -.55, pr: .85, po: .3, pitch: .16, yaw: .08, slump: .6}, {av: .7, dir: 'down', bk: .8}),
+  loneliness: FX_('negative', 'A full room and nobody', 'sadness, hope', {bi: .6, bo: -.4, ul: .3, sl: .55, gx: .45, gy: .2, co: -.38, wi: -.2, tear: [[70, 0], [100, .5]], roll: .11, pitch: .07, slump: .5, sh: -.2}, {av: .6, dir: 'side', bk: .6}),
+  exhaustion: FX_('negative', 'Day nine of this', 'sadness, irritation, relief', {bi: .22, bo: -.45, ul: [[30, .38], [100, .7]], ll: .1, sl: .45, gy: .3, co: -.32, op: [[30, 0], [100, .14]], pitch: .15, roll: .09, slump: 1, sh: -.7}, {bk: .7}),
+  surprise: FX_('negative', 'Did not see that coming', 'fear, happiness, anger', {bi: 1, bo: 1, ba: .8, wd: 1, pu: -.1, op: [[30, .18], [100, .8]], wi: -.7, co: -.45, fwd: -.6, pitch: -.05, sh: .4}, {bk: .3, hold: .55, res: .42, rec: 1.1}),
+  // ---------- social
+  suspicion: FX_('social', 'Something does not add up', 'curiosity, fear, contempt', {bi0: -.65, bi1: -.2, bo0: -.1, bo1: .55, kn: .45, ul0: .48, ul1: .26, ll: [[30, .4], [100, .7]], gx: .55, co0: -.25, co1: -.05, pr: .55, jx: -.15, yaw: -.2, pitch: .06, fwd: .3}, {bk: .45}),
+  sarcasm: FX_('social', 'Means the opposite', 'amusement, contempt, irritation', {bi0: -.2, bi1: .5, bo0: 0, bo1: 1, ba1: .6, ul: [[30, .3], [100, .55]], ll: .15, gy: -.25, co0: -.15, co1: .85, wi: .2, jx: .4, pr: .2, roll: -.12, pitch: -.03}),
+  arrogance: FX_('social', 'Looking down on all of it', 'contempt, satisfaction', {bi: .12, bo: .7, ba: .3, ul: [[30, .35], [100, .6]], gy: .5, co0: .1, co1: .5, pr: .4, po: .2, pitch: -.24, slump: -1}, {bk: .6}),
+  awkwardness: FX_('social', 'Nobody knows what to say', 'embarrassment, forced_politeness', {bi: .65, bo: .4, wd: .15, gx: -.6, gy: -.05, wi: .65, co: .12, pr: .85, sh: .6, roll: .06, yaw: .06}, {av: .7, dir: 'side', bk: 1.7}),
+  disbelief: FX_('social', 'No. That cannot be right', 'surprise, amusement, anger', {bi0: -.05, bi1: .65, bo0: .15, bo1: .95, kn: .3, wd0: .3, wd1: .6, op: [[30, .1], [100, .42]], wi: -.05, jx: .15, co: -.15, fwd: -.55, yaw: .06, pitch: -.04}, {bk: 1.3}),
+  confusion: FX_('social', 'Does not follow at all', 'curiosity, frustration', {bi0: -.5, bi1: .45, bo0: -.1, bo1: .75, kn: .6, ul0: .2, wd1: .25, ll0: .3, gx: .15, gy: -.12, op: [[40, 0], [100, .18]], wi: -.25, co0: -.35, co1: .05, up1: .25, roll: .17, fwd: .2}, {bk: 1.2}),
+  skepticism: FX_('social', 'Prove it', 'amusement, suspicion', {bi0: -.45, bi1: .3, bo0: -.05, bo1: 1, ba1: .5, ul0: .4, ul1: .15, ll: .3, co0: -.3, co1: .15, pr: .7, po: .4, pitch: .05, yaw: -.1, fwd: -.25}, {bk: .6}),
+  contempt: FX_('social', 'You are beneath me', 'disgust, amusement', {bi: -.25, bo0: 0, bo1: .3, ul: .48, ll: .3, gy: .2, co0: -.2, co1: .7, up1: .45, jx: .3, pr: .3, pitch: -.13, yaw: .12}, {bk: .5}),
+  nervousness: FX_('social', 'Trying to be liked, sweating', 'hope, amusement, forced_politeness', {bi: .8, bo: .2, kn: .35, wd: .35, ll: .25, sl: .15, gx: .2, co0: .42, co1: .15, wi: .4, pr: .3, sw: [[50, 0], [100, .8]], sh: .8, pitch: .05}, {av: .5, dir: 'side', bk: 2, scan: .3}),
+  resentment: FX_('social', 'Has not forgotten', 'forced_politeness, sadness, contempt', {bi: -.6, bo: 0, kn: .45, ul: .42, ll: .35, sl: -.35, co: -.55, pr: .85, po: .25, pitch: .15, yaw: -.1}, {bk: .4}),
+  impatience: FX_('social', 'Get on with it', 'irritation, sarcasm', {bi0: -.4, bi1: .1, bo0: .15, bo1: .85, ul: .25, gx: .9, gy: -.7, co0: -.35, co1: -.1, pr: .9, jx: .7, roll: -.12, pitch: -.06}, {bk: 1.3, av: .4, dir: 'up'}),
+  forced_politeness: FX_('social', 'A smile with nobody behind it', 'any hidden feeling', {bi: .4, bo: .4, wd: .12, co: .68, wi: .75, pr: .45, op: [[50, 0], [100, .12]], te: [[50, 0], [80, 1]], roll: .03}, {bk: .7}),
+  suppressed_laughter: FX_('social', 'Must not laugh', 'amusement, embarrassment', {bi: .35, bo: .5, ll: .85, ul: .2, co: .55, wi: -.2, pr: 1, po: .35, gx: .4, gy: .35, tr: .35, bl: .45, pitch: .08, sh: .7}, {av: .5, dir: 'side', bk: 1.6}),
+  hidden_anger: FX_('social', 'Perfectly calm. Not calm.', 'forced_politeness, contempt', {bi: -.5, bo: .1, kn: .4, ul: .24, ll: .55, sl: -.35, co: .22, wi: .28, pr: .8, jx: -.12, pitch: .08, sh: .3}, {bk: .25}),
+  fake_confidence: FX_('social', 'Selling it, badly', 'nervousness, fear', {bi: .55, bo0: .2, bo1: .7, wd: .25, co0: .35, co1: .85, wi: .5, pr: .3, sw: [[50, 0], [100, .6]], pitch: -.12, slump: -.5, sh: .4}, {bk: 1.7, scan: .3}),
+  emotional_withdrawal: FX_('social', 'In the room, not here', 'sadness, exhaustion', {bi: .1, bo: -.35, ul: .4, sl: .3, gx: -.5, gy: .4, pu: .15, co: -.18, wi: -.15, pr: .25, yaw: .2, pitch: .09, slump: .4}, {av: .9, dir: 'side', bk: .35}),
+  concealed_disappointment: FX_('social', '"No, it is great, thanks"', 'forced_politeness, sadness', {bi: .7, bo: -.1, ul: .2, sl: .4, gy: .25, co: .35, wi: .35, pr: .7, pitch: .06, slump: .2}, {av: .4, dir: 'down', bk: 1.2}),
+  holding_back_tears: FX_('social', 'Will not cry in front of them', 'gratitude, anger, forced_politeness', {bi: 1, bo: -.3, kn: .65, wd: .2, ll: .55, sl: .55, gy: -.3, co: -.5, pr: .95, po: .75, tr: .5, tear: [[30, .3], [100, .7]], bl: .3, pitch: -.09, sh: .5}, {av: .5, dir: 'up', bk: 1.9}),
+  composure: FX_('social', 'Pulls the face back together', 'any feeling underneath', {bi: 0, ul: .1, ll: .22, pr: .6, co: .08, pitch: -.05, slump: -.4, sh: -.1}, {bk: .6}),
+  // ---------- thinking
+  concentration: FX_('cognitive', 'Doing something fiddly', 'curiosity, frustration', {bi: -.42, bo: -.15, kn: .6, ul: .25, ll: .42, gy: .3, co: -.1, pr: .55, wi: -.25, jx: .2, pitch: .13, fwd: .5}, {bk: .35}),
+  realization: FX_('cognitive', 'Oh. OH.', 'fear, happiness, shame', {bi: .7, bo: .8, ba: .4, wd: [[30, .4], [100, .85]], op: [[30, .12], [100, .34]], wi: -.2, pitch: -.08, fwd: -.2}, {bk: .5}),
+  hesitation: FX_('cognitive', 'About to say it, does not', 'anxiety, guilt', {bi: .5, bo: .1, kn: .35, ul: .18, gx: -.45, gy: .25, op: .12, wi: -.1, co: -.15, roll: .06, pitch: .04}, {av: .5, dir: 'down', bk: 1.6}),
+  curiosity: FX_('cognitive', 'What is that?', 'suspicion, hope, amusement', {bi: .45, bo0: .35, bo1: .75, wd: .4, pu: .25, co: .15, op: .06, roll: .15, fwd: .7, pitch: .02}, {bk: .7}),
+  decision: FX_('cognitive', 'Right. Doing it.', 'confidence, anger, fear', {bi: -.45, bo: .1, kn: .4, ul: .16, ll: .35, sl: -.2, pr: .85, co: -.05, wi: .1, pitch: .06, slump: -.5, fwd: .3}, {bk: .4}),
+  recognition: FX_('cognitive', 'Wait, I know you', 'happiness, fear, suspicion', {bi: .4, bo: .8, ba: .4, wd: .5, op: .16, co: .12, roll: -.05, pitch: -.05, fwd: .25}, {bk: .5}),
+  uncertainty: FX_('cognitive', 'Could go either way', 'anxiety, hope', {bi0: .6, bi1: .2, bo0: .1, bo1: .45, kn: .35, gx: .4, gy: -.2, wi: -.1, co0: -.3, co1: .1, pr: .6, jx: -.3, roll: .1, sh: .3}, {av: .4, dir: 'up', bk: 1.3}),
+  processing: FX_('cognitive', 'The information is arriving slowly', 'disbelief, grief, happiness', {bi: .15, bo: .2, kn: .25, wd: .22, gx: -.35, gy: .15, op: .1, wi: -.1, pitch: .03}, {bk: 1.8, scan: .25})
+};
+FACE.ALIAS = {worried: ['anxiety', 48], afraid: ['fear', 66], angry: ['anger', 58], sly: ['confidence', 75], surprised: ['surprise', 72], hurt: ['sadness', 60], cold: ['contempt', 45], happy: ['happiness', 58], awe: ['awe', 70], tender: ['tenderness', 60], joy: ['happiness', 78], tired: ['exhaustion', 55]};   // the twelve old preset names keep working
+
+// ---------- intensity
+FACE.curve = (spec, i) => { if (typeof spec === 'number') return spec * Math.pow(i / 100, .75); let a = [0, 0]; for (const p of spec) { if (i <= p[0]) return a[1] + (p[1] - a[1]) * (p[0] === a[0] ? 1 : (i - a[0]) / (p[0] - a[0])); a = p; } return a[1]; };
+FACE.vec = (name, i = 60, o = {}) => {
+  const v = FACE.zero(), A = FACE.ALIAS[name]; if (A) { i = i === 60 ? A[1] : i; name = A[0]; } const e = FACE.LIB[name]; if (!e) throw new Error('unknown expression: ' + name);
+  i = clamp(i, 0, 100); for (const k in e.c) { const x = FACE.curve(e.c[k], i); if (FACE.SIDED.includes(k)) { v[k + '0'] = x; v[k + '1'] = x; } }
+  for (const k in e.c) if (!FACE.SIDED.includes(k)) v[k] = FACE.curve(e.c[k], i);
+  if (o.flip) FACE.SIDED.forEach(k => { const q = v[k + '0']; v[k + '0'] = v[k + '1']; v[k + '1'] = q; }), ['gx', 'jx', 'yaw', 'roll'].forEach(k => v[k] = -v[k]);
+  return v;
+};
+FACE.meta = n => FACE.LIB[(FACE.ALIAS[n] || [n])[0]] || {};
+// how much of the message a face carries in each region (used as blending priority)
+FACE.salience = v => { const s = {}; for (const r in FACE.REGION) { let m = 0; for (const k of FACE.C) if (FACE.regionOf[k] === r) m = Math.max(m, Math.abs(v[k])); s[r] = m; } return s; };
+FACE.lerpV = (a, b, w) => { const v = {}; for (const k of FACE.C) v[k] = a[k] + (b[k] - a[k]) * (typeof w === 'number' ? w : w[FACE.regionOf[k]] ?? 0); return v; };
+// two feelings at once: each region goes mostly to the feeling that says more there, never the sum of both
+FACE.blend = (P, S, ratio = .5) => { const a = FACE.salience(P), b = FACE.salience(S), w = {}; for (const r in a) { const x = a[r] * (1 - ratio * .5), y = b[r] * ratio * 1.1, q = y * y / (x * x + y * y + 1e-6); w[r] = q; } return FACE.limit(FACE.lerpV(P, S, w)); };
+// a mask over a true feeling: the mouth performs, the brows and eyes leak
+FACE.conceal = (T, Mk, leak = .4) => {
+  const m = {...Mk}; m.ll0 *= .25; m.ll1 *= .25; m.co0 *= .92; m.co1 *= .7; m.pr = Math.max(m.pr, .25); m.pu = 0;    // a posed smile never reaches the lower lids, and it is a little crooked
+  const v = FACE.lerpV(m, T, {brow: leak * 1.15, lid: leak * 1.25, eye: leak, mouth: leak * .22, skin: leak, head: leak * .5, body: leak * 1.1}); return FACE.limit(v); };
+// anatomy: combinations a face cannot make are resolved here, after every blend
+FACE.limit = v => {
+  for (const k of FACE.C) v[k] = clamp(v[k], FACE.BIPOLAR.has(k) ? -1 : 0, 1);
+  for (const s of [0, 1]) { const w = v['wd' + s], u = v['ul' + s]; v['wd' + s] = Math.max(0, w - u * .8); v['ul' + s] = Math.max(0, u - w * .8);   // a lid is up or down
+    if (v['ul' + s] + v['ll' + s] > .95) { const q = .95 / (v['ul' + s] + v['ll' + s]); v['ul' + s] *= q; v['ll' + s] *= q; }                      // emotion alone never shuts the eye
+    if (v['bi' + s] < -.3) v['ba' + s] = Math.min(v['ba' + s], .2); }
+  v.pr = Math.min(v.pr, 1 - clamp(v.op * 2.8)); if (v.te > .1) v.op = Math.max(v.op, .13 * v.te); v.op = Math.min(v.op, 1 - .45 * v.te); if (v.op > .7) v.wi = clamp(v.wi, -.75, .7);
+  v.po = Math.min(v.po, 1 - clamp(v.op * 1.6)); v.tg = Math.min(v.tg, clamp(v.op * 4)); const pk = Math.max(0, -v.wi); v.co0 *= 1 - .45 * pk; v.co1 *= 1 - .45 * pk; const c = (v.co0 + v.co1) / 2; if (c < -.2) v.wi = Math.min(v.wi, .75);
+  return v;
+};
+FACE.check = v => { const e = []; for (const k of FACE.C) { const lo = FACE.BIPOLAR.has(k) ? -1.001 : -.001; if (!(v[k] >= lo && v[k] <= 1.001)) e.push(k + '=' + v[k]); } for (const s of [0, 1]) if (v['wd' + s] > .25 && v['ul' + s] > .25) e.push('lid up and down'); if (v.op > .35 && v.pr > .2) e.push('open and pressed'); return e; };
+
+// ---------- genre profiles: the same beat, performed for a different show
+FACE.GENRE = {
+  neutral: {gain: 1, brow: 1, lid: 1, eye: 1, mouth: 1, head: 1, body: 1, skin: 1, time: 1, micro: 1, blink: 1, leak: 1, hold: 1},
+  comedy: {gain: 1.12, brow: 1.1, lid: 1, eye: 1, mouth: 1.1, head: 1.25, body: 1.2, skin: 1.2, time: .75, micro: .8, blink: 1.15, leak: 1.35, hold: .9},
+  horror: {gain: .92, brow: 1, lid: 1.12, eye: 1.1, mouth: .8, head: .8, body: 1, skin: .6, time: 1.25, micro: 1.2, blink: .55, leak: 1.1, hold: 1.3},
+  drama: {gain: .85, brow: .95, lid: 1, eye: 1, mouth: .85, head: .85, body: .9, skin: 1, time: 1.5, micro: 1.35, blink: .9, leak: 1.05, hold: 1.4},
+  finance: {gain: 1.08, brow: 1.05, lid: 1, eye: 1, mouth: 1.05, head: 1.1, body: 1.15, skin: .8, time: .85, micro: 1, blink: 1, leak: 1.1, hold: 1},
+  suspense: {gain: .78, brow: .95, lid: 1.05, eye: 1.1, mouth: .65, head: .6, body: .7, skin: .5, time: 1.35, micro: 1.5, blink: .6, leak: 1.45, hold: 1.5}
+};
+FACE.genre = (v, G) => { if (!G) return v; const o = {}; for (const k of FACE.C) o[k] = v[k] * (G[FACE.regionOf[k]] ?? 1); return FACE.limit(o); };
