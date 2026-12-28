@@ -15,7 +15,7 @@ for n,t,_e,w,c,kk in TLN['lines']:
     if n.startswith('wsp'):
         a=lev(a,-22); place(b,a,t,.8); place(b,resamp(a,.80),t+.02,.55,-.6); place(b,resamp(a,1.04),t+.035,.35,.7); V+=b+wet(b,LONG)*.5; continue
     if n=='vet_inside': a=lev(a,-22); place(b,a,t,1); V+=b+wet(b,LONG)*.7; continue
-    a=lev(a,{'nar':-17.5,'dar':-17,'vos':-19.5,'mir':-18,'vet':-16.5,'sil':-18.5,'sol':-21}.get(n[:3],-19.5)); place(b,a,t,1); V+=b+wet(b,IR)*(0 if n.startswith('nar') else .22)
+    a=lev(a,{'nar':-17.5,'dar':-17,'vos':-19.5,'mir':-18,'vet':-14,'sil':-18.5,'sol':-21}.get(n[:3],-19.5)); place(b,a,t,1); V+=b+wet(b,IR)*(0 if n.startswith('nar') else .22)
 def hit(n,t,g,rate=1,dur=None,pan=0,fout=.15,raw=0):
     t=t if raw else mp(t)
     if t is None: return
@@ -38,7 +38,7 @@ hit('ignite_black',17.78,.55,1.25,1.4); bed(X,'flame_loop',17.7,21.4,.16,.3,.2);
 hit('ignite_black',21.2,.4,1.4,.6); hit('bolt_big',21.6,1.0); hit('thunderstep',21.58,.6); hit('rubble_settle',22.1,.12,1,1.4); bed(X,'arc_loop',21.8,23.9,.10); 
 bed(X,'quake',24.42,25.9,.55,.35,.1); hit('giant_step',25.25,.35,.8); hit('giant_step',25.62,.55,.75)
 # scene 4
-hit('wall_explode',AT['wall']+.03,1.15,raw=1); hit('heavy_slam',AT['wall']+.03,.9,.6,raw=1); hit('hollow_roar',AT['wall']+.35,.45,.7,1.1,raw=1); hit('heavy_slam',AT['remnant']+.72,.9,.6,raw=1); hit('giant_step',AT['remnant']+.72,.9,.7,raw=1); hit('claw_swing',AT['guards']+.2,.6,.65,raw=1); hit('shield_shatter',AT['guards']+.36,1.05,raw=1); hit('body_hit',AT['guards']+.4,.7,.7,raw=1); hit('claw_swing',AT['vet_fall']-.08,.9,.6,raw=1); hit('heavy_slam',AT['vet_fall']+.02,1.1,.7,raw=1); hit('shield_shatter',AT['vet_fall']+.05,.4,.6,raw=1); hit('heavy_slam',AT['vet_fall']+.55,.8,.8,raw=1); hit('body_hit',AT['vet_fall']+.55,1.0,.6,raw=1); hit('fire_shot',AT['cast']+.05,.6,1.1,raw=1); hit('fire_shot',AT['get_back']+1.6,.75,.8,raw=1);  hit('rubble_settle',27.0,.3); bed(CR,'crowd_panic',26.2,38.1,.26,.5,.15)
+hit('wall_explode',AT['wall']+.03,1.15,raw=1); hit('heavy_slam',AT['wall']+.03,.9,.6,raw=1); hit('hollow_roar',AT['wall']+.35,.45,.7,1.1,raw=1); hit('shield_shatter',AT['remnant']+.25,.35,.45,raw=1); hit('heavy_slam',AT['remnant']+.5,.45,.8,raw=1); hit('giant_step',AT['x_foot']+.17,1.2,.6,raw=1); hit('heavy_slam',AT['x_foot']+.17,1.1,.5,raw=1); hit('wall_explode',AT['x_foot']+.19,.45,.6,raw=1); hit('rubble_settle',AT['x_foot']+.4,.3,raw=1); hit('heavy_slam',AT['wall']+.35,.6,.7,raw=1); hit('claw_swing',AT['guards']+.2,.6,.65,raw=1); hit('shield_shatter',AT['guards']+.36,1.05,raw=1); hit('body_hit',AT['guards']+.4,.7,.7,raw=1); hit('claw_swing',AT['vet_fall']-.08,.9,.6,raw=1); hit('heavy_slam',AT['vet_fall']+.02,1.1,.7,raw=1); hit('shield_shatter',AT['vet_fall']+.05,.4,.6,raw=1); hit('heavy_slam',AT['vet_fall']+.55,.8,.8,raw=1); hit('body_hit',AT['vet_fall']+.55,1.0,.6,raw=1); hit('fire_shot',AT['cast']+.05,.6,1.1,raw=1); hit('fire_shot',AT['get_back']+1.6,.75,.8,raw=1);  hit('rubble_settle',27.0,.3); bed(CR,'crowd_panic',26.2,38.1,.26,.5,.15)
 hit('hollow_roar',28.35,1.0); hit('stone_glitch',28.0,.2,1.4,.5)
 for t,p in ((29.36,-.4),(29.46,.4)): hit('fire_shot',t,.7,1,None,p)
 hit('fire_shot',29.6,.6,.7);  hit('body_hit',30.95,.4,.9)
@@ -64,10 +64,11 @@ for t,g in ((AT['threat']+.35,.5),(AT['tower']+.2 if 'tower' in AT else AT['betw
 hit('hollow_roar',AT['threat']+.55,.35,.62,1.0,**R); hit('hollow_roar',AT['between']+.15,.5,.8,1.1,**R)
 for k,x in enumerate(('vision_a','vision_b')): hit('mark_absorb',AT[x]+.05,.30,1.0+.2*k,.45,**R)
 hit('stone_glitch',AT['null']+.05,.4,.75,**R)
+XW=.41
 # the big one: whoosh, fist on fist, grinding stone, second shove, breath of nothing, eruption, wall
-s0,h0,l0=AT['strike'],AT['hold'],AT['launch']; hit('claw_swing',h0-.10,.9,.5,**R); hit('body_hit',h0+.0,1.1,.6,.4,**R); hit('heavy_slam',h0+.0,1.0,.75,.5,**R); bed(X,'quake',h0+.05,l0-.10,.42,.05,.05,1.0,**R); bed(X,'flame_loop',s0,l0-.10,.28,.5,.03,**R)
-c0=AT['clash']; hit('giant_step',c0+.0,.95,.7,.4,**R); hit('hollow_roar',c0+.1,.35,.6,.8,**R); hit('ignite_black',c0+.76,.9,1.1,.7,**R); hit('bolt_big',c0+.76,.5,.7,.5,**R)
-hit('burst_black',l0+.02,1.35,**R); hit('wall_explode',l0+.03,.8,.8,**R); hit('heavy_slam',l0+.03,1.1,.5,**R); hit('hollow_roar',l0+.35,.5,1.15,.7,**R); hit('wall_explode',l0+.445,1.0,.75,**R); hit('heavy_slam',l0+.445,.8,.6,**R); hit('rubble_settle',l0+1.0,.35,**R); hit('rubble_settle',l0+2.4,.14,.8,**R)
+s0,h0,l0=AT['strike'],AT['hold'],AT['impact']; hit('claw_swing',h0-.10,.9,.5,**R); hit('body_hit',h0+.0,1.1,.6,.4,**R); hit('heavy_slam',h0+.0,1.0,.75,.5,**R); bed(X,'quake',h0+.05,l0-.10,.42,.05,.05,1.0,**R); bed(X,'flame_loop',s0,l0-.10,.28,.5,.03,**R)
+c0=AT['clash']; hit('giant_step',c0+.0,.95,.7,.4,**R); hit('hollow_roar',c0+.1,.35,.6,.8,**R); hit('ignite_black',c0+.6,.9,1.1,.7,**R); hit('bolt_big',c0+.6,.5,.7,.5,**R)
+hit('burst_black',l0+.02,1.35,**R); hit('wall_explode',l0+.03,.8,.8,**R); hit('heavy_slam',l0+.03,1.1,.5,**R); hit('hollow_roar',AT['x_recoil']+.12,.75,1.1,.7,**R); hit('shield_shatter',AT['x_recoil']+.05,.6,.6,**R); hit('claw_swing',AT['launch'],.7,.5,**R); hit('wall_explode',AT['x_wall'],1.25,.75,**R); hit('heavy_slam',AT['x_wall']+XW,1.1,.5,**R); hit('giant_step',AT['x_wall']+XW,.8,.6,**R); hit('rubble_settle',AT['x_wall']+.55,.4,**R); hit('rubble_settle',AT['silence']+.5,.16,.8,**R)
 for k in range(3): hit('body_hit',AT['silas_wide']+.12+k*.24,.10,1.3,.2,**R)
 hit('heavy_slam',AT['title']+.31,.7,.6,**R)
 # --- accents: every cut that means something has its own sound, and the world is never empty ---
@@ -95,15 +96,15 @@ flap(AT['laughter']+.1,.07); whoosh(AT['darius_joke'],.20); hit('fire_shot',AT['
 whoosh(AT['mira_stops'],.10,lo=200,hi=1200)
 heart(AT['kael_face']+.10,.7); heart(AT['kael_face']+.85,.85); heart(AT['fist']+.12,1.0); a=air(.4,500,2400); a*=np.sin(np.linspace(0,np.pi,len(a))); place(X,a/np.abs(a).max(),AT['fist']+.15,.13)
 sub(AT['voss'],.45); flap(AT['voss']+.35,.16); whoosh(AT['cast'],.35); hit('fire_shot',AT['cast']+.12,.6,1.1,**R); step(AT['burst']+.72,.4)
-whoosh(AT['again'],.45); sub(AT['again']+.02,1.1,90,36,1.0)
-for q in (.62,1.08,1.56,2.05): step(AT['again']+q,.34)                 # Ren comes on, one step at a time
-bed(X,'arc_loop',AT['again']+.2,AT['wall'],.20,.1,.15,**R)
+whoosh(AT['x_shield'],.45); step(AT['x_shield']+.1,.4); flap(AT['x_shield']+.12,.2); step(AT['x_shield']+.42,.7); hit('heavy_slam',AT['x_shield']+.42,.5,.8,**R); sub(AT['x_shield']+.42,1.1,90,36,1.0); whoosh(AT['x_darius'],.18); step(AT['x_darius']+.12,.35); step(AT['x_darius']+.5,.28); hit('breath_scared',AT['x_darius']+.15,.16,.85,.6,**R)
+for q in (.05,.55,1.05,1.55): step(AT['again']+q,.34)                 # Ren comes on, one step at a time
+bed(X,'arc_loop',AT['x_shield']+.45,AT['wall'],.20,.1,.15,**R)
 sub(AT['shake']+.05,.7,46,30,1.0); whoosh(AT['remnant'],.3); step(AT['remnant']+.9,.2); whoosh(AT['threat'],.3); sub(AT['threat']+.42,.7); tick(AT['threat']+.42,.14,700); whoosh(AT['guards'],.4)
 whoosh(AT['ren_strike'],.3); hit('bolt_big',AT['ren_strike']+.05,.45,1.4,.5,**R); whoosh(AT['mira_scream'],.18)
 for q in (.02,.22,.42,.62,.80): step(AT['run']+q,.38)
 whoosh(AT['get_back'],.5); step(AT['get_back']+.05,.5); hit('ignite_black',AT['get_back']+.12,.2,1.5,.8,**R); whoosh(AT['get_back']+1.62,.3,.4)
-sub(AT['null2'],1.0,80,30,1.4); heart(AT['mark']+.35,.6); heart(AT['mark']+1.1,.75); whoosh(AT['absorb'],.5,.5,200,1800); sub(AT['absorb']+.05,.8); heart(AT['absorb']+1.2,1.0); whoosh(AT['vision_a'],.35,.4); whoosh(AT['vision_b'],.25,.3)
-hit('claw_swing',AT['between']+.35,.35,.5,.6,**R); step(AT['between']+.1,.3); heart(AT['sister']+.15,.7); heart(AT['sister']+.72,.85); flap(AT['sister']+1.2,.18); step(AT['strike']+.30,.6); whoosh(AT['strike']+.42,.7,.3)
+sub(AT['null2'],1.0,80,30,1.4); heart(AT['mark']+.35,.6); heart(AT['mark']+1.1,.75); whoosh(AT['absorb'],.5,.5,200,1800); sub(AT['absorb']+.05,.8); heart(AT['x_mark']+.15,.9); heart(AT['x_mark']+.8,1.05); whoosh(AT['x_mark'],.25); hit('mark_absorb',AT['x_mark']+.05,.6,.7,.9,**R); bed(X,'flame_loop',AT['x_mark'],AT['vision_a'],.14,.1,.1,**R); hit('stone_glitch',AT['x_mark']+.78,.3,.6,.5,**R); whoosh(AT['x_trap'],.25,.5,120,800); heart(AT['x_trap']+.2,.8); hit('hollow_roar',AT['x_trap']+.05,.22,.55,.8,**R); hit('breath_scared',AT['x_trap']+.35,.20,1.25,.5,**R); whoosh(AT['x_launch']+.05,.7,.4); hit('wall_explode',AT['x_launch']+.05,.55,1.2,.7,**R); hit('ignite_black',AT['x_launch']+.1,.7,.9,.9,**R); [step(AT['x_launch']+q,.55) for q in (.05,.36,.62,.84)]; bed(X,'flame_loop',AT['x_launch'],AT['strike'],.3,.1,.05,**R); whoosh(AT['x_launch']+.95,.8,.35); whoosh(AT['vision_a'],.35,.4); whoosh(AT['vision_b'],.25,.3)
+hit('claw_swing',AT['between']+.35,.35,.5,.6,**R); step(AT['between']+.1,.3); heart(AT['sister']+.15,.7); heart(AT['sister']+.72,.85); flap(AT['sister']+.95,.18); step(AT['strike']+.30,.6); whoosh(AT['strike']+.42,.7,.3)
 for q in (.35,.62,.95): step(AT['silence']+q,.10,(-.5,.4,-.2)[int(q*3)%3])        # last stones
 a=air(1.2,2600,7000); a*=np.exp(-np.linspace(0,5,len(a))); place(X,a/np.abs(a).max(),AT['hand']+.05,.10)      # the hand still sizzles
 flap(AT['ren_asks']+2.4,.05); sub(AT['null'],.6); flap(AT['voss_2']+.3,.08); whoosh(AT['embrace'],.08,.5,150,800); flap(AT['silas_wide']+.25,.12); sub(AT['silas_close'],.5,50,34,1.2)
@@ -111,7 +112,7 @@ if __name__=='__main__':
     score.write('/tmp/hy/score.wav'); M,_=sf.read('/tmp/hy/score.wav'); M=np.pad(M,((0,max(0,N-len(M))),(0,0)))[:N]; M=M/np.abs(M).max()*.62; q=int(.05*SR); env=np.sqrt(np.maximum(box((M**2).mean(1),int(.7*SR)),0))[::q]+1e-6; gn=np.clip((10**(-19/20)/env)**.55,.5,5.5); M=M*np.interp(np.arange(N),np.arange(len(gn))*q,gn)[:,None]
     # room for silence: the score is muted by hand where the picture goes quiet
     g=np.ones(N); 
-    for a,b,k in ((near(7.72),near(7.9),0),(near(24.55),near(25.86),0),(near(38.62),near(38.95),.35),(AT['hold']-.03,AT['launch']-.0,.0),(AT['silence'],AT['stares'],0),(AT['null0']-.06,AT['null0']+.02,0),(AT['title'],AT['title']+.28,0)): i,j=int(a*SR),int(b*SR); g[i:j]=k; f=int(.12*SR); g[max(0,i-f):i]=np.minimum(g[max(0,i-f):i],np.linspace(1,k,f)); 
+    for a,b,k in ((near(7.72),near(7.9),0),(near(24.55),near(25.86),0),(near(38.62),near(38.95),.35),(AT['hold']-.03,AT['impact']-.0,.0),(AT['silence'],AT['stares'],0),(AT['null0']-.06,AT['null0']+.02,0),(AT['title'],AT['title']+.28,0)): i,j=int(a*SR),int(b*SR); g[i:j]=k; f=int(.12*SR); g[max(0,i-f):i]=np.minimum(g[max(0,i-f):i],np.linspace(1,k,f)); 
     e=np.abs(V).max(1); w=int(.05*SR); e=box(e,w); k=np.clip(e/.05,0,1); k=box(k,int(.18*SR)); duck=10**(-6.0*k/20); dx=10**(-9.0*k/20)
     M=hp(M,38)*(g*duck)[:,None]; CR2=(CR+wet(CR,IR)*.4)*10**(-8*k/20)[:,None]; X2=(X+wet(X,IR)*.35)*dx[:,None]
     cut_=int(AT['title']*SR); 

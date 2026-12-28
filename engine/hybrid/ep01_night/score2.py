@@ -68,7 +68,6 @@ for k in range(17):
     if k%4==0 and t<21.4: n('taiko',t,.4,'D2',86)
 chord('horn',17.8,1.0,'A3 D4',66); chord('horn',18.9,.5,'Bb3 Eb4',74); chord('brass',19.48,.5,'D3 A3 D4',96); n('timp',19.48,.6,'D2',110); swell('trem',20.7,21.5,30,110); chord('trem',20.7,.8,'A4 Bb4',80); vol('trem',21.6,100)
 # ---- Ren steps in: his theme, four notes only
-chord('brass',21.58,.7,'D3 A3 D4',112); n('timp',21.58,1,'D2',122); perc(21.58,49,96)
 for t,p,d in [(22.2,'D4',.35),(22.55,'A4',.35),(23.65,'C5',.25),(23.9,'D5',.7)]: n('horn',t,d,p,70)
 chord('slow',22.1,2.3,'D3 A3',48)
 # 24.5 to 25.86: nothing but the ground
@@ -106,10 +105,6 @@ swell('trem',44.8,47.0,20,122); chord('trem',44.8,2.25,'D4 A4 D5',84); swell('ch
 for t,p in zip((46.45,46.62,46.79,46.94),('A3','Bb3','C4','C#4')): n('horn',t,.17,p,100); n('brass',t,.17,p,96)
 vol('trem',47.08,0); vol('choir',47.08,0); vol('trem',47.3,110); vol('choir',47.3,127)
 # ---- 47.10 to 47.42 hit stop, no music. Then Kael's theme, whole for the first time
-T=47.44; chord('brass',T,.62,'D3 A3 D4 F4',127); chord('choir',T,1.5,'D4 F4 A4 D5',124); chord('slow',T,1.4,'D3 A3 D4 A4',112); n('timp',T,1.5,'D2',127); chord('tbn',T,1.3,'D2 A2',120); perc(T,49,122); perc(T,57,112); n('taiko',T,.8,'D2',127)
-for t,p,d in zip((T,T+.24,T+.48,T+.66,T+.86),('D5','F5','E5','A5','D5'),(.24,.24,.18,.2,.5)): n('horn',t,d,m(p)-12,122); n('tpt',t,d,p,104); n('vln',t,d,p,104)
-for t in (T+.48,T+.86): n('taiko',t,.4,'D2',118)
-n('timp',48.36,1.4,'D2',108)
 # ---- 48.8 to 51.3: silence. Then the same question on the same piano
 for t,p in zip((51.35,52.1,52.85),KA[:3]): n('piano',t,1.3,p,44)
 n('piano',53.28,1.8,'D1',92); n('piano',53.28,1.8,'Eb1',80)
@@ -136,6 +131,19 @@ t=A['fist']; n('piano',t+.1,1.1,'F4',52); n('piano',t+.65,1.1,'E4',46)
 t=A['vision_a']; chord('choir',t,1.5,'D4 F4 A4',70); n('cello',t,1.4,'A3',72)
 t=A['silas_wide']; swell('pad',t,t+3.3,30,90); chord('pad',t,3.4,'D3 Ab3',58); n('cello',t+.05,1.5,'D2',66); n('cello',t+1.6,1.5,'Eb2',72)
 t=A['title']+.30; n('timp',t,1.4,'D2',122); chord('piano',t,1.4,'D1 D2',110); chord('tbn',t,1.1,'D2 A2',96); chord('choir',t,1.3,'D3 A3 D4',84)
+# the answer: Kael's theme, whole for the first time, one phrase over the hit, the flight and the wall
+T=A['impact']+.02; chord('brass',T,.8,'D3 A3 D4 F4',127); chord('choir',T,2.4,'D4 F4 A4 D5',124); chord('slow',T,2.3,'D3 A3 D4 A4',112); n('timp',T,1.5,'D2',127); chord('tbn',T,1.6,'D2 A2',120); perc(T,49,122); perc(T,57,112); n('taiko',T,.8,'D2',127)
+for t,p,d in ((T,'D5',.36),(T+.38,'F5',.34),(T+.74,'E5',.3),(T+1.06,'A5',.42),(A['x_wall']+.06,'D5',1.1)): n('horn',t,d,m(p)-12,122); n('tpt',t,d,p,104); n('vln',t,d,p,104)
+W0=A['x_wall']; chord('brass',W0+.05,.9,'Bb2 F3 Bb3 D4',122); n('timp',W0+.05,1.3,'Bb1',124); perc(W0+.05,49,116); n('taiko',W0+.45,.7,'D2',124)
+for t in (T+.38,T+.74): n('taiko',t,.4,'D2',112)
+# he goes: drums and a climbing line under the run
+t=A['x_launch']
+for k in range(8): n('taiko',t+k*.13,.12,'D2',84+k*5); n('cello',t+k*.13,.12,['D3','Eb3','F3','G3','A3','Bb3','C4','C#4'][k],90+k*4); n('horn',t+k*.13,.13,['D3','Eb3','F3','G3','A3','Bb3','C4','C#4'][k],84+k*5)
+chord('trem',t,1.3,'D4 A4',96); perc(t,49,90)
+t=A['x_foot']+.17; n('timp',t,1.2,'D2',127); n('tbn',t,.7,'D2',118); n('tbn',t,.7,'Ab2',112)
+t=A['x_mark']; chord('trem',t+.1,1.4,'Eb4 A4',62); n('cello',t+.1,1.4,'Eb2',84); chord('choir',t+.7,.9,'D4 Eb4 Ab4',72)
+t=A['x_trap']; n('vln',t+.05,.9,'Eb5',58); n('cello',t+.05,.95,'D2',74)
+t=A['x_shield']+.42; chord('brass',t,.8,'D3 A3 D4',116); n('timp',t,1,'D2',122); perc(t,49,96)
 def write(out):
     mf=mido.MidiFile(ticks_per_beat=480); tr=mido.MidiTrack(); mf.tracks.append(tr); tr.append(mido.MetaMessage('set_tempo',tempo=500000))
     for i,c in CH.items(): tr.append(mido.Message('program_change',channel=c,program=P[i],time=0)); tr.append(mido.Message('control_change',channel=c,control=91,value=78,time=0))
