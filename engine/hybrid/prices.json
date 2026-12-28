@@ -1,0 +1,9 @@
+{
+  "_note": "US dollars per second, read from public pages on 2026-12-27/28. Check the model page again before any new approval. 'billed_input' means guide video seconds are billed as well as output seconds.",
+  "kling4_1080_guided":  {"endpoint": "kling/v4/reference-to-video", "per_second": 0.141, "billed_input": true,  "min_seconds": 3, "max_seconds": 30, "tested": true,  "source": "https://fal.ai/models/kling/v4/reference-to-video"},
+  "kling4_720_guided":   {"endpoint": "kling/v4/reference-to-video", "per_second": 0.094, "billed_input": true,  "min_seconds": 3, "max_seconds": 30, "tested": false, "source": "https://fal.ai/models/kling/v4/reference-to-video"},
+  "kling4_1080_image":   {"endpoint": "kling/v4/reference-to-video", "per_second": 0.235, "billed_input": false, "min_seconds": 3, "max_seconds": 30, "tested": true,  "source": "https://fal.ai/models/kling/v4/reference-to-video"},
+  "wan27_720_guided":    {"endpoint": "wan 2.7 reference-to-video",  "per_second": 0.10,  "billed_input": true,  "min_seconds": 2, "max_seconds": 10, "tested": false, "source": "https://fal.ai/learn/devs/wan-3-vs-wan-2-7"},
+  "h3max_768_image":     {"endpoint": "minimax/h3-max/reference-to-video", "per_second": 0.08, "billed_input": false, "min_seconds": 5, "max_seconds": 15, "tested": false, "source": "https://fal.ai/models/minimax/h3-max/reference-to-video"},
+  "still":               {"endpoint": "fal-ai/nano-banana-2/edit", "per_item": 0.08, "tested": true}
+}

@@ -40,3 +40,20 @@ A new fight supplies a list of beats for `Choreo`, holds for `Duet`, hits, misse
 `mocap.js` reads `src/clips.json`, which is not in this repository. It holds converted takes from the CMU motion capture database, whose terms do not allow the data itself to be resold. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 
 `audio/duel_mix.py` builds the sound from the cue list of the engine. It reads recordings from the project folder, so its paths need changing elsewhere.
+
+## Hybrid production
+
+`hybrid/` decides which shots may use a paid video model, and stops the spending.
+
+| File | Purpose |
+|---|---|
+| `director.py` | Grades a shot: A our engine, B our engine with more hand work, C paid model. Shots with speech always stay ours. |
+| `budget.py` | Spending gate. Needs an approved cap and a full request, reserves the price before a call, records every take, refuses anything above the limits. |
+| `plan.py`, `ep01.json` | Shot list of Episode 1, the $10, $20 and $30 versions and the season forecast. |
+| `look_check.py` | Flags generated clips whose light, line, colour or place drifts away from our guide. A person still reviews every clip. |
+| `references.mjs`, `characters.json` | Renders the reference pictures and holds the fixed traits, colours and descriptions of the seven characters. |
+| `test_hybrid.py` | Tests, no network and no spending. |
+
+The gate is not connected to a provider in this repository. A paid call is only protected when it is sent through `Gate.run()`.
+
+`src/duel5_clean.js` draws the duel with the clean look when the page sets `LAB={cloth:1,a:'cel',b:'cel',cel:1,dof:0,ol:2.6,line:1.4}`. The inner ink lines (`POST.line`) are off by default, so older scenes draw the same pictures as before.

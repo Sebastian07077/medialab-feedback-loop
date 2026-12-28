@@ -1,0 +1,678 @@
+{
+ "title": "Episode 1, The Unclassified",
+ "duration": 64.9,
+ "shots": [
+  {
+   "id": 1,
+   "a": 0.0,
+   "b": 1.15,
+   "text": "Ren's hand on the stone, lightning runs up his arm",
+   "contact": 0,
+   "speed": 1,
+   "change": 2,
+   "power": 3,
+   "weight": 5
+  },
+  {
+   "id": 2,
+   "a": 1.15,
+   "b": 2.65,
+   "text": "The bolt splits the sky over the arena",
+   "contact": 0,
+   "speed": 0,
+   "change": 1,
+   "power": 3,
+   "weight": 4
+  },
+  {
+   "id": 3,
+   "a": 2.65,
+   "b": 3.75,
+   "text": "The display: RANK A, LIGHTNING",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 1,
+   "weight": 2
+  },
+  {
+   "id": 4,
+   "a": 3.75,
+   "b": 4.75,
+   "text": "Ren smiles in the light",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 1,
+   "weight": 2
+  },
+  {
+   "id": 5,
+   "a": 4.75,
+   "b": 5.62,
+   "text": "Ren reaches Kael: \"Your turn, Kael.\"",
+   "contact": 1,
+   "speed": 0,
+   "change": 0,
+   "power": 0,
+   "weight": 3,
+   "words": true
+  },
+  {
+   "id": 6,
+   "a": 5.62,
+   "b": 6.5,
+   "text": "Kael's face as Ren's hand lands on his shoulder",
+   "contact": 1,
+   "speed": 0,
+   "change": 0,
+   "power": 0,
+   "weight": 3
+  },
+  {
+   "id": 7,
+   "a": 6.5,
+   "b": 8.25,
+   "text": "Kael alone at the stone, silence",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 1,
+   "weight": 3
+  },
+  {
+   "id": 8,
+   "a": 8.25,
+   "b": 9.1,
+   "text": "The stone flickers black under his hand",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 2,
+   "weight": 4
+  },
+  {
+   "id": 9,
+   "a": 9.1,
+   "b": 10.5,
+   "text": "RANK: unclassified",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 1,
+   "weight": 4
+  },
+  {
+   "id": 10,
+   "a": 10.5,
+   "b": 11.5,
+   "text": "The instructor: \"Unclassified?\"",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 0,
+   "weight": 2,
+   "words": true
+  },
+  {
+   "id": 11,
+   "a": 11.5,
+   "b": 12.9,
+   "text": "Student: \"Bro couldn't even get F-rank!\"",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 0,
+   "weight": 3,
+   "words": true
+  },
+  {
+   "id": 12,
+   "a": 12.9,
+   "b": 14.7,
+   "text": "Student: \"What's his power? Disappointment?\"",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 0,
+   "weight": 3,
+   "words": true
+  },
+  {
+   "id": 13,
+   "a": 14.7,
+   "b": 15.25,
+   "text": "Kael looks at his hand, ashamed",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 0,
+   "weight": 4
+  },
+  {
+   "id": 14,
+   "a": 15.25,
+   "b": 15.8,
+   "text": "Ren stops smiling, Mira behind him",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 0,
+   "weight": 3
+  },
+  {
+   "id": 15,
+   "a": 15.8,
+   "b": 17.1,
+   "text": "Voss leans forward: \"That symbol...\"",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 0,
+   "weight": 4,
+   "words": true
+  },
+  {
+   "id": 16,
+   "a": 17.1,
+   "b": 19.2,
+   "text": "Darius lights his arms: \"Let's see what Unclassified can do.\"",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 2,
+   "weight": 3,
+   "words": true
+  },
+  {
+   "id": 17,
+   "a": 19.2,
+   "b": 20.75,
+   "text": "The burst at Kael's feet, he falls back",
+   "contact": 1,
+   "speed": 2,
+   "change": 0,
+   "power": 2,
+   "weight": 3
+  },
+  {
+   "id": 18,
+   "a": 20.75,
+   "b": 21.5,
+   "text": "Darius laughs and winds up again",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 2,
+   "weight": 2
+  },
+  {
+   "id": 19,
+   "a": 21.5,
+   "b": 22.6,
+   "text": "Lightning lands between them",
+   "contact": 0,
+   "speed": 1,
+   "change": 0,
+   "power": 3,
+   "weight": 3
+  },
+  {
+   "id": 20,
+   "a": 22.6,
+   "b": 23.8,
+   "text": "Ren: \"Try that again.\"",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 1,
+   "weight": 3,
+   "words": true
+  },
+  {
+   "id": 21,
+   "a": 23.8,
+   "b": 24.65,
+   "text": "Darius lowers his hand",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 0,
+   "weight": 2
+  },
+  {
+   "id": 22,
+   "a": 24.65,
+   "b": 25.75,
+   "text": "The ground shakes, heads turn",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 0,
+   "weight": 2
+  },
+  {
+   "id": 23,
+   "a": 25.75,
+   "b": 27.25,
+   "text": "The arena wall explodes",
+   "contact": 0,
+   "speed": 0,
+   "change": 2,
+   "power": 2,
+   "weight": 3
+  },
+  {
+   "id": 24,
+   "a": 27.25,
+   "b": 29.15,
+   "text": "The Hollow steps out of the dust. THREAT LEVEL: B",
+   "contact": 0,
+   "speed": 1,
+   "change": 2,
+   "power": 1,
+   "weight": 4
+  },
+  {
+   "id": 25,
+   "a": 29.15,
+   "b": 30.12,
+   "text": "Guards attack, flame meets the creature",
+   "contact": 1,
+   "speed": 1,
+   "change": 0,
+   "power": 3,
+   "weight": 2
+  },
+  {
+   "id": 26,
+   "a": 30.12,
+   "b": 31.15,
+   "text": "The barrier shatters, a guard is thrown",
+   "contact": 1,
+   "speed": 2,
+   "change": 1,
+   "power": 2,
+   "weight": 2
+  },
+  {
+   "id": 27,
+   "a": 31.15,
+   "b": 32.55,
+   "text": "Ren's lightning strikes the Hollow",
+   "contact": 0,
+   "speed": 1,
+   "change": 0,
+   "power": 3,
+   "weight": 3
+  },
+  {
+   "id": 28,
+   "a": 32.55,
+   "b": 33.05,
+   "text": "It is still standing, eyes open",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 1,
+   "weight": 4
+  },
+  {
+   "id": 29,
+   "a": 33.05,
+   "b": 33.6,
+   "text": "Darius freezes",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 0,
+   "weight": 3
+  },
+  {
+   "id": 30,
+   "a": 33.6,
+   "b": 34.6,
+   "text": "Mira under the slab: \"Kael!\"",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 0,
+   "weight": 4,
+   "words": true
+  },
+  {
+   "id": 31,
+   "a": 34.6,
+   "b": 35.05,
+   "text": "Kael sees her",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 0,
+   "weight": 4
+  },
+  {
+   "id": 32,
+   "a": 35.05,
+   "b": 35.95,
+   "text": "Kael runs",
+   "contact": 0,
+   "speed": 2,
+   "change": 0,
+   "power": 0,
+   "weight": 3
+  },
+  {
+   "id": 33,
+   "a": 35.95,
+   "b": 37.2,
+   "text": "Aldric steps in: \"Get behind me!\"",
+   "contact": 1,
+   "speed": 1,
+   "change": 0,
+   "power": 1,
+   "weight": 3,
+   "words": true
+  },
+  {
+   "id": 34,
+   "a": 37.2,
+   "b": 38.62,
+   "text": "Aldric's last attack, the claw goes through his guard",
+   "contact": 3,
+   "speed": 3,
+   "change": 1,
+   "power": 2,
+   "weight": 4
+  },
+  {
+   "id": 35,
+   "a": 38.62,
+   "b": 39.7,
+   "text": "Aldric down, his Mark glowing",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 1,
+   "weight": 4
+  },
+  {
+   "id": 36,
+   "a": 39.7,
+   "b": 41.15,
+   "text": "The Mark leaves him and turns to Kael",
+   "contact": 0,
+   "speed": 0,
+   "change": 1,
+   "power": 2,
+   "weight": 4
+  },
+  {
+   "id": 37,
+   "a": 41.15,
+   "b": 42.35,
+   "text": "The Mark enters Kael's arm, he drops to one knee",
+   "contact": 1,
+   "speed": 2,
+   "change": 2,
+   "power": 2,
+   "weight": 4
+  },
+  {
+   "id": 38,
+   "a": 42.35,
+   "b": 43.65,
+   "text": "\"Protect them.\" His eyes change",
+   "contact": 0,
+   "speed": 0,
+   "change": 1,
+   "power": 2,
+   "weight": 4
+  },
+  {
+   "id": 39,
+   "a": 43.65,
+   "b": 44.75,
+   "text": "The Hollow raises its arm over Mira, Kael steps between",
+   "contact": 2,
+   "speed": 3,
+   "change": 0,
+   "power": 1,
+   "weight": 5
+  },
+  {
+   "id": 40,
+   "a": 44.75,
+   "b": 46.6,
+   "text": "Black flame: \"Get away from my sister.\"",
+   "contact": 0,
+   "speed": 0,
+   "change": 1,
+   "power": 3,
+   "weight": 5,
+   "words": true
+  },
+  {
+   "id": 41,
+   "a": 46.6,
+   "b": 47.42,
+   "text": "Kael's fist meets the claw",
+   "contact": 3,
+   "speed": 3,
+   "change": 1,
+   "power": 3,
+   "weight": 5
+  },
+  {
+   "id": 42,
+   "a": 47.42,
+   "b": 48.75,
+   "text": "The Hollow is thrown through the wall",
+   "contact": 2,
+   "speed": 3,
+   "change": 3,
+   "power": 3,
+   "weight": 5
+  },
+  {
+   "id": 43,
+   "a": 48.75,
+   "b": 50.3,
+   "text": "Smoke, Kael alone on cracked ground",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 1,
+   "weight": 4
+  },
+  {
+   "id": 44,
+   "a": 50.3,
+   "b": 51.3,
+   "text": "Darius and the students stare",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 0,
+   "weight": 3
+  },
+  {
+   "id": 45,
+   "a": 51.3,
+   "b": 52.35,
+   "text": "Ren: \"Since when can you use fire?\"",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 1,
+   "weight": 4,
+   "words": true
+  },
+  {
+   "id": 46,
+   "a": 52.35,
+   "b": 53.2,
+   "text": "Kael looks at his burning hands",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 2,
+   "weight": 4
+  },
+  {
+   "id": 47,
+   "a": 53.2,
+   "b": 54.2,
+   "text": "The display again: unclassified",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 1,
+   "weight": 3
+  },
+  {
+   "id": 48,
+   "a": 54.2,
+   "b": 57.2,
+   "text": "Voss: \"It's not that the stone couldn't find his power.\"",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 0,
+   "weight": 4,
+   "words": true
+  },
+  {
+   "id": 49,
+   "a": 57.2,
+   "b": 58.95,
+   "text": "Voss: \"The stone was never designed to measure it.\"",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 0,
+   "weight": 5,
+   "words": true
+  },
+  {
+   "id": 50,
+   "a": 58.95,
+   "b": 60.35,
+   "text": "The burnt symbol from above",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 1,
+   "weight": 4
+  },
+  {
+   "id": 51,
+   "a": 60.35,
+   "b": 63.12,
+   "text": "Kael's eyes. \"One down.\" \"How many more?\"",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 1,
+   "weight": 5
+  },
+  {
+   "id": 52,
+   "a": 63.12,
+   "b": 64.9,
+   "text": "Title card, Episode 02",
+   "contact": 0,
+   "speed": 0,
+   "change": 0,
+   "power": 0,
+   "weight": 3
+  }
+ ],
+ "clips": [
+  {
+   "id": "strike",
+   "shots": [
+    41,
+    42
+   ],
+   "seconds": 3,
+   "text": "Kael's black flame fist meets the falling claw and throws the Hollow through the wall",
+   "purpose": "The payoff of the episode: the boy everyone laughed at does the impossible",
+   "attempts": 6,
+   "tier": 10,
+   "gain": "Real contact, a body that carries the blow, one clear silhouette of the punch",
+   "local": "Our cut of two shots with an impact drawing between them"
+  },
+  {
+   "id": "between",
+   "shots": [
+    39
+   ],
+   "seconds": 3,
+   "text": "The Hollow raises its arm over Mira, Kael sprints and slides in front of her",
+   "purpose": "The choice that defines Kael, and the set-up of the strike",
+   "attempts": 4,
+   "tier": 10,
+   "gain": "A run that stops with braking weight, which our engine fails today",
+   "local": "Kael cut in already standing, arm raised"
+  },
+  {
+   "id": "last_stand",
+   "shots": [
+    34
+   ],
+   "seconds": 3,
+   "text": "Aldric throws his whole body behind one flame blow, the claw comes through his guard",
+   "purpose": "Without this death the Mark has no meaning",
+   "attempts": 6,
+   "tier": 20,
+   "gain": "Two bodies reacting to each other, a readable fatal hit without gore",
+   "local": "Our fight shot with silhouette frame on the hit"
+  },
+  {
+   "id": "opening",
+   "shots": [
+    1,
+    2
+   ],
+   "seconds": 3,
+   "text": "Ren's palm meets the stone, lightning climbs his arm and tears into the sky",
+   "purpose": "The first three seconds decide whether anyone stays",
+   "attempts": 5,
+   "tier": 20,
+   "gain": "Hand drawn lightning and cloth in one unbroken move from hand to sky",
+   "local": "Two shots with our lightning, already strong"
+  },
+  {
+   "id": "arrival",
+   "shots": [
+    24
+   ],
+   "seconds": 3,
+   "text": "The Hollow pulls itself out of the broken wall and stands to full height",
+   "purpose": "The threat has to feel larger than everyone in the arena",
+   "attempts": 5,
+   "tier": 30,
+   "gain": "Heavy uneven creature movement and debris that reacts",
+   "local": "Our creature held in silhouette with a slow rise"
+  },
+  {
+   "id": "mark",
+   "shots": [
+    37
+   ],
+   "seconds": 3,
+   "text": "Aldric's Mark burns into Kael's arm, his body folds and he drops to one knee",
+   "purpose": "The birth of his power, and the first sign that it costs him",
+   "attempts": 5,
+   "tier": 30,
+   "gain": "Pain that travels through the body instead of a pose",
+   "local": "Close shot of the arm and his face, knee fall off screen"
+  }
+ ],
+ "stills": {
+  "10": 10,
+  "20": 6,
+  "30": 4
+ }
+}
