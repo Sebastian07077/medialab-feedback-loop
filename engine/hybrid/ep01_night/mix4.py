@@ -10,7 +10,7 @@ V,X,CR=Z(),Z(),Z(); lev=lambda a,db:a*10**((db-rms(a[np.abs(a)>.02*np.abs(a).max
 for n,t,_e,w,c,kk in TLN['lines']:
     a=load(f'/tmp/hy/v4/{n}.wav')
     a=hp(a,85); b=Z(); 
-    if n in('kae_gasp','kae_breath'): place(V,lev(a,-24),t,1); continue
+    if n in('kae_gasp','kae_breath'): place(V,lev(a,-20.5 if n=='kae_gasp' else -24),t,1); continue
     if n=='kae_yell': a=lev(a,-17); place(b,a,t,1); V+=b*.8+wet(b,LONG)*.5; continue
     if n.startswith('wsp'):
         a=lev(a,-22); place(b,a,t,.8); place(b,resamp(a,.80),t+.02,.55,-.6); place(b,resamp(a,1.04),t+.035,.35,.7); V+=b+wet(b,LONG)*.5; continue
@@ -70,6 +70,43 @@ c0=AT['clash']; hit('giant_step',c0+.0,.95,.7,.4,**R); hit('hollow_roar',c0+.1,.
 hit('burst_black',l0+.02,1.35,**R); hit('wall_explode',l0+.03,.8,.8,**R); hit('heavy_slam',l0+.03,1.1,.5,**R); hit('hollow_roar',l0+.35,.5,1.15,.7,**R); hit('wall_explode',l0+.445,1.0,.75,**R); hit('heavy_slam',l0+.445,.8,.6,**R); hit('rubble_settle',l0+1.0,.35,**R); hit('rubble_settle',l0+2.4,.14,.8,**R)
 for k in range(3): hit('body_hit',AT['silas_wide']+.12+k*.24,.10,1.3,.2,**R)
 hit('heavy_slam',AT['title']+.31,.7,.6,**R)
+# --- accents: every cut that means something has its own sound, and the world is never empty ---
+nz=np.random.default_rng(11)
+def air(L,lo,hi,seed_g=1.): return bp(nz.normal(size=int(L*SR)),lo,hi)*.25*seed_g
+def whoosh(t,g=.3,L=.34,lo=350,hi=2600,pan=0):            # peaks on the cut
+    a=air(L,lo,hi); q=np.linspace(0,1,len(a)); a*=np.where(q<.62,(q/.62)**2.2,((1-q)/.38)**1.6); a/=np.abs(a).max()+1e-9; place(X,a,t-.62*L,g,pan)
+def sub(t,g=.6,f0=74,f1=34,L=.9):
+    q=np.arange(int(L*SR))/SR; f=f1+(f0-f1)*np.exp(-q*7); place(X,np.sin(2*np.pi*np.cumsum(f)/SR)*np.exp(-q*3.6),t,g)
+def tick(t,g=.10,f=1900): q=np.arange(int(.05*SR))/SR; place(X,np.sin(2*np.pi*f*q)*np.exp(-q*90),t,g)
+def heart(t,g=.55): sub(t,g,64,42,.30); sub(t+.17,g*.7,58,40,.28)
+def step(t,g=.16,pan=0): hit('body_hit',t,g,.62,.16,pan,**R); a=air(.09,900,4200); a*=np.linspace(1,0,len(a))**2; place(X,a/np.abs(a).max(),t,g*.35,pan)
+def flap(t,g=.14):
+    for q,z in ((0,1),(.11,.7),(.2,.45)): a=air(.1,250,1500); a*=np.sin(np.linspace(0,np.pi,len(a)))**2; place(X,a/np.abs(a).max(),t+q,g*z)
+W=bp(nz.normal(size=N),140,900); W/=np.abs(W).max(); lf=.6+.4*np.sin(2*np.pi*np.arange(N)/SR*.13+1)*np.sin(2*np.pi*np.arange(N)/SR*.047); mute=np.ones(N); mute[int(AT['title']*SR):]=0
+X+=np.stack([W*lf,np.roll(W,997)*lf],1)*(.085*mute)[:,None]          # wind over the arena
+whoosh(AT['bolt'],.35); whoosh(AT['rankA'],.22); sub(AT['null0'],.75); whoosh(AT['watch'],.16)
+hit('bolt_big',AT['watch']+1.35,.16,.8,**R); whoosh(AT['ren_smile'],.14); flap(AT['ren_smile']+1.35,.10)
+for q in (.12,.52,.92): step(AT['to_stone']+q,.22)
+flap(AT['to_stone']+.6,.10); whoosh(AT['flicker'],.18,lo=120,hi=900); heart(AT['flicker']+.45,.5)
+for q in range(6): tick(AT['display']+q*.1,.13,900+q*170)
+sub(AT['display']+.72,1.0,90,30,1.3); hit('stone_glitch',AT['display']+.72,.55,.55,**R)
+for q in (.2,.95): step(AT['instructor']+q*.3,.06)
+flap(AT['laughter']+.1,.07); whoosh(AT['darius_joke'],.20); hit('fire_shot',AT['darius_joke']+.06,.30,1.3,.5,**R); bed(X,'flame_loop',AT['darius_joke'],AT['mira_stops'],.10,.1,.1,**R); step(AT['darius_joke']+2.32,.25)
+whoosh(AT['mira_stops'],.10,lo=200,hi=1200)
+heart(AT['kael_face']+.10,.7); heart(AT['kael_face']+.85,.85); heart(AT['fist']+.12,1.0); a=air(.4,500,2400); a*=np.sin(np.linspace(0,np.pi,len(a))); place(X,a/np.abs(a).max(),AT['fist']+.15,.13)
+sub(AT['voss'],.45); flap(AT['voss']+.35,.16); whoosh(AT['cast'],.35); hit('fire_shot',AT['cast']+.12,.6,1.1,**R); step(AT['burst']+.72,.4)
+whoosh(AT['again'],.45); sub(AT['again']+.02,1.1,90,36,1.0)
+for q in (.62,1.08,1.56,2.05): step(AT['again']+q,.34)                 # Ren comes on, one step at a time
+bed(X,'arc_loop',AT['again']+.2,AT['wall'],.20,.1,.15,**R)
+sub(AT['shake']+.05,.7,46,30,1.0); whoosh(AT['remnant'],.3); step(AT['remnant']+.9,.2); whoosh(AT['threat'],.3); sub(AT['threat']+.42,.7); tick(AT['threat']+.42,.14,700); whoosh(AT['guards'],.4)
+whoosh(AT['ren_strike'],.3); hit('bolt_big',AT['ren_strike']+.05,.45,1.4,.5,**R); whoosh(AT['mira_scream'],.18)
+for q in (.02,.22,.42,.62,.80): step(AT['run']+q,.38)
+whoosh(AT['get_back'],.5); step(AT['get_back']+.05,.5); hit('ignite_black',AT['get_back']+.12,.2,1.5,.8,**R); whoosh(AT['get_back']+1.62,.3,.4)
+sub(AT['null2'],1.0,80,30,1.4); heart(AT['mark']+.35,.6); heart(AT['mark']+1.1,.75); whoosh(AT['absorb'],.5,.5,200,1800); sub(AT['absorb']+.05,.8); heart(AT['absorb']+1.2,1.0); whoosh(AT['vision_a'],.35,.4); whoosh(AT['vision_b'],.25,.3)
+hit('claw_swing',AT['between']+.35,.35,.5,.6,**R); step(AT['between']+.1,.3); heart(AT['sister']+.15,.7); heart(AT['sister']+.72,.85); flap(AT['sister']+1.2,.18); step(AT['strike']+.30,.6); whoosh(AT['strike']+.42,.7,.3)
+for q in (.35,.62,.95): step(AT['silence']+q,.10,(-.5,.4,-.2)[int(q*3)%3])        # last stones
+a=air(1.2,2600,7000); a*=np.exp(-np.linspace(0,5,len(a))); place(X,a/np.abs(a).max(),AT['hand']+.05,.10)      # the hand still sizzles
+flap(AT['ren_asks']+2.4,.05); sub(AT['null'],.6); flap(AT['voss_2']+.3,.08); whoosh(AT['embrace'],.08,.5,150,800); flap(AT['silas_wide']+.25,.12); sub(AT['silas_close'],.5,50,34,1.2)
 if __name__=='__main__':
     score.write('/tmp/hy/score.wav'); M,_=sf.read('/tmp/hy/score.wav'); M=np.pad(M,((0,max(0,N-len(M))),(0,0)))[:N]; M=M/np.abs(M).max()*.62; q=int(.05*SR); env=np.sqrt(np.maximum(box((M**2).mean(1),int(.7*SR)),0))[::q]+1e-6; gn=np.clip((10**(-19/20)/env)**.55,.5,5.5); M=M*np.interp(np.arange(N),np.arange(len(gn))*q,gn)[:,None]
     # room for silence: the score is muted by hand where the picture goes quiet

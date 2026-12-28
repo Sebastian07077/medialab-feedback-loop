@@ -33,12 +33,12 @@ def fit(f,z=1.,cx=.5,cy=.5,dx=0,dy=0):
     return o
 ss=lambda u:(lambda v:v*v*(3-2*v))(min(1,max(0,u)))
 # zoom from, zoom to, centre x from/to, centre y from/to
-CAM={'sister':(1,1,.5,.5,.5,.5),'darius_joke':(1.35,1.6,.5,.52,.33,.31),'ren_hand':(1.55,1.35,.62,.62,.38,.38),'rankA':(1.0,1.05,.5,.5,.4,.36),'null0':(1.0,1.14,.5,.5,.5,.5),'null2':(1.6,1.75,.5,.5,.45,.45),'null':(1.25,1.4,.42,.42,.48,.48),'watch':(1.0,1.10,.45,.32,.45,.34),'to_stone':(1,1,.5,.5,.5,.5),'laughter':(1.0,1.05,.5,.5,.5,.5),'mira_stops':(1.02,1.10,.5,.55,.5,.5),'fist':(1.0,1.08,.45,.42,.5,.5),
- 'shake':(1.08,1.08,.5,.5,.45,.45),'threat':(1.25,1.5,.5,.5,.36,.30),'mira2':(1.95,2.15,.58,.58,.30,.30),'stares':(1.05,1.15,.55,.58,.35,.33),'voss_1':(1.05,1.34,.5,.5,.38,.33),'voss_2':(1.5,1.85,.5,.5,.31,.31),'silas_wide':(1.0,1.08,.5,.55,.45,.48),'silas_close':(1.15,1.75,.5,.5,.36,.31),'embrace':(1.12,1.02,.5,.5,.55,.5),'vision_a':(1.32,1.42,.5,.5,.47,.45),'vision_b':(1.0,1.12,.5,.52,.55,.52),
+CAM={'again':(1.02,1.34,.5,.5,.45,.30),'display':(1.0,1.10,.5,.5,.42,.36),'sister':(1,1,.5,.5,.5,.5),'darius_joke':(1.35,1.6,.5,.52,.33,.31),'ren_hand':(1.55,1.35,.62,.62,.38,.38),'rankA':(1.0,1.05,.5,.5,.4,.36),'null0':(1.0,1.14,.5,.5,.5,.5),'null2':(1.6,1.75,.5,.5,.45,.45),'null':(1.25,1.4,.42,.42,.48,.48),'watch':(1.0,1.10,.45,.32,.45,.34),'to_stone':(1,1,.5,.5,.5,.5),'laughter':(1.0,1.05,.5,.5,.5,.5),'mira_stops':(1.02,1.10,.5,.55,.5,.5),'fist':(1.0,1.08,.45,.42,.5,.5),
+ 'shake':(1.34,1.40,.5,.5,.30,.28),'threat':(1.25,1.5,.5,.5,.36,.30),'mira2':(1.95,2.15,.58,.58,.30,.30),'stares':(1.05,1.15,.55,.58,.35,.33),'voss_1':(1.05,1.34,.5,.5,.38,.33),'voss_2':(1.5,1.85,.5,.5,.31,.31),'silas_wide':(1.0,1.08,.5,.55,.45,.48),'silas_close':(1.15,1.75,.5,.5,.36,.31),'embrace':(1.12,1.02,.5,.5,.55,.5),'vision_a':(1.32,1.42,.5,.5,.47,.45),'vision_b':(1.0,1.12,.5,.52,.55,.52),
  'strike':(1.2,1.4,.52,.60,.42,.42),'hold':(1.75,1.95,.62,.62,.46,.46),'clash':(1.0,1.14,.5,.5,.5,.48),'vet_fall':(1.0,1.08,.5,.5,.5,.5),'cast':(1.45,1.9,.5,.5,.32,.33),'hand2':(1.05,1.12,.55,.6,.5,.5),'launch':(1.18,1.12,.5,.5,.43,.43),'silence':(1.12,1.24,.5,.62,.44,.46)}
 # impacts: shot, seconds in, strength, white flash
 HIT=[('ren_hand',.35,8,.25),('bolt',.10,14,.35),('burst',.12,20,.3),('again',.10,16,.35),('wall',.0,40,.2),('remnant',.72,26,0),('guards',.36,24,.15),('ren_strike',.0,12,.45),('get_back',.12,14,0),('vet_fight',.55,18,0),('strike',.47,20,0),('hold',.0,30,.15),('clash',.0,30,.25),('clash',.76,34,.2),('vet_fall',.0,40,.3),('vet_fall',.55,34,0),('cast',.0,8,0),('launch',.11,46,.18),('launch',.445,42,.3),('student',.0,0,0),('absorb',.15,12,.2),('between',.2,12,0)]
-QK=[('shake',0,.8,7),('hold',0,.17,6),('clash',0,1.3,5),('again',1.9,2.3,4)]
+QK=[('shake',0,1.0,8),('hold',0,.17,6),('clash',0,1.3,5),('again',1.9,2.3,4)]
 def text(img,lines,cx,cy,col,alpha=1,glow=18,angle=0):
     L=Image.new('RGBA',(W,H),(0,0,0,0)); d=ImageDraw.Draw(L); y=cy
     for s,f in lines: b=d.textbbox((0,0),s,font=f); d.text((cx-(b[0]+b[2])/2,y),s,font=f,fill=col+(255,)); y+=b[3]+6
@@ -51,8 +51,13 @@ import soundfile as sf
 TALK={'voss_1':('vos_fail',(.83,1.5),(.05,.78)),'voss_2':('vos_never',(4.0,5.3),(5.42,5.95)),'null_':0,'ren_asks':('ren_since',(.62,2.15),(2.25,2.85)),'silas_close':('sil_execute',(1.79,2.64),(.9,1.7)),'sister':('kae_sister',(2.28,3.15),(3.45,3.62))}
 LEAD={'sister':(.35,2.15,1.28)}
 # light, blue green red: dusk falls before the wall breaks, the dead knight lies in the same red evening
-GRADE={'again':(.42,.42,.78),'voss':(.95,1.08,1.28),'voss_1':(.78,.80,1.10),'voss_2':(.78,.80,1.10),'silas_wide':(.80,.84,1.10),'shake':(.42,.42,.78),'mark':(.72,.82,1.05),'absorb':(.68,.80,1.06),'threat':(.86,.94,1.04),'clash':(.74,.92,1.06),'silas_close':(.80,.80,1.0)}
-_tm={}
+GRADE={'again':(.42,.42,.78),'watch':(.74,1.02,1.26),'to_stone':(.92,.66,.52),'instructor':(.80,1.0,1.10),'kael_face':(.86,1.0,1.12),'embrace':(.70,.85,1.10),'voss':(.95,1.08,1.28),'voss_1':(.78,.80,1.10),'voss_2':(.78,.80,1.10),'silas_wide':(.80,.84,1.10),'shake':(.42,.42,.78),'mark':(.72,.82,1.05),'absorb':(.68,.80,1.06),'threat':(.86,.94,1.04),'clash':(.74,.92,1.06),'silas_close':(.80,.80,1.0)}
+_tm={}; GH={}
+LAD='FEDCBA'
+def ladder(f,y,lit,col,alpha=1.):          # the scale everyone is measured on: F to A
+    for q,ch in enumerate(LAD):
+        on=q==lit; f=text(f,[(ch,teko(66 if on else 54))],540+(q-2.5)*82,y-(6 if on else 0),col if on else (118,128,150),alpha*(1 if on else .55),16 if on else 1)
+    return f
 def pp(a,b,t): w=b-a; x=t%(2*w); return a+(x if x<w else 2*w-x)
 def talkmap(c):
     n=c['n']
@@ -81,7 +86,7 @@ def frame(c,u,k):
     if n in('watch','student'):                 # the far crowd stays behind the acting: softer and darker
         h=f.shape[0]; y1=int(h*.205); b=cv2.GaussianBlur(f[:y1+40],(0,0),4.5).astype(np.float32)*np.float32([.86,.78,.74]); m=np.clip((y1-np.arange(y1+40))/30+.5,0,1)[:,None,None].astype(np.float32); f=f.copy(); f[:y1+40]=(b*m+f[:y1+40]*(1-m)).astype(np.uint8)
     g=GRADE.get(n)
-    if g: w=.3+.7*ss(v) if n=='shake' else ss((u-1.75)/.55)*.3 if n=='again' else 1.; f=np.clip(f.astype(np.float32)*(1+(np.float32(g)-1)*w),0,255).astype(np.uint8)
+    if g: w=.3+.7*ss(v) if n=='shake' else ss((u-1.75)/.55)*.3 if n=='again' else ss((u-.85)/.45) if n=='to_stone' else 1.; f=np.clip(f.astype(np.float32)*(1+(np.float32(g)-1)*w),0,255).astype(np.uint8)
     a=CAM.get(n,(1.0,1.035,.5,.5,.5,.5)); e=v if n!='null0' else ss(v); z=a[0]+(a[1]-a[0])*e; x=a[2]+(a[3]-a[2])*e; y=a[4]+(a[5]-a[4])*e; dx=dy=0; fl=0
     if n=='launch': w=ss((u-.165)/.3); z=1.5-.34*w; x=.40+.10*w; y=.44
     if n=='title': z=1;x=y=.5
@@ -91,20 +96,21 @@ def frame(c,u,k):
     for hn,t0,t1,s in QK:
         if hn==n and t0<=u<t1: dx+=s*np.sin(k*2.4); dy+=s*np.cos(k*3.1)
     f=fit(f,max(z,1.0+(.02 if (dx or dy) else 0)),x,y,dx,dy)
-    if n=='rankA': al=ss(u/.12); f=text(f,[('RANK',teko(62)),('A',teko(200)),('LIGHTNING',teko(84))],int(W*.5+(.5-x)*0),TXT['rankA'][1],(150,245,255),al)
+    if n=='rankA': al=ss(u/.12); f=text(f,[('RANK',teko(62)),('A',teko(200)),('LIGHTNING',teko(84))],int(W*.5+(.5-x)*0),TXT['rankA'][1],(150,245,255),al); f=ladder(f,548,min(5,int(u/.05)),(150,245,255),al)
     if n=='display':
         cx,cy=TXT['display']; 
-        if u<.55: 
+        if u<.72: 
+            f=ladder(f,570,int(u/.1)%6 if u<.6 else -1,(200,150,255),.95 if u<.6 else .5)
             if int(u*14)%3: f=text(f,[('ANALYZING...',teko(74))],cx,cy-40,(200,150,255),.9)
         else:
-            al=1 if u>.75 else (.4+.6*(k%2)); f=nullsign(f,cx,cy-70,108,(178,110,255),al); f=text(f,[('UNCLASSIFIED',teko(92))],cx,cy+115,(214,170,255),al)
+            f=ladder(f,570,-1,(200,150,255),.45); al=1 if u>.9 else (.4+.6*(k%2)); f=nullsign(f,cx,cy-70,108,(178,110,255),al); f=text(f,[('UNCLASSIFIED',teko(92))],cx,cy+115,(214,170,255),al)
     if n=='threat' and u>.42:
         al=ss((u-.42)/.1); o=f.copy(); y0=1330; cv2.rectangle(o,(200,y0),(880,y0+130),(18,8,14),-1); cv2.rectangle(o,(200,y0),(880,y0+130),(60,60,235),5); f=cv2.addWeighted(o,al*.9,f,1-al*.9,0); f=text(f,[('THREAT LEVEL: B',teko(88))],540,y0+26,(255,92,80),al,12)
     if n.startswith('vision'):
         pass
         if u<.07 and n=='vision_a': fl=.6
-    if n=='absorb' and u>.55:                     # what he has just taken, in the lettering of the rank screens
-        al=ss((u-.55)/.15); o=f.copy(); cv2.rectangle(o,(500,1200),(1010,1440),(6,10,24),-1); cv2.rectangle(o,(500,1200),(1010,1440),(40,140,255),5); f=cv2.addWeighted(o,al*.9,f,1-al*.9,0); f=text(f,[("KNIGHT'S FLAME",teko(68)),('INHERITED',teko(100))],755,1222,(255,190,96),al,12)
+    if n=='absorb' and u>1.15:                    # the dead man looks out of the living one, in and out like a bad signal
+        g=GH.setdefault(0,cv2.GaussianBlur(fit(cv2.imread(N+'out/mem_war.png'),2.6,.545,.50),(0,0),1.2)).astype(np.float32); al=ss((u-1.15)/.5)*(.62 if (k//2)%3 else .22); o=f.astype(np.float32); f=np.clip(o*(1-al*.75)+g*al*np.float32([.7,.95,1.25]),0,255).astype(np.uint8)
     if n=='launch' and .16<u<.445: b=31; K=np.zeros((b,b),np.float32); cv2.line(K,(0,b//2-6),(b-1,b//2+6),1,1); y=(f.shape[0]*0+np.clip((1180-np.arange(H))/160,0,1))[:,None,None].astype(np.float32); f=(cv2.filter2D(f,-1,K/K.sum())*y+f*(1-y)).astype(np.uint8)   # speed, only up where the body flies
     if n=='vet_fall' and u<.066: m=(cv2.cvtColor(cv2.GaussianBlur(f,(0,0),2),cv2.COLOR_BGR2GRAY)>88)[...,None]; f=np.where(m,np.uint8([225,240,250]),np.uint8([14,8,60])) if u<.03 else np.where(m,np.uint8([20,10,14]),np.uint8([60,120,255])); fl=0
     if n=='launch' and u<.165:                    # the impact drawing: three frames of pure black, bone white and ember

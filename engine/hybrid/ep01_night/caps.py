@@ -16,12 +16,9 @@ for i,e in enumerate(ev):
         if e[0]+.5<c['a']<e[1] and e[1]-c['a']<.4: e[1]=c['a']
         if c['a']>e[0]>c['a']-.12: e[0]=c['a']+.03
     if i+1<len(ev): e[1]=min(e[1],ev[i+1][0]-.05)
-KEY=['F-rank!','rank','nobody','Unclassified?','Disappointment?','sister!','fire?','never','Execute him.','symbol...']
-def hi(t):
-    for k in KEY:
-        if k in t: return t.replace(k,'{\\c&H3CC8FF&}'+k+'{\\r}',1)
-    return t
-head=head.replace('Style: M,Barlow Condensed,132,&H004AA8FF','Style: M,Barlow Condensed,132,&H00FFFFFF')
-for e in ev: e[3]=hi(e[3])
-open('/tmp/hy/cap4.ass','w').write(head+''.join(f'Dialogue: 0,{f(max(0,a-.03))},{f(b)},{s},,0,0,0,,{{\\fad(40,30)}}{t}\n' for a,b,s,t in ev))
+# one quiet voice for the whole series: ivory, thin edge, soft shadow. The narrator leans, the dead man glows.
+F='Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n'
+st=lambda n,col,it,edge='&H200A0608':f'Style: {n},Barlow Condensed,98,{col},&H0,{edge},&HA0000000,1,{it},0,0,100,100,1.2,0,1,4,2.5,2,120,120,400,1\n'
+head='[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 0\n[V4+ Styles]\n'+F+st('S','&H00EEF6FA',0)+st('N','&H00EEF6FA',1)+st('M','&H0096C8FF',1,'&H00102050')+'[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n'
+open('/tmp/hy/cap4.ass','w').write(head+''.join(f'Dialogue: 0,{f(max(0,a-.03))},{f(b)},{s},,0,0,0,,{{\\blur0.8\\fad(70,60)}}{t}\n' for a,b,s,t in ev))
 for e in ev: print('%.2f %.2f %s'%(e[0],e[1],e[3]))
