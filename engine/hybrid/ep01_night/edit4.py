@@ -48,7 +48,7 @@ def nullsign(img,cx,cy,r,col,alpha):
     g=cv2.GaussianBlur(m,(0,0),22).astype(np.float32)/255; a=m.astype(np.float32)[...,None]/255*alpha; c=np.array(col[::-1],np.float32); o=img.astype(np.float32)+g[...,None]*c*1.1*alpha; o=o*(1-a)+(c*.4+153)*a; return np.clip(o,0,255).astype(np.uint8)
 # mouths follow the recorded voice: while it sounds the picture runs inside the talking part of the clip, in the pauses it stays on closed lips
 import soundfile as sf
-TALK={'voss_1':('vos_fail',(.83,1.5),(.05,.78)),'voss_2':('vos_never',(4.0,5.3),(5.42,5.95)),'null_':0,'ren_asks':('ren_since',(.62,2.15),(2.25,2.85)),'silas_close':('sil_execute',(2.0,2.66),(.9,1.9)),'sister':('kae_sister',(2.28,3.15),(3.45,3.62))}
+TALK={'voss_1':('vos_fail',(.83,1.5),(.05,.78)),'voss_2':('vos_never',(4.0,5.3),(5.42,5.95)),'null_':0,'ren_asks':('ren_since',(.62,2.15),(2.25,2.85)),'silas_close':('sil_execute',(1.79,2.64),(.9,1.7)),'sister':('kae_sister',(2.28,3.15),(3.45,3.62))}
 LEAD={'sister':(.35,2.15,1.28)}
 # light, blue green red: dusk falls before the wall breaks, the dead knight lies in the same red evening
 GRADE={'again':(.42,.42,.78),'voss':(.95,1.08,1.28),'voss_1':(.78,.80,1.10),'voss_2':(.78,.80,1.10),'silas_wide':(.80,.84,1.10),'shake':(.42,.42,.78),'mark':(.72,.82,1.05),'absorb':(.68,.80,1.06),'threat':(.86,.94,1.04),'clash':(.74,.92,1.06),'silas_close':(.80,.80,1.0)}

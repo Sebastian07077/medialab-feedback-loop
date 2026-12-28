@@ -22,7 +22,7 @@ L=[('nar_1',HB,[(.04,1.0,.10),(1.25,3.12,0)],.05,'','In this world, your rank de
 ('mir_scream','3/mir_scream_a_2',[(0,1.0,0)],at['mira_scream']+.28,'mira','Kael!',1),('vet_stand','4/vet_stand_a_3',[(.45,.85,.2),(1.35,3.1,0)],at['get_back']+.1,'vet','Not one more step.',1.03),('kae_gasp','3/kae_gasp_a_2',[(.05,1.6,0)],at['absorb']+.08,'kael','',1),('vet_inside','4/vet_inside_a_1',[(.05,1.45,0)],at['vision_a']+.02,'','Protect them.',1),
 ('kae_sister','3/kae_sister_a_5',[(.2,.95,.30),(1.6,2.9,0)],at['sister']+1.28,'kael','Get away|from my sister!',1),('kae_yell','3/kae_yell_a_2',[(.12,1.45,0)],at['launch']-.12,'kael','',1),('kae_breath','3/kae_breath_a_1',[(.05,1.6,0)],at['silence']+.45,'kael','',1),
 ('ren_since','3/ren_since_a_1',[(.12,1.3,.12),(1.75,3.25,.08),(3.4,4.25,0)],at['ren_asks']-.36,'ren','Kael...|since when can you use fire?',1.06),('vos_fail','3/vos_fail_a_2',[(0,1.8,.25),(2.2,3.65,0)],at['hand2']+.05,'voss',"The stone didn't fail|to find his power.",1.04),('vos_never','3/vos_never_a_1',[(.2,3.02,0)],at['voss_2']-.48,'voss','It was never designed|to measure it.',1),
-('sol_orders','3/sol_orders_a_1',[(.15,1.2,0)],at['embrace']+.32,'sold','Your orders?',1),('sil_execute','4/sil_execute_b_2',[(1.12,2.5,0)],at['silas_close']+.42,'silas','Execute him.',1)]
+('sol_orders','3/sol_orders_a_1',[(.15,1.2,0)],at['embrace']+.32,'sold','Your orders?',1),('sil_execute','4/sil_execute_b_2',[(1.48,2.5,0)],at['silas_close']+.78,'silas','Execute him.',1)]
 def take(src,sl,tempo):
     v,n=src.split('/'); x=load(f'{B}{v}/{n}.mp3'); o=[]
     for a,b,g in sl:
