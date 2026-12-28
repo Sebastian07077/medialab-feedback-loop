@@ -323,3 +323,6 @@ No new renders since 7:42 PM Dec 26. Engine freeze in force; nothing built.
 
 ## 2026-12-28 7:42 AM ET — review run
 - Gravemark ep01 final_painted (72.5 s, 1080x1920): overall 96, -14.8 LUFS. Contact sheet: painted anime frames are strong, consistent and legible; hook 100. Flags: slow cutting (17 cuts, 2.3 per 10 s vs 5-9 on Murkwell), one 11.2 s shot, sparse sound (1.9 onsets/s, 66 of 108 visual events without an attack). Earshot "close". Sent to the series thread. Not a blocker.
+
+## 2026-12-28 10:42 AM ET — review run
+- Gravemark ep01 final_painted_v2 (71.8 s): overall 94, earshot launch-grade 21/23, -14.9 LUFS. Sound density improved (no "sparse" flag). Still 14 detected cuts with the longest at 12.8 s; soft dissolves between painted frames may be under-counted as cuts. New: 33% monotone phrases. Already with the series thread. Not a blocker.
