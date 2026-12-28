@@ -131,7 +131,7 @@ const M2 = (() => {
   }
   // ankle: the rig has no ankle joint, so a tilted shin drives the toe or heel corner into the floor. Counter-rotate the
   // shoe block about its own centre so the sole stays parallel to the ground (k = 0..1 blend; toe-off can pass k < 1).
-  function flatFeet(ch, k = 1) { const u = ch.userData; if (!u.knees) return;
+  function flatFeet(ch, k = 1) { const u = ch.userData; if (!u.knees) return; if (u.ce) { u.ce.ank.forEach((a, i) => a.rotation.set(-k * (u.hips.rotation.x + u.legs[i].rotation.x + u.knees[i].rotation.x), 0, -k * (u.hips.rotation.z + u.legs[i].rotation.z))); return; }
     u.knees.forEach((kn, i) => { const shoe = kn.children[kn.children.length - 1]; if (!shoe || shoe === kn.children[0]) return;
       const d = shoe.userData; if (!d.p0) { shoe.geometry.computeBoundingBox(); d.p0 = shoe.position.clone(); d.h = -shoe.geometry.boundingBox.min.y; }
       shoe.rotation.x = -k * (u.hips.rotation.x + u.legs[i].rotation.x + kn.rotation.x); shoe.rotation.z = -k * (u.hips.rotation.z + u.legs[i].rotation.z);

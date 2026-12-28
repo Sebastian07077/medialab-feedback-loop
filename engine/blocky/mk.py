@@ -1,5 +1,5 @@
 import json,re
-P=['base','fx','motion','motion2','core','face_rig','face_lib','face_perf','gb_cast','gb_rig','gb_set','gb_mood','gb_shots','gb_shots2','gb_shots3','gb_main']
+P=['base','fx','motion','motion2','core','face_rig','face_lib','face_perf','gb_cast','ce','gb_rig','gb_set','gb_mood','gb_shots','gb_shots2','gb_shots3','gb_ce','gb_main']
 R={p:open(f'/tmp/gb/eng/{p}.part').read() for p in P}
 f=R['face_rig']
 # coloured iris with a dark centre
