@@ -24,7 +24,8 @@ export function key(t, ks) {
 export function warp(t, list) { let out = 0, prev = 0; for (const w of [...list].sort((a, b) => a.t - b.t)) { if (t <= w.t) break; out += w.t - prev; const d = Math.min(t - w.t, w.d); out += d * w.k; prev = w.t + d; } return out + t - prev; }
 
 // ---------- renderer ----------
-export const W = 1080, H = 1920, SC = (typeof window !== 'undefined' && window.SCALE) || 1;
+const WIDE = typeof window !== 'undefined' && window.WIDE; // window.WIDE = 1 films the same scene in 1920 x 1080
+export const W = WIDE ? 1920 : 1080, H = WIDE ? 1080 : 1920, SC = (typeof window !== 'undefined' && window.SCALE) || 1;
 export const RW = Math.round(W * SC), RH = Math.round(H * SC);
 export const gl = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
 gl.setPixelRatio(1); gl.setSize(RW, RH, false); gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.outputColorSpace = THREE.LinearSRGBColorSpace; gl.toneMapping = THREE.NoToneMapping;
