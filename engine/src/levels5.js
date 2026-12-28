@@ -1,0 +1,5 @@
+// five levels side by side: time from the start of the load, both fighters. The strike lands at the same moment in every panel.
+import './lab_levels.js'; const LV = [1, 2, 3, 4, 5], out = document.createElement('canvas'); out.width = 1920; out.height = 1080; const g = out.getContext('2d');
+const im = s => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = s; });
+window.renderAt = async (t, q = .92) => { g.fillStyle = '#14141b'; g.fillRect(0, 0, 1920, 1080); for (const [r, w] of ['k', 'n'].entries()) for (const [i, l] of LV.entries()) { const m = await im(window.pic([w, l, t * .999 + .45])); const s = m.width / 1080; g.drawImage(m, 0 * s, 470 * s, 1080 * s, 1130 * s, i * 384 + 3, r * 500 + 74, 378, 396); if (r === 0) { g.fillStyle = '#fff'; g.font = '600 30px sans-serif'; g.fillText('Level ' + l, i * 384 + 14, 48); } } g.fillStyle = '#e8b9a0'; g.font = '600 28px sans-serif'; g.fillText('Kael', 14, 508); g.fillStyle = '#a8d4ff'; g.fillText('Ren', 14, 1008); return out.toDataURL('image/jpeg', q); };
+window.DUR = 2.6; window.ready = true;
