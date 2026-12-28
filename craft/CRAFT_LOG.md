@@ -326,3 +326,8 @@ No new renders since 7:42 PM Dec 26. Engine freeze in force; nothing built.
 
 ## 2026-12-28 10:42 AM ET — review run
 - Gravemark ep01 final_painted_v2 (71.8 s): overall 94, earshot launch-grade 21/23, -14.9 LUFS. Sound density improved (no "sparse" flag). Still 14 detected cuts with the longest at 12.8 s; soft dissolves between painted frames may be under-counted as cuts. New: 33% monotone phrases. Already with the series thread. Not a blocker.
+
+## 2026-12-28 1:42 PM ET — review run
+- Gravemark ep01 final_painted_v3 (74.9 s): overall 97, earshot launch-grade 22/23, -14.9 LUFS. Sound-sync flags cleared.
+- Tool limitation found: the reported 19.6 s "shot" (55.3 s to end) is at least 5 distinct shots (stills at 56/60/64/68/72 s show 5 different framings). Cut detection misses the soft dissolves between painted frames, so the cut count and long-shot flags on the Gravemark painted cuts (v1/v2/v3) are false positives. Treat Gravemark pacing scores as unreliable until review_craft detects dissolves. Proposed fix, not built: add a histogram-difference dissolve detector over 6-12 frame windows. Correcting my earlier note to the series thread.
+- promo_final_attack (12.2 s): overall 90; its hook and long-shot flags may be the same dissolve issue.
