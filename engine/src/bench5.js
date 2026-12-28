@@ -1,10 +1,10 @@
 // The five-second benchmark: Kael alone, one stable camera, whole body in frame, no effects. Stance, notice, load, two steps, one punch, follow through, stance.
 import { THREE, V, scene, cam, L, U, POST, draw, gl, W, H, sat, lerp, smooth, E } from './core.js'; import { kael } from './cast.js'; import { ex } from './face.js'; import * as A from './arena.js'; import * as AE from './aethros.js'; import { FX } from './fx.js'; import { Fighter } from './motion.js'; import { Cloth } from './cloth.js';
 const K = kael({ cloth: 1 }); scene.add(K.root); AE.build(); const Z = 5.2, Y = -.86, sx = Math.sin(Y), sz = Math.cos(Y), at = d => ({ x: .62 + sx * d, z: Z - .45 + sz * d, yaw: Y });
-Object.assign(A.LOOKS.day, { key: [0xffe6c0, 3.1, [-9, 7.5, 5]], hemi: [0x8fa6e8, 0x7a5f66, .80], rim: [[1.5, 1.2, .9], .75], fog: [[.60, .68, .82], .0085], satn: 1.12, con: 1.20, gain: [1.03, 1, .97], expo: .90, ink: 1, sh: [.68, .60, .86], tm: [.20, .05, .02], dof: .5, grain: .03, split: .6 });
+Object.assign(A.LOOKS.day, { key: [0xffe6c0, 3.1, [-3.5, 9, 7.5]], hemi: [0x8fa6e8, 0x7a5f66, .80], rim: [[1.5, 1.2, .9], .75], fog: [[.60, .68, .82], .0085], satn: 1.12, con: 1.20, gain: [1.03, 1, .97], expo: .90, ink: 1, sh: [.68, .60, .86], tm: [.20, .05, .02], dof: .5, grain: .03, split: .6 });
 const G = o => ({ o });
 const F = new Fighter(K, { style: 'instinct', end: 5.4, effort: [[0, .35], [1.2, .5], [2.6, 1], [4, .8]], wind: () => V(.02, 0, -.03),
-  face: [[0, 'focus'], [.86, { ...ex('shock'), iris: .85 }, .08], [1.35, 'focus', .2], [1.95, 'effort', .15], [2.62, 'fury', .08], [3.3, 'effort', .3], [3.9, 'focus', .4]],
+  face: [[0, 'focus'], [.86, { ...ex('shock'), iris: .85 }, .08], [1.35, 'focus', .2], [1.95, { ...ex('focus'), mo: .25 }, .15], [2.62, { ...ex('fury'), open: 1 }, .08], [3.3, 'effort', .3], [3.9, 'focus', .4]],
   keys: [ { t: 0, p: 'brawl', ...at(0) },
     { t: .55, d: .5, p: 'brawl', ...G({ hp: [.03, -.15, .02], sr: [.22, .02, .02] }), ...at(0) },
     { t: 1.00, d: .22, ez: 'evade', p: 'brawl', ...G({ hp: [-.02, -.10, -.07], hr: [0, -.30, 0], sr: [.06, .02, 0], hd: [-.02, .52, .02], lh: [.20, 1.24, .40], rh: [-.16, 1.18, .28] }), ...at(0) },          // sees it: the head comes up, the weight goes back
@@ -19,7 +19,7 @@ const F = new Fighter(K, { style: 'instinct', end: 5.4, effort: [[0, .35], [1.2,
     { t: 4.05, d: .50, p: 'brawl', ...at(1.36) }, { t: 4.8, d: .6, p: 'brawl', ...G({ hp: [.02, -.14, .05], sr: [.21, .03, .05] }), ...at(1.36) } ] }).bake();
 const pose = t => { const s = F.at(t); K.set(s); K.root.updateMatrixWorld(true); return s; };
 const S = { k: null }; const FF = { story: v => v, pose: v => pose(v) }; const CL = new Cloth(FF, { k: K }, { end: 5.3, wind: () => V(-.6, 0, -.5) }); window.CLOTH = CL.check();
-export const setCam = () => { cam.fov = 26; cam.position.set(-.17, 1.02, Z + 8.8); cam.up.set(0, 1, 0); cam.lookAt(-.25, .98, Z); cam.updateProjectionMatrix(); };
+export const setCam = () => { cam.fov = 26; cam.position.set(-.17, 1.02, Z + 9.7); cam.up.set(0, 1, 0); cam.lookAt(-.24, .95, Z); cam.updateProjectionMatrix(); };
 const NAMES = ['hipL', 'hipR'];
 window.joints = t => { pose(t); setCam(); cam.updateMatrixWorld(); const o = {}; const pr = v => { const q = v.clone().project(cam); return [(q.x + 1) / 2 * W, (1 - q.y) / 2 * H, q.z]; }; for (const k in K.bones) o[k] = pr(K.bones[k].getWorldPosition(V())); for (const k of ['hL', 'hR', 'fL', 'fR']) { o[k] = pr(K.w(k)); } o.top = pr(K.head(.26)); return o; };
 window.feet = t => { pose(t); return ['fL', 'fR', 'hR'].map(k => K.w(k).toArray()); };
