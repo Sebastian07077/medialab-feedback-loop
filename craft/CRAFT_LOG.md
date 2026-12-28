@@ -313,3 +313,6 @@ No new renders since 7:42 PM Dec 26. Engine freeze in force; nothing built.
 
 ## 2026-12-27 4:42 PM ET — review run
 - hollow-mark/: combat_v2 tests (A/B/C, before/after), combat_v3 previews and ep01/holding first cut. All work in progress or held, no final episode; not reviewed. No blockers.
+
+## 2026-12-27 7:42 PM ET — review run
+- hollow-mark/: audit, benchmark, hybrid look and video_model_test files (generated video model outputs plus side-by-side). These are engine and look benchmarks from another thread, not episodes; not reviewed. No final episode renders. No blockers.
