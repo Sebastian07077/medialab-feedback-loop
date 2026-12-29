@@ -1,0 +1,164 @@
+{
+ "kael": {
+  "name": "KAEL",
+  "line": "16, 1.66 m. The unclassified. Low, uneven, always moving.",
+  "height": 1.66,
+  "colours": {
+   "Hair": "#332c38",
+   "Skin": "#e9b48f",
+   "Eyes": "#d98a1c",
+   "Jacket": "#4a4754",
+   "Scarf": "#8e2f3c",
+   "Trousers": "#2a2833",
+   "Boots": "#4b3a30",
+   "Flame": "#ff8a1e"
+  },
+  "fixed": [
+   "Uneven fringe, long on his right side, bitten short on his left",
+   "Small scar through one eyebrow",
+   "Red cloth wraps on the right forearm only",
+   "Brown strap from left shoulder to right hip",
+   "Scarf with two loose ends, red, attached at the neck",
+   "Bare hands, no weapon",
+   "Flame has a black core and an orange edge"
+  ],
+  "prompt": "16 year old boy, messy dark charcoal hair with an uneven fringe, amber eyes, small scar through one eyebrow, worn charcoal jacket, long torn burgundy red scarf, brown strap across the chest, red cloth wraps on his right forearm only, dark trousers, brown boots, bare hands, no weapon"
+ },
+ "ren": {
+  "name": "REN",
+  "line": "16, 1.75 m. The lightning prodigy. Tall, closed, still until needed.",
+  "height": 1.75,
+  "colours": {
+   "Hair": "#d9e2f0",
+   "Skin": "#f0c8a8",
+   "Eyes": "#2b8cf0",
+   "Uniform": "#24386e",
+   "Armour": "#d3dbe9",
+   "Conduits": "#59d0ff",
+   "Boots": "#24386e",
+   "Lightning": "#59d0ff"
+  },
+  "fixed": [
+   "Silver white hair swept to one side",
+   "White shoulder plates with one point each",
+   "One blue stone in the middle of the chest, two blue lines beside it",
+   "White trousers with silver knee plates, navy boots",
+   "Navy gloves",
+   "No crystals or gems growing on the shoulders"
+  ],
+  "prompt": "16 year old boy, silver white hair swept to one side, electric blue eyes, navy and white combat uniform, plain white shoulder plates, one small glowing blue stone on the chest with two blue lines, white trousers, silver knee plates, navy boots and navy gloves, no weapon"
+ },
+ "voss": {
+  "name": "COMMANDER VOSS",
+  "line": "Adult, 1.94 m. The legend. Barely moves, and everyone watches him.",
+  "height": 1.94,
+  "colours": {
+   "Hair": "#2a262e",
+   "Streaks": "#9a96a2",
+   "Skin": "#cf9f80",
+   "Eyes": "#8a78b8",
+   "Coat": "#24222e",
+   "Lining": "#5d3696",
+   "Buttons": "#b8a46a",
+   "Gravity": "#9a5cff"
+  },
+  "fixed": [
+   "Dark hair combed back with clear grey streaks",
+   "Vertical scar over one eye, light stubble",
+   "High collar, coat to the calves, purple lining",
+   "One small violet insignia on his left chest",
+   "Purple gloves, heavy black boots"
+  ],
+  "prompt": "tall broad mature commander, dark hair combed back with grey streaks, vertical scar over one eye, stubble, long dark coat with high collar and deep purple lining, small violet insignia, dark purple gloves, heavy black boots"
+ },
+ "lyra": {
+  "name": "LYRA",
+  "line": "17, 1.68 m. The barrier strategist. Sees the fight before it happens. First model.",
+  "height": 1.68,
+  "colours": {
+   "Hair": "#55261c",
+   "Skin": "#e6b48e",
+   "Eyes": "#c08a24",
+   "Ivory": "#e2d8bf",
+   "Green": "#1f4c3c",
+   "Gold": "#dca840",
+   "Trousers": "#2b2f2c",
+   "Barrier": "#ffd56a"
+  },
+  "fixed": [
+   "Dark auburn hair in one high tail, two long strands beside the face",
+   "Green six sided shoulder plate on her left arm only",
+   "Gold diamond earrings, gold six sided brooch",
+   "Ivory jacket with green lapels, green gloves and boots",
+   "Barriers are flat gold hexagons, never round"
+  ],
+  "prompt": "17 year old girl, dark auburn hair in a high practical ponytail with two long strands beside the face, gold eyes, ivory combat jacket with deep green lapels, one green hexagonal shoulder plate on her left arm only, gold diamond earrings, gold hexagonal brooch, dark trousers, green boots and gloves"
+ },
+ "darius": {
+  "name": "DARIUS",
+  "line": "17, 1.80 m. The flame prodigy. Takes up more room than he needs.",
+  "height": 1.8,
+  "colours": {
+   "Hair": "#d25a20",
+   "Skin": "#e8b088",
+   "Eyes": "#d8481c",
+   "Uniform": "#a81f26",
+   "Gold": "#f0b848",
+   "Dark": "#2a1a1e",
+   "Boots": "#741219",
+   "Flame": "#ffb43c"
+  },
+  "fixed": [
+   "Copper red hair standing straight up",
+   "Gold layered shoulder plates",
+   "Gold crest with an orange stone and two wings on the chest",
+   "Single gold ring in his left ear",
+   "Flame is bright red and gold, never black"
+  ],
+  "prompt": "17 year old boy, copper red hair standing up, sharp confident face, one gold earring, expensive red and gold combat uniform, layered gold shoulder plates, gold crest with an orange stone on the chest, black gloves, red boots"
+ },
+ "mira": {
+  "name": "MIRA",
+  "line": "11, 1.38 m. Kael's sister. Brave, curious, bad at staying behind.",
+  "height": 1.38,
+  "colours": {
+   "Hair": "#332c38",
+   "Skin": "#f0c0a0",
+   "Eyes": "#e09a30",
+   "Dress": "#e0c48e",
+   "Red": "#9c3442",
+   "Leggings": "#5b4b46",
+   "Boots": "#6b4a38"
+  },
+  "fixed": [
+   "Two short pigtails tied with burgundy red ribbons, the same red as Kael's scarf",
+   "Dark hair and amber eyes like Kael",
+   "Plain sand coloured tunic, brown leggings, brown boots",
+   "Always a child: shorter than Kael's shoulder line"
+  ],
+  "prompt": "11 year old girl, dark charcoal hair in two short pigtails with burgundy ribbons, big amber eyes, plain sand coloured tunic with a red neck tie, brown leggings, brown boots"
+ },
+ "silas": {
+  "name": "SILAS",
+  "line": "Adult, 1.86 m. The ideological antagonist. Calm, exact, certain he is right. First model.",
+  "height": 1.86,
+  "colours": {
+   "Hair": "#1e1c26",
+   "Skin": "#e6c4ae",
+   "Eyes": "#a9c0cf",
+   "White": "#dde0e8",
+   "Black": "#1b1b24",
+   "Silver": "#aab3c2",
+   "Illusion": "#c6e2f5"
+  },
+  "fixed": [
+   "Dark hair combed back from a side parting, three strands on the forehead",
+   "Pale grey blue eyes",
+   "White armour over black with a very high collar",
+   "Silver Order insignia with two arms on the chest",
+   "Two long white tails in front, one black behind",
+   "Illusions are flat pale panes, no fire and no lightning"
+  ],
+  "prompt": "refined adult man, dark neatly combed hair with a side parting, pale grey blue eyes, controlled face, white ceremonial armour over black, very high white collar, silver insignia on the chest, long white and black coat tails, white boots, black gloves"
+ }
+}

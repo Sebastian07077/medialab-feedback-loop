@@ -1,0 +1,28 @@
+const mj = u => { u = clamp(u); return u * u * u * (10 - 15 * u + 6 * u * u); };       // minimum-jerk ease
+const sstep = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+const bump = (a, b, c, d, x) => sstep(a, b, x) * (1 - sstep(c, d, x));
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const hsh = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+
+// ---------- money ----------
+// ---------- characters ----------
+function addBrows(ch, thick = .055) { const u = ch.userData; u.brows.forEach(b => { b.scale.set(1.15, thick / .035, 1.6); }); }
+function makeChar(o) {
+  const ch = cubeling(o); articulate(ch); const u = ch.userData; u.seed = o.seed || 0;
+  if (o.nose !== false) { u.nose = box(.13, .13, .12, o.skin ? lam(new THREE.Color(o.skin).multiplyScalar(.93)) : lam(0xe6b48c), 0, .29, .36, u.head); }
+  if (o.cowlick) { const c1 = box(.16, .2, .12, o.hair, .12, .86, .12, u.head); c1.rotation.z = -.5; const c2 = box(.12, .16, .1, o.hair, -.05, .84, .2, u.head); c2.rotation.z = .4; }
+  if (o.fringe) box(.74, .14, .1, o.hair, 0, .62, .3, u.head);
+  if (o.tie) u.tie = box(.1, .5, .02, o.tie, 0, .12, .235, u.chest);
+  if (o.lapel) [-1, 1].forEach(s => { const l = box(.16, .5, .02, o.lapel, s * .2, .1, .236, u.chest); l.rotation.z = s * .25; });
+  if (o.collar) box(.36, .12, .03, o.collar, 0, .38, .238, u.chest);
+  if (o.trim) [-1, 1].forEach(s => box(.06, .8, .02, o.trim, s * .1, .05, .238, u.chest));
+  if (o.belt) box(.8, .08, .48, o.belt, 0, -.2, 0, u.chest);
+  if (o.bald) {}
+  if (o.shades) { u.shades = new THREE.Group(); u.head.add(u.shades); box(.6, .14, .03, std(0x0c0c10, {map: null, roughness: .2, metalness: .6}), 0, .4, .33, u.shades); }
+  if (o.badge) { u.badge = box(.14, .18, .02, 0xf6f6f6, .18, .18, .24, u.chest); box(.1, .05, .01, 0x3a7bd5, 0, .04, .012, u.badge); }
+  if (o.sweat) u.sweatOn = true;
+  FX.character(ch, .8);
+  M2.begin(ch);
+  return ch;
+}
+// Max: dark messy hair, cowlick, big brows, nose. Outfits change as he gets richer.

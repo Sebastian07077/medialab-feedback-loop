@@ -1,0 +1,8 @@
+// node rend.mjs OUTDIR scale fps f0 f1 quality : numbered jpg frames, skips the ones already there
+import { createRequire } from 'module'; const { chromium } = createRequire(import.meta.url)('playwright'); import http from 'http'; import fs from 'fs'; import path from 'path';
+const [,, outd, sc, fps, f0, f1, q = .93] = process.argv, here = path.dirname(new URL(import.meta.url).pathname); fs.mkdirSync(outd, {recursive: true});
+const srv = http.createServer((q, r) => { const u = q.url.split('?')[0], f = u === '/' ? here + '/gb.html' : here + u; fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, {'content-type': f.endsWith('.js') ? 'text/javascript' : 'text/html'}); r.end(d); }); }).listen(0);
+const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({viewport: {width: 1080, height: 1920}});
+p.on('pageerror', e => console.error('pageerror:', e.message)); await p.addInitScript(s => { window.PREVIEW_SCALE = s; }, +sc); await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction('window.ready === true', null, {timeout: 90000});
+for (let f = +f0; f < +f1; f++) { const o = path.join(outd, String(f).padStart(5, '0') + '.jpg'); if (fs.existsSync(o)) continue; try { const d = await p.evaluate(([t, q]) => renderAt(t, q), [f / fps + 1e-4, +q]); fs.writeFileSync(o + '.tmp', Buffer.from(d.split(',')[1], 'base64')); fs.renameSync(o + '.tmp', o); } catch (x) { console.log('FAIL', f, x.message.slice(0, 300)); } }
+await b.close(); srv.close(); console.log('done', f0, f1);

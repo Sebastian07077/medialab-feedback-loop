@@ -1,0 +1,8 @@
+{
+  "name": "murkwell-engine",
+  "version": "2.0.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": { "test": "node src/regress.mjs" },
+  "dependencies": { "three": "^0.170.0", "playwright": "^1.40.0" }
+}
