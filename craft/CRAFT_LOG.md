@@ -341,3 +341,7 @@ No new renders since 7:42 PM Dec 26. Engine freeze in force; nothing built.
 - Gravemark ep01 final_blocky_v2 (block-3D version, 74.9 s): overall 98, launch-grade 21/23, -14.9 LUFS, 38 cuts, longest 6.3 s. One medium flag: 42 of 68 visual events have no sound onset. blocky v1 superseded.
 - ep023_final re-written: unchanged, 100.
 - combat-engine/films (locomotion, light vs heavy, connected fight, remnant, cinematic, pass2 A/B): engine demo films from another thread, not episodes; not reviewed. No blockers.
+
+## 2026-12-28 10:42 PM ET — review run
+- ep024_final (night shift p1, 61.6 s): overall 99, launch-grade 22/23, -15.1 LUFS, 38 cuts.
+- ep025_final (night shift p2, 70.5 s): overall 99, launch-grade 22/23, -14.9 LUFS, 45 cuts; one medium flag (32 of 51 visual events without a sound onset). No blockers.
